@@ -467,6 +467,134 @@
 .cv-masthead .cv-name{font-size:10.5cqw;line-height:1.03}.cv-bottom-band .cv-name{font-size:8.2cqw}.cv-top-band .cv-name{font-size:8cqw}.cv-vertical-spine .cv-spine .cv-name{line-height:1.1;max-width:100%;font-size:10cqw}.cv-arch-panel .cv-name{font-size:7.5cqw}.cv-spotlight .cv-name{font-size:7.2cqw}.cv-mini .cv-name{font-size:9cqw}.cv-mini .cv-vertical-spine .cv-name{font-size:10cqw}
 @container(max-width:330px){.signature-interior .sig-item .price{font-size:15px}.signature-bloom .boutique-info,.signature-quickgrid .sig-item-quickgrid{padding:10px}.signature-interior .sig-item .page-actions .iconbtn{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;max-height:34px!important;flex-basis:34px!important}.signature-interior .sig-item .page-actions,.signature-interior .sig-item .actions{gap:4px}.signature-interior .sig-item-ticket>.sig-photo-link{width:80px}.signature-dealbook .dealbook-item-info>.sig-photo-link{width:94px}}
 @media(prefers-reduced-motion:reduce){.signature-interior *, .workspace-action-bar *{scroll-behavior:auto!important;transition:none!important}}
+
+/* Four targeted second-generation compositions; no narrow-screen collapse into identical cards. */
+.signature-bento .mosaic-profile-v2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px}
+.signature-bento .mosaic-identity-v2{grid-column:1/-1;display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:9px 12px;padding:15px;background:var(--design-paper);color:var(--sig-paper-ink);border-radius:12px}
+.signature-bento .mosaic-identity-v2 .sig-logo{width:48px;height:48px;border-radius:10px}
+.signature-bento .mosaic-identity-v2 .sig-brand{font-size:clamp(25px,7cqw,48px);font-weight:800;line-height:1.12}
+.signature-bento .mosaic-identity-v2 .sig-intro{grid-column:1/-1}
+.signature-bento .mosaic-contact-v2,.signature-bento .mosaic-follow-v2{background:var(--design-paper);color:var(--sig-paper-ink);border-radius:10px;padding:9px;display:flex;align-items:center;justify-content:center;min-width:0}
+.signature-bento .mosaic-contact-v2 .sig-contacts{justify-content:center}
+.signature-bento .mosaic-contact-v2 .profile-popup-btn{border:0;background:transparent;padding:5px;min-height:35px;font-size:12px}
+.signature-bento .mosaic-follow-v2 .page-actions,.signature-bento .mosaic-follow-v2 .actions{justify-content:center;gap:4px}
+.signature-bento .mosaic-follow-v2 .page-actions .iconbtn{width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;max-width:32px!important;max-height:32px!important;flex-basis:32px!important}
+.signature-interior.signature-bento .mosaic-grid-v2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch}
+.signature-bento .mosaic-grid-v2 .sig-item-bento:nth-child(n){grid-column:auto;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;align-items:start;gap:0;padding:0;overflow:hidden;border:1px solid color-mix(in srgb,var(--design-accent) 75%,transparent);border-radius:12px;box-shadow:none;background:var(--design-paper);color:var(--sig-paper-ink)}
+.signature-bento .mosaic-image-v2 .sig-item-photo{border-radius:0!important;aspect-ratio:4/3;min-height:0}
+.signature-bento .mosaic-copy-v2{padding:10px 10px 7px;display:grid;align-content:start;gap:6px}
+.signature-bento .mosaic-copy-v2 h3{font-weight:750;font-size:15px;line-height:1.25}
+.signature-bento .mosaic-copy-v2 .price{font-size:15px}
+.signature-bento .mosaic-copy-v2 .sig-item-copy{display:none}
+.signature-bento .mosaic-actions-v2{padding:0 10px 10px;align-self:end}
+.signature-bento .mosaic-actions-v2 .page-actions,.signature-bento .mosaic-actions-v2 .actions{gap:4px}
+.signature-bento .mosaic-grid-v2 .sig-item-bento .page-actions .iconbtn{width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;max-width:32px!important;max-height:32px!important;flex-basis:32px!important}
+.signature-bento .mosaic-grid-v2 .sig-item-bento .page-actions .iconbtn .icon{width:17px;height:17px}
+.signature-bento .mosaic-grid-v2 .sig-item-bento .page-actions .selection-check .icon{width:9px;height:9px}
+.signature-bento .mosaic-pair-v2 .mosaic-image-v2 .sig-item-photo{aspect-ratio:4/5}
+.signature-bento .mosaic-many-v2 .sig-item-bento:nth-child(3n+1),.signature-bento .mosaic-single-v2 .sig-item-bento{grid-column:1/-1;grid-template-columns:minmax(0,46%) minmax(0,1fr);grid-template-rows:1fr auto;align-items:stretch}
+.signature-bento .mosaic-many-v2 .sig-item-bento:nth-child(3n+1) .mosaic-image-v2,.signature-bento .mosaic-single-v2 .mosaic-image-v2{grid-column:1;grid-row:1/3;min-height:150px}
+.signature-bento .mosaic-many-v2 .sig-item-bento:nth-child(3n+1) .mosaic-image-v2 .sig-photo-link,.signature-bento .mosaic-single-v2 .mosaic-image-v2 .sig-photo-link,.signature-bento .mosaic-many-v2 .sig-item-bento:nth-child(3n+1) .mosaic-image-v2 .sig-item-photo,.signature-bento .mosaic-single-v2 .mosaic-image-v2 .sig-item-photo{height:100%;aspect-ratio:auto}
+.signature-bento .mosaic-many-v2 .sig-item-bento:nth-child(3n+1) .mosaic-copy-v2,.signature-bento .mosaic-single-v2 .mosaic-copy-v2{grid-column:2;grid-row:1;padding:12px 12px 7px;align-content:center}
+.signature-bento .mosaic-many-v2 .sig-item-bento:nth-child(3n+1) .mosaic-actions-v2,.signature-bento .mosaic-single-v2 .mosaic-actions-v2{grid-column:2;grid-row:2;padding-inline:12px}
+.signature-bento .mosaic-many-v2 .sig-item-bento:nth-child(3n+1) .sig-item-copy,.signature-bento .mosaic-single-v2 .sig-item-copy{display:-webkit-box;-webkit-line-clamp:2}
+.signature-bento .mosaic-grid-v2 .sig-item-bento.no-photo{grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto}
+.signature-bento .mosaic-grid-v2 .sig-item-bento.no-photo .mosaic-copy-v2{grid-column:1;grid-row:1;align-content:start;padding:14px 10px}
+.signature-bento .mosaic-grid-v2 .sig-item-bento.no-photo .mosaic-actions-v2{grid-column:1;grid-row:2}
+.signature-linkpage .digital-profile-v2{display:grid;justify-items:center;text-align:center;gap:7px;padding:12px 4px 3px}
+.signature-linkpage .digital-profile-v2 .sig-logo{width:66px;height:66px}
+.signature-linkpage .digital-profile-v2 .sig-brand{font-size:clamp(26px,7cqw,42px);font-weight:750}
+.signature-linkpage .digital-profile-v2 .sig-meta{margin:0}
+.signature-linkpage .digital-profile-actions-v2{display:grid;gap:9px;justify-items:center;margin-top:5px}
+.signature-linkpage .digital-profile-actions-v2 .sig-contacts{justify-content:center}
+.signature-linkpage .sig-section-heading h2{font-size:24px}
+.signature-linkpage .sig-products-linkpage{gap:9px}
+.signature-linkpage .sig-item-linkpage{display:grid;grid-template-columns:68px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;gap:5px 10px;padding:10px;border-radius:12px;border:1px solid var(--design-accent)}
+.signature-linkpage .digital-card-photo-v2{grid-column:1;grid-row:1/3;align-self:center}
+.signature-linkpage .digital-card-photo-v2 .sig-item-photo{aspect-ratio:1;min-height:0;border-radius:8px!important}
+.signature-linkpage .digital-card-link-v2{grid-column:2;grid-row:1;display:grid;grid-template-columns:minmax(0,1fr) 16px;align-items:center;gap:6px;color:inherit;min-height:42px}
+.signature-linkpage .digital-card-copy-v2{display:grid;gap:3px}
+.signature-linkpage .digital-card-copy-v2 h3{font-family:var(--design-font);font-size:16px;font-weight:700}
+.signature-linkpage .digital-card-copy-v2 .price{font-size:14px;font-weight:650}
+.signature-linkpage .digital-card-arrow-v2{width:16px;height:16px;opacity:.8;flex:none}
+.signature-linkpage .digital-card-actions-v2{grid-column:2;grid-row:2;align-self:start}
+.signature-linkpage .sig-item-linkpage .page-actions{margin:0;justify-content:flex-start}
+.signature-linkpage .sig-item-linkpage .page-actions .iconbtn{width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;max-width:32px!important;max-height:32px!important;flex-basis:32px!important}
+.signature-linkpage .sig-item-linkpage .page-actions .iconbtn .icon{width:17px;height:17px}
+.signature-linkpage .sig-item-linkpage .page-actions .selection-check .icon{width:9px;height:9px}
+.signature-linkpage .sig-item-linkpage.no-photo{grid-template-columns:minmax(0,1fr)}
+.signature-linkpage .sig-item-linkpage.no-photo .digital-card-link-v2,.signature-linkpage .sig-item-linkpage.no-photo .digital-card-actions-v2{grid-column:1}
+.signature-industrial .service-profile-v2{display:grid;gap:12px;padding:16px 0 18px;border-top:4px solid var(--design-ink);border-bottom:1px solid var(--design-accent)}
+.signature-industrial .service-identity-v2{display:flex;align-items:center;gap:12px}
+.signature-industrial .service-identity-v2 .sig-logo{width:52px;height:52px;flex-basis:52px;border-radius:6px}
+.signature-industrial .service-identity-v2 .sig-brand{font-size:clamp(25px,7cqw,44px);font-weight:800}
+.signature-industrial .service-identity-v2 .sig-meta{margin:0 0 4px}
+.signature-industrial .service-profile-tools-v2{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.signature-industrial .sig-section-heading:before{display:none}
+.signature-industrial .sig-section-heading{padding-bottom:8px;border-bottom:2px solid var(--design-ink);margin-bottom:0}
+.signature-industrial .sig-products-industrial{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+.signature-industrial .sig-item-industrial{border:0;border-bottom:1px solid var(--design-accent);border-radius:0;background:transparent;color:var(--sig-ink);padding:16px 0;display:grid;gap:10px}
+.signature-industrial .service-heading-v2{display:grid;grid-template-columns:28px minmax(0,1fr);gap:9px;align-items:baseline}
+.signature-industrial .service-heading-v2 .sig-number{font-size:12px;opacity:1;font-weight:700;letter-spacing:.02em}
+.signature-industrial .service-heading-v2 h3{font-size:19px;font-weight:750;line-height:1.3}
+.signature-industrial .service-content-v2{display:grid;grid-template-columns:minmax(0,1fr) minmax(95px,43%);gap:13px;align-items:start}
+.signature-industrial .service-text-v2{display:grid;align-content:start;gap:8px}
+.signature-industrial .service-text-v2 .price{font-size:18px;font-weight:750;justify-content:flex-start}
+.signature-industrial .service-text-v2 .sig-item-copy{-webkit-line-clamp:4}
+.signature-industrial .service-image-v2 .sig-item-photo{aspect-ratio:4/3;border-radius:7px!important}
+.signature-industrial .service-footer-v2{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.signature-industrial .service-footer-v2 .sig-visit{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:0;border-bottom:1px solid currentColor;border-radius:0;padding:5px 0;min-height:32px;font-size:13px}
+.signature-industrial .sig-item-industrial.no-photo .service-content-v2{grid-template-columns:1fr}
+.signature-splitview .duet-profile-v2{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.signature-splitview .duet-profile-v2.has-photo{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.signature-splitview .duet-identity-v2{display:grid;align-content:center;gap:7px;padding:13px;background:var(--design-paper);color:var(--sig-paper-ink);border-radius:8px}
+.signature-splitview .duet-identity-v2 .sig-logo{width:43px;height:43px;border-radius:7px}
+.signature-splitview .duet-identity-v2 .sig-brand{font-size:clamp(20px,5.5cqw,42px);font-weight:400}
+.signature-splitview .duet-identity-v2 .sig-meta,.signature-splitview .duet-identity-v2 .sig-intro{font-size:12px}
+.signature-splitview .duet-profile-v2 .sig-banner{height:100%;aspect-ratio:auto;min-height:145px}
+.signature-splitview .duet-profile-tools-v2{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:5px 0}
+.signature-splitview .sig-products-splitview{gap:12px}
+.signature-splitview .sig-item-splitview:nth-child(n){display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);grid-template-rows:minmax(140px,auto) auto;border-radius:10px;overflow:hidden;background:var(--design-paper);color:var(--sig-paper-ink);gap:0}
+.signature-splitview .sig-item-splitview:nth-child(even){grid-template-columns:minmax(0,1fr) minmax(0,46%)}
+.signature-splitview .duet-image-v2{grid-column:1;grid-row:1;align-self:stretch;min-width:0}
+.signature-splitview .duet-image-v2 .sig-photo-link,.signature-splitview .duet-image-v2 .sig-item-photo{height:100%;aspect-ratio:auto;border-radius:0!important}
+.signature-splitview .duet-copy-v2{grid-column:2;grid-row:1;display:grid;align-content:center;gap:8px;padding:13px;min-width:0}
+.signature-splitview .duet-copy-v2 h3{font-size:18px;line-height:1.2;font-weight:400}
+.signature-splitview .duet-copy-v2 .sig-item-copy{font-size:13px;-webkit-line-clamp:2}
+.signature-splitview .duet-footer-v2{grid-column:1/-1;grid-row:2;padding:9px 12px;display:flex;justify-content:space-between;align-items:center;gap:7px;flex-wrap:wrap;border-top:1px solid color-mix(in srgb,var(--design-accent) 55%,transparent)}
+.signature-splitview .sig-item-splitview:nth-child(even) .duet-image-v2{grid-column:2}
+.signature-splitview .sig-item-splitview:nth-child(even) .duet-copy-v2{grid-column:1}
+.signature-splitview .sig-item-splitview.no-photo{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}
+.signature-splitview .sig-item-splitview.no-photo .duet-copy-v2{grid-column:1}
+@container(min-width:620px){
+.signature-interior.signature-bento .mosaic-grid-v2.mosaic-many-v2{grid-template-columns:repeat(4,minmax(0,1fr))}
+.signature-bento .mosaic-many-v2 .sig-item-bento:nth-child(3n+1){grid-column:span 2}
+.signature-bento .mosaic-pair-v2 .mosaic-image-v2 .sig-item-photo{aspect-ratio:4/3}
+.signature-bento .mosaic-copy-v2 h3{font-size:17px}
+.signature-bento .mosaic-many-v2 .sig-item-bento:nth-child(3n+1) .mosaic-image-v2,.signature-bento .mosaic-single-v2 .mosaic-image-v2{min-height:210px}
+.signature-industrial .service-content-v2{grid-template-columns:minmax(0,1fr) minmax(140px,38%)}
+.signature-industrial .sig-products-industrial{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px}
+.signature-splitview .sig-item-splitview:nth-child(n){grid-template-rows:minmax(210px,auto) auto}
+.signature-splitview .duet-copy-v2{padding:22px}
+.signature-linkpage .sig-item-linkpage{grid-template-columns:80px minmax(0,1fr);padding:12px;gap:6px 13px}
+}
+@container(max-width:330px){
+.signature-bento .mosaic-profile-v2{grid-template-columns:minmax(0,1fr)}
+.signature-bento .mosaic-contact-v2,.signature-bento .mosaic-follow-v2{grid-column:1/-1;padding:7px}
+.signature-interior.signature-bento .mosaic-grid-v2{gap:7px}
+.signature-bento .mosaic-copy-v2{padding:9px 7px 6px;gap:5px}
+.signature-bento .mosaic-actions-v2{padding:0 7px 8px}
+.signature-bento .mosaic-grid-v2 .sig-item-bento .page-actions .iconbtn{width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;max-width:30px!important;max-height:30px!important;flex-basis:30px!important}
+.signature-bento .mosaic-actions-v2 .page-actions,.signature-bento .mosaic-actions-v2 .actions{gap:3px}
+.signature-bento .mosaic-copy-v2 .price{font-size:14px}
+.signature-bento .mosaic-many-v2 .sig-item-bento:nth-child(3n+1) .mosaic-copy-v2,.signature-bento .mosaic-single-v2 .mosaic-copy-v2{padding-inline:8px}
+.signature-bento .mosaic-many-v2 .sig-item-bento:nth-child(3n+1) .mosaic-actions-v2,.signature-bento .mosaic-single-v2 .mosaic-actions-v2{padding-inline:8px}
+.signature-linkpage .sig-item-linkpage{grid-template-columns:60px minmax(0,1fr);padding:9px;gap:5px 9px}
+.signature-industrial .service-content-v2{grid-template-columns:minmax(0,1fr) minmax(90px,42%);gap:9px}
+.signature-splitview .duet-copy-v2{padding:9px;gap:6px}
+.signature-splitview .duet-copy-v2 h3{font-size:16px}
+.signature-splitview .duet-copy-v2 .price{font-size:15px}
+}
 </style></head><body><header><div class="bar"><a class="brand" data-route="/" href="/">broșura<i>.md</i></a><nav id="nav"></nav></div></header><main id="app"></main><footer id="footer"></footer><div id="modal-root"></div><div id="toast" class="toast hidden" role="status"></div><script>
 'use strict';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let lang=['ro','ru','en'].includes(localStorage.getItem('brosura-lang'))?localStorage.getItem('brosura-lang'):'ro';let theme=localStorage.getItem('brosura-theme')|| (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');const tr=(r,u,e)=>lang==='ro'?r:lang==='ru'?u:e;const text=o=>o[lang]||o.ro;const icon=(n)=>'<svg class="icon '+n+'" viewBox="0 0 24 24" aria-hidden="true">'+({heart:'<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/>',bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"/><path d="M10 21a2 2 0 0 0 4 0"/>',user:'<circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/>',check:'<path d="m5 12 5 5L20 7"/>'}[n]||'')+'</svg>';
@@ -590,19 +718,19 @@ case 'editorial':body=r(0,0,120,166,paper)+title(7,17,17,false,ci)+l(7,23,58,ci)
 case 'bloom':body=r(0,0,120,166,paper)+'<circle cx="60" cy="14" r="8" fill="'+a+'"/>'+title(60,35,15,true,ci)+l(39,41,42,ci)+circles(52,49,ci)+l(7,57,106,a,1)+title(60,68,10,true,ci)+[0,1,2,3].map(n=>{const x=7+n%2*55,y=74+Math.floor(n/2)*44;return photo(x,y,51,29)+l(x,y+33,32,ci)+l(x,y+38,20,ci)}).join('');break;
 case 'atelier':body=r(0,0,120,166,bg)+title(7,14,13)+circles(90,11)+photo(6,21,108,53)+l(7,80,66)+photo(6,91,108,50)+l(7,147,54)+l(7,153,84)+circles(9,160);break;
 case 'ticket':body=r(0,0,120,166,paper)+title(60,21,19,true,ci)+l(39,27,42,ci)+circles(52,36,ci)+l(20,46,80,a,1)+title(60,57,10,true,ci)+[0,1,2,3,4].map(n=>{const y=65+n*19;return l(9,y,62,ci)+l(92,y,19,ci)+l(9,y+6,43,a,1)+l(9,y+13,102,a,1)}).join('');break;
-case 'industrial':body=r(0,0,120,166,bg)+r(5,5,110,38,paper,3)+r(10,10,22,22,a,3)+title(38,20,12,false,ci)+l(38,26,62,ci)+l(10,37,98,a,1)+title(6,55,11)+[0,1,2].map(n=>{const y=61+n*34;return r(5,y,110,30,paper,3)+r(10,y+5,12,9,a,1)+l(27,y+6,51,ci)+l(27,y+12,38,a)+l(27,y+18,68,ci,1)+circles(87,y+24,ci)}).join('');break;
+case 'industrial':body=r(0,0,120,166,bg)+r(6,6,108,38,paper,4)+r(11,11,19,19,a,3)+title(36,20,12,false,ci)+l(36,26,65,ci)+circles(12,36,ci)+title(7,55,11)+[0,1].map(n=>{const y=62+n*48;return r(7,y,15,10,a,2)+l(27,y+3,72)+photo(79,y+15,34,22)+l(7,y+16,56)+l(7,y+23,63)+l(7,y+30,43)+circles(11,y+39)+l(73,y+39,37)+l(6,y+45,108,a,1)}).join('');break;
 
-case 'linkpage':body=r(0,0,120,166,bg)+r(43,8,34,34,a,17)+title(60,55,16,true)+l(36,61,48)+circles(52,70)+[0,1,2,3].map(n=>{const y=81+n*20;return r(10,y,100,16,paper,8)+l(20,y+6,58,ci)+l(94,y+6,5,ci)}).join('');break;
+case 'linkpage':body=r(0,0,120,166,bg)+r(47,7,26,26,a,13)+title(60,46,15,true)+l(32,52,56)+circles(52,61)+[0,1,2].map(n=>{const y=74+n*29;return r(6,y,108,25,paper,5)+photo(10,y+4,20,17)+l(35,y+7,55,ci)+l(35,y+12,26,ci)+circles(39,y+19,ci)+l(104,y+10,4,ci,5)}).join('');break;
 case 'pricelist':body=r(0,0,120,166,paper)+r(7,7,24,24,a,3)+title(38,18,13,false,ci)+l(38,25,62,ci)+circles(10,38,ci)+r(6,51,108,12,a,1)+[0,1,2,3,4].map(n=>{const y=69+n*17;return l(9,y,56,ci)+l(89,y,21,ci)+l(8,y+10,104,a,1)}).join('');break;
 case 'accordion':body=r(0,0,120,166,bg)+r(7,8,25,25,a,5)+circles(88,20)+title(7,48,17)+l(7,54,75)+r(5,65,110,16,paper,4)+l(12,72,65,ci)+l(101,72,7,ci)+r(5,84,110,56,paper,4)+l(12,91,65,ci)+photo(12,99,41,29)+l(59,102,47,ci)+l(59,108,32,ci)+circles(62,123,ci)+r(5,144,110,16,paper,4)+l(12,151,65,ci);break;
 case 'gallerywall':body=r(0,0,120,166,bg)+title(7,16,15)+l(7,23,62)+photo(63,4,51,33)+circles(11,36)+l(7,49,60)+photo(5,58,65,47)+photo(74,58,41,29)+l(75,91,29)+photo(74,99,41,49)+l(6,109,45)+photo(5,119,65,38);break;
 case 'poster':body=r(0,0,120,166,bg)+photo(0,0,120,68)+r(0,40,120,28,'#17263b',0)+title(9,56,16,false,'#ffffff')+l(9,62,42,'#ffffff')+photo(6,79,108,62)+r(6,118,108,23,'#17263b',0)+l(13,125,62,'#ffffff',3)+l(13,132,23,'#ffffff')+circles(90,151);break;
 case 'timeline':body=r(0,0,120,166,bg)+r(8,8,25,25,a,13)+title(40,20,13)+l(40,27,65)+circles(10,42)+r(14,59,2,96,a,0)+[0,1,2].map(n=>{const y=66+n*32;return r(9,y-3,12,12,a,6)+l(29,y,67)+l(29,y+7,46)+l(29,y+13,26,a)+circles(81,y+19)}).join('');break;
-case 'splitview':body=r(0,0,120,166,bg)+r(5,5,53,48,paper)+title(10,22,13,false,ci)+l(10,28,39,ci)+photo(58,5,57,48)+circles(12,62)+photo(5,73,55,39)+r(60,73,55,39,paper)+l(66,81,42,ci)+l(66,88,29,ci)+r(5,118,55,39,paper)+l(11,126,41,ci)+l(11,133,28,ci)+photo(60,118,55,39);break;
+case 'splitview':body=r(0,0,120,166,bg)+r(5,5,54,43,paper,3)+title(9,22,12,false,ci)+l(9,29,40,ci)+photo(59,5,56,43)+circles(11,56)+r(5,67,110,44,paper,3)+photo(5,67,52,34)+l(62,76,44,ci)+l(62,83,31,ci)+circles(10,106,ci)+r(5,116,110,44,paper,3)+photo(63,116,52,34)+l(11,125,44,ci)+l(11,132,31,ci)+circles(10,155,ci);break;
 case 'dealbook':body=r(0,0,120,166,bg)+r(0,0,120,38,a,0)+title(8,17,15,false,readable(fg,a))+l(8,25,58,readable(fg,a))+circles(10,47)+[0,1].map(n=>{const y=59+n*51;return r(5,y,110,45,paper,3)+l(11,y+6,41,ci,5)+r(89,y+4,19,9,a,2)+photo(11,y+17,30,21)+l(47,y+19,55,ci)+l(47,y+26,35,ci)+circles(50,y+37,ci)}).join('');break;
 case 'categoryindex':body=r(0,0,120,166,bg)+r(5,5,110,38,paper)+r(10,10,22,22,a,3)+title(38,20,12,false,ci)+l(38,27,58,ci)+r(5,53,110,19,a,3)+l(12,61,64,readable(fg,a))+[0,1,2].map(n=>{const y=77+n*19;return photo(9,y,18,15)+l(33,y+3,57)+l(33,y+9,28,a)}).join('')+r(5,140,110,18,a,3)+l(12,147,64,readable(fg,a));break;
 
-case 'bento':body=r(0,0,120,166,bg)+r(5,5,68,40,paper,5)+title(11,23,13,false,ci)+l(11,30,49,ci)+r(77,5,38,19,a,4)+r(77,28,38,17,paper,4)+circles(84,36,ci)+r(5,52,110,44,paper,5)+photo(8,55,48,38)+l(62,63,44,ci)+l(62,72,30,ci)+r(5,101,53,57,paper,5)+r(62,101,53,57,paper,5)+photo(9,105,45,25)+photo(66,105,45,25)+l(9,137,34,ci)+l(66,137,31,ci);break;
+case 'bento':body=r(0,0,120,166,bg)+r(5,5,110,36,paper,5)+r(10,10,17,17,a,4)+title(32,17,13,false,ci)+l(32,23,70,ci)+r(5,45,67,15,paper,4)+r(76,45,39,15,paper,4)+circles(86,52,ci)+r(5,65,110,43,paper,4)+photo(8,68,50,37)+l(63,77,44,ci)+l(63,84,30,ci)+circles(63,98,ci)+[0,1].map(n=>{const x=5+56*n;return r(x,113,54,49,paper,4)+photo(x+3,116,48,26)+l(x+5,147,34,ci)+l(x+5,152,20,ci)+circles(x+9,157,ci)}).join('');break;
 case 'reel':body=r(0,0,120,166,bg)+photo(5,5,110,33)+title(6,53,14)+circles(91,50)+r(5,61,110,92,paper,3)+photo(8,64,104,57)+l(10,128,70,ci)+l(10,135,32,ci)+circles(10,145,ci)+l(49,160,22,a);break;
 case 'socialfeed':body=r(0,0,120,166,bg)+r(7,7,25,25,a,13)+title(39,18,13)+l(39,25,65)+r(5,42,110,116,paper,4)+r(10,48,13,13,a,6)+l(29,52,55,ci)+photo(5,66,110,55)+circles(12,129,ci)+l(10,139,60,ci)+l(10,147,90,ci)+l(10,152,69,ci);break;
 case 'tabshop':body=r(0,0,120,166,bg)+title(7,16,14)+photo(5,22,110,27)+circles(10,57)+[0,1,2].map(n=>r(5+n*37,66,34,11,n===0?a:paper,4)).join('')+[0,1].map(n=>{const y=83+n*37;return photo(6,y,40,32)+l(52,y+8,57)+l(52,y+15,34,a)+circles(55,y+25)}).join('');break;
@@ -711,19 +839,19 @@ case 'editorial':return '<header class="sig-hero magazine-hero"><div class="maga
 case 'bloom':return '<header class="sig-hero boutique-hero">'+logo+name+meta+intro+'<div class="boutique-tools">'+actions+contacts+'</div></header>';
 case 'atelier':return '<header class="sig-hero portfolio-hero"><div class="portfolio-identity">'+logo+'<div>'+name+meta+'</div>'+actions+'</div>'+photo+'<div class="portfolio-intro">'+intro+contacts+'</div></header>';
 case 'ticket':return '<header class="sig-hero menu-hero"><div class="menu-brandmark">'+logo+'</div><div class="menu-title">'+name+meta+'</div>'+intro+'<div class="menu-hero-tools">'+contacts+actions+'</div></header>';
-case 'industrial':return '<header class="sig-hero services-hero"><div class="services-identity">'+logo+'<div>'+meta+name+'</div></div>'+intro+'<div class="services-tools">'+contacts+actions+'</div></header>';
+case 'industrial':return '<section class="sig-hero service-profile-v2"><div class="service-identity-v2">'+logo+'<div>'+meta+name+'</div></div>'+intro+'<div class="service-profile-tools-v2">'+contacts+actions+'</div></section>';
 
-case 'linkpage':return '<section class="sig-hero linkpage-hero">'+logo+name+meta+intro+contacts+actions+'</section>';
+case 'linkpage':return '<section class="sig-hero digital-profile-v2">'+logo+name+meta+intro+'<div class="digital-profile-actions-v2">'+actions+contacts+'</div></section>';
 case 'pricelist':return '<section class="sig-hero pricelist-hero"><div class="pricelist-identity">'+logo+'<div>'+name+meta+'</div></div>'+intro+contacts+actions+'</section>';
 case 'accordion':return '<section class="sig-hero accordion-hero"><div class="accordion-identity">'+logo+actions+'</div>'+name+meta+intro+contacts+'</section>';
 case 'gallerywall':return '<section class="sig-hero gallerywall-hero"><div class="gallerywall-title">'+meta+name+intro+'</div>'+photo+'<div class="gallerywall-tools">'+logo+actions+contacts+'</div></section>';
 case 'poster':return '<section class="sig-hero poster-hero '+(photo?'has-photo':'')+'">'+photo+'<div class="poster-heading">'+logo+meta+name+'</div><div class="poster-intro">'+intro+contacts+actions+'</div></section>';
 case 'timeline':return '<section class="sig-hero timeline-hero"><div class="timeline-brand">'+logo+'<div>'+meta+name+'</div></div>'+intro+'<div class="timeline-tools">'+contacts+actions+'</div></section>';
-case 'splitview':return '<section class="sig-hero splitview-hero '+(photo?'has-photo':'')+'"><div class="splitview-brand">'+logo+name+meta+intro+'</div>'+photo+'<div class="splitview-tools">'+contacts+actions+'</div></section>';
+case 'splitview':return '<section class="sig-hero duet-profile-v2 '+(photo?'has-photo':'')+'"><div class="duet-identity-v2">'+logo+name+meta+intro+'</div>'+photo+'<div class="duet-profile-tools-v2">'+contacts+actions+'</div></section>';
 case 'dealbook':return '<section class="sig-hero dealbook-hero"><div class="dealbook-brand">'+logo+'<div>'+name+meta+'</div></div><div class="dealbook-intro">'+intro+contacts+actions+'</div></section>';
 case 'categoryindex':return '<section class="sig-hero categoryindex-hero"><div class="categoryindex-top">'+logo+'<div>'+name+meta+'</div>'+actions+'</div>'+intro+contacts+'</section>';
 
-case 'bento':return '<section class="sig-hero bento-hero"><div class="bento-brand">'+logo+name+meta+'</div><div class="bento-intro">'+intro+contacts+'</div><div class="bento-social">'+actions+'</div></section>';
+case 'bento':return '<section class="sig-hero mosaic-profile-v2"><div class="mosaic-identity-v2">'+logo+'<div>'+name+meta+'</div>'+intro+'</div><div class="mosaic-contact-v2">'+contacts+'</div><div class="mosaic-follow-v2">'+actions+'</div></section>';
 case 'reel':return '<section class="sig-hero reel-hero">'+photo+'<div class="reel-brand">'+logo+'<div>'+name+meta+'</div></div>'+intro+'<div class="new-template-tools">'+contacts+actions+'</div></section>';
 case 'socialfeed':return '<section class="sig-hero feed-hero"><div class="feed-profile">'+logo+'<div>'+name+meta+'</div>'+actions+'</div>'+intro+contacts+'</section>';
 case 'tabshop':return '<section class="sig-hero tabshop-hero"><div class="tabshop-brand">'+logo+'<div>'+name+meta+'</div></div>'+photo+'<div class="tabshop-intro">'+intro+contacts+actions+'</div></section>';
@@ -742,19 +870,19 @@ case 'editorial':inner='<div class="editorial-photo">'+photoLink+'</div><div cla
 case 'bloom':inner='<div class="boutique-photo">'+photoLink+'</div><div class="boutique-info">'+title+price+actions+'</div>';break;
 case 'atelier':inner='<figure class="portfolio-figure">'+photoLink+'<figcaption><div>'+title+copy+'</div><div class="portfolio-caption-price">'+price+actions+'</div></figcaption></figure>';break;
 case 'ticket':inner='<div class="menu-item-main"><div class="menu-item-name">'+title+'<span class="menu-dots"></span>'+price+'</div>'+copy+'<div class="menu-item-tools">'+actions+visit+'</div></div>'+(url?photoLink:'');break;
-case 'industrial':inner='<div class="service-card-main">'+num+'<div class="service-card-text">'+title+copy+'</div>'+price+'</div><div class="service-card-bottom">'+(url?photoLink:'')+'<div class="service-card-controls">'+visit+actions+'</div></div>';break;
+case 'industrial':inner='<div class="service-heading-v2">'+num+title+'</div><div class="service-content-v2"><div class="service-text-v2">'+price+copy+'</div>'+(url?'<div class="service-image-v2">'+photoLink+'</div>':'')+'</div><div class="service-footer-v2">'+actions+visit+'</div>';break;
 
-case 'linkpage':inner='<div class="linkpage-item-main">'+(url?photoLink:'')+route('/'+key,'<div><h3>'+esc(itemName(i))+'</h3>'+price+'</div><span class="linkpage-chevron" aria-hidden="true">›</span>','linkpage-item-link')+'</div>'+actions;break;
+case 'linkpage':inner=(url?'<div class="digital-card-photo-v2">'+photoLink+'</div>':'')+route('/'+key,'<div class="digital-card-copy-v2"><h3>'+esc(itemName(i))+'</h3>'+price+'</div><svg class="icon digital-card-arrow-v2" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>','digital-card-link-v2')+'<div class="digital-card-actions-v2">'+actions+'</div>';break;
 case 'pricelist':inner='<div class="pricelist-entry">'+title+'</div><div class="pricelist-price">'+price+'</div><div class="pricelist-controls">'+actions+'</div>';break;
 case 'accordion':inner='<details class="accordion-item"><summary><div class="accordion-summary"><h3>'+esc(itemName(i))+'</h3>'+price+'</div><svg class="icon accordion-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="accordion-body">'+(url?photoLink:'')+copy+'<div class="new-template-tools">'+visit+actions+'</div></div></details>';break;
 case 'gallerywall':inner=photoLink+'<div class="gallerywall-caption">'+title+price+actions+'</div>';break;
 case 'poster':inner='<div class="poster-item-image">'+photoLink+'<div class="poster-caption">'+title+price+'</div></div><div class="new-template-tools poster-actions">'+visit+actions+'</div>';break;
 case 'timeline':inner='<div class="timeline-node">'+num+'</div><div class="timeline-content">'+title+price+copy+(url?photoLink:'')+'<div class="new-template-tools">'+visit+actions+'</div></div>';break;
-case 'splitview':inner=photoLink+'<div class="splitview-item-text">'+title+copy+price+visit+actions+'</div>';break;
+case 'splitview':inner=(url?'<div class="duet-image-v2">'+photoLink+'</div>':'')+'<div class="duet-copy-v2">'+title+price+copy+'</div><div class="duet-footer-v2">'+actions+visit+'</div>';break;
 case 'dealbook':inner='<div class="dealbook-price">'+price+'</div><div class="dealbook-item-info">'+(url?photoLink:'')+'<div>'+title+copy+'</div></div>'+offerCountdown(i,key,true)+'<div class="new-template-tools">'+visit+actions+'</div>';break;
 case 'categoryindex':inner='<div class="directory-item-main">'+(url?photoLink:'')+'<div>'+title+price+'</div></div><div class="new-template-tools">'+actions+visit+'</div>';break;
 
-case 'bento':inner='<div class="bento-item-photo">'+photoLink+'</div><div class="bento-item-content">'+title+price+copy+actions+'</div>';break;
+case 'bento':inner=(url?'<div class="mosaic-image-v2">'+photoLink+'</div>':'')+'<div class="mosaic-copy-v2">'+title+price+copy+'</div><div class="mosaic-actions-v2">'+actions+'</div>';break;
 case 'reel':inner='<div class="reel-exhibit">'+photoLink+'</div><div class="reel-caption">'+num+title+price+copy+'<div class="new-template-tools">'+visit+actions+'</div></div>';break;
 case 'socialfeed':inner='<div class="feed-post-head">'+(profileImage(b.logo,'feed-avatar',b.name)||'<span class="feed-avatar feed-initial">'+esc(b.name.trim().slice(0,1))+'</span>')+'<strong>'+esc(b.name)+'</strong></div>'+photoLink+'<div class="feed-post-content">'+actions+title+price+copy+visit+'</div>';break;
 case 'tabshop':inner='<div class="tabshop-item-image">'+photoLink+'</div><div class="tabshop-item-body">'+title+price+copy+'<div class="new-template-tools">'+visit+actions+'</div></div>';break;
@@ -771,7 +899,7 @@ function signatureGroups(items){const groups=new Map();for(const i of items){con
 
 function templateSearchText(i){return templateFilterText([itemName(i),contentText(i[9]||{}),String(i[8]||''),String(i[3]??''),String(i[10]??'')].join(' '))}
 function templateFilterText(value){return String(value||'').trim().toLocaleLowerCase().normalize('NFD').replace(/\p{M}/gu,'')}
-function extraTemplateGrid(b,items,p,grouped,render){const mode=p.id,wrap=rows=>'<div class="signature-products sig-products-'+mode+'">'+render(rows,mode)+'</div>';
+function extraTemplateGrid(b,items,p,grouped,render){const mode=p.id,wrap=rows=>'<div class="signature-products sig-products-'+mode+(mode==='bento'?' mosaic-grid-v2 '+(rows.length===1?'mosaic-single-v2':rows.length===2?'mosaic-pair-v2':'mosaic-many-v2'):'')+'">'+render(rows,mode)+'</div>';
 if(mode==='tabshop'){if(!grouped)return wrap(items);const groups=signatureGroups(items),index=new Map();groups.forEach((g,n)=>g.items.forEach(i=>index.set(i[0],String(n))));return '<div class="template-tabs" data-template-tabs><div class="template-tab-strip" role="group" aria-label="'+tr('Categorii','Категории','Categories')+'">'+['all',...groups.map((_,i)=>String(i))].map((k,n)=>'<button type="button" data-template-tab="'+k+'" aria-pressed="'+(n===0)+'">'+esc(n===0?tr('Toate','Все','All'):groups[n-1].label)+'</button>').join('')+'</div><div class="signature-products sig-products-tabshop">'+items.map((i,n)=>'<div class="tabshop-entry" data-template-panel="'+index.get(i[0])+'">'+sigItem(b,i,n,mode)+'</div>').join('')+'</div></div>'}
 if(mode==='searchbook'){if(!grouped)return wrap(items);return '<div class="template-searchbook" data-template-searchbook><label class="template-search-field"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input type="search" data-template-search placeholder="'+tr('Caută produse sau servicii…','Поиск товаров или услуг…','Search products or services…')+'" aria-label="'+tr('Caută în broșură','Поиск в брошюре','Search brochure')+'"></label><p class="template-search-count" data-template-count aria-live="polite">'+items.length+' '+tr('rezultate','результатов','results')+'</p><div class="signature-products sig-products-searchbook">'+items.map((i,n)=>'<div data-template-result="'+esc(templateSearchText(i))+'">'+sigItem(b,i,n,mode)+'</div>').join('')+'</div><p data-template-no-results hidden>'+tr('Nu am găsit rezultate.','Ничего не найдено.','No results found.')+'</p></div>'}
 if(mode==='alphabet'){const sorted=[...items].sort((a,b)=>itemName(a).localeCompare(itemName(b),lang,{sensitivity:'base',numeric:true})),map=new Map();for(const i of sorted){const letter=Array.from(itemName(i).trim().toLocaleUpperCase())[0]||'#';if(!map.has(letter))map.set(letter,[]);map.get(letter).push(i)}const groups=[...map];return '<div class="alphabet-index" data-template-tabs><div class="alphabet-letters template-tab-strip"><button type="button" data-template-tab="all" aria-pressed="true">'+tr('Toate','Все','All')+'</button>'+groups.map(([k],n)=>'<button type="button" data-template-tab="a'+n+'" aria-pressed="false">'+esc(k)+'</button>').join('')+'</div><div class="alphabet-groups">'+groups.map(([k,rows],n)=>'<section class="alphabet-group" data-template-panel="a'+n+'"><h3 class="alphabet-letter">'+esc(k)+'</h3>'+wrap(rows)+'</section>').join('')+'</div></div>'}
