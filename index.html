@@ -711,7 +711,477 @@
 /* Row-style catalogues must not inherit the shared two-column compact layout. */
 .pro-catalog-swiss-grid,.pro-catalog-nordic-clean,.pro-catalog-navy-prestige{grid-template-columns:1fr}
 
-</style></head><body><header><div class="bar"><a class="brand" data-route="/" href="/">broșura<i>.md</i></a><nav id="nav"></nav></div></header><main id="app"></main><footer id="footer"></footer><div id="modal-root"></div><div id="toast" class="toast hidden" role="status"></div><script>
+
+/* Reference specimen layouts, scoped to the agency collection. */
+.agency-frame{display:block;container-type:inline-size;position:relative;min-width:0;width:100%;font-family:Inter,Arial,sans-serif;isolation:isolate;line-height:1.5;overflow-wrap:anywhere}
+.agency-frame .a4-sheet{position:relative;width:100%;display:flex;flex-direction:column;box-sizing:border-box;min-width:0}
+.agency-frame .a4-sheet :where(div,span,p,h2,h3,h4,img){box-sizing:border-box;border:0 solid #e5e7eb;min-width:0}
+.agency-frame .a4-sheet :where(h2,h3,h4,p){margin:0;font:inherit;letter-spacing:normal;color:inherit}
+.agency-frame .a4-sheet img{display:block;max-width:100%;vertical-align:middle}
+.agency-frame .paper-grain:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.032;background-image:radial-gradient(#000 .65px,transparent .65px);background-size:7px 7px;z-index:40}
+.agency-cover{aspect-ratio:210/297;border-radius:0!important;overflow:hidden;background:var(--design-bg);font-size:initial}
+.agency-cover>.a4-sheet{height:100%;aspect-ratio:210/297;overflow:hidden}
+.agency-cover .a4-sheet>*{min-height:0}
+.agency-cover .sheet-photo{display:block;object-fit:cover}
+.agency-cover .a4-sheet>div.flex-1 img{height:100%;width:100%}
+.agency-cover .a4-sheet>div.flex-1{min-height:0}
+.agency-cover .agency-logo{position:absolute;right:5%;bottom:5%;width:10%;height:auto;max-height:10%;object-fit:contain;z-index:41;border-radius:4px;background:#fff}
+.agency-interior .a4-sheet{height:auto;min-height:0;overflow:visible;aspect-ratio:auto}
+.agency-interior .a4-sheet .agency-actions{margin-top:6px;display:flex;justify-content:flex-start;min-width:0}
+.agency-interior .agency-actions .page-actions,.agency-interior .agency-actions .actions{margin:0;flex-wrap:wrap;gap:5px}
+.agency-interior .agency-actions .iconbtn{width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;max-width:30px!important;max-height:30px!important}
+.agency-interior .agency-actions .iconbtn .icon{width:16px;height:16px}
+.agency-interior .agency-price{display:inline-flex;flex-wrap:wrap;align-items:baseline;justify-content:flex-end;gap:4px;max-width:100%}
+.agency-interior .agency-item-title{color:inherit;text-decoration:none;overflow-wrap:anywhere}
+.agency-interior .agency-item-title:hover{text-decoration:underline}
+.agency-interior .a4-sheet .old-price{font-size:.75em;opacity:.75}
+.agency-interior .a4-sheet [class~="shrink-0"]{max-width:48%;white-space:normal}
+.agency-interior .a4-sheet [class~="grid-cols-2"]>*{min-width:0}
+.agency-interior .a4-sheet img{object-fit:cover}
+.agency-specimen-preview{aspect-ratio:210/297;overflow:hidden;pointer-events:none;width:100%;background:var(--design-bg)}
+.agency-specimen-preview .a4-sheet{height:100%;overflow:hidden;aspect-ratio:210/297}
+.agency-specimen-preview .agency-actions{display:none}
+.signature-agency{padding:0!important;overflow:hidden;--sig-gap:20px;border-radius:0!important}
+.signature-agency>.sig-section:not(.sig-section-catalog):not(.sig-section-offers){padding:0 6%}
+.signature-agency>.sig-section-profile{padding-top:6%!important}
+.signature-agency>.sig-section-catalog,.signature-agency>.sig-section-offers{padding:0}
+.signature-agency>.sig-section-catalog>.sig-section-heading,.signature-agency>.sig-section-offers>section>.sig-section-heading{padding:0 6%}
+.signature-agency .pro-hero{gap:12px}.signature-agency .pro-identity{gap:10px}.signature-agency .pro-hero .sig-banner{aspect-ratio:16/9}
+.signature-agency .pro-item-menu-pro .sig-item-photo{overflow:hidden;border-radius:6px}.signature-agency .pro-item-menu-pro .sig-item-photo img{width:100%;height:100%;object-fit:cover}
+.pro-catalog-botanical-sage .pro-item{border-radius:10px;padding:0;overflow:hidden}.pro-catalog-botanical-sage .sig-item-photo{border-radius:0;aspect-ratio:4/3}
+
+.agency-frame [class~="border"]{border-width:1px}
+.agency-frame [class~="border-2"]{border-width:2px}
+.agency-frame [class~="p-[1.4cqw]"]{padding:1.4cqw}
+.agency-frame [class~="p-[2.2cqw]"]{padding:2.2cqw}
+.agency-frame [class~="p-[2.3cqw]"]{padding:2.3cqw}
+.agency-frame [class~="p-[2.4cqw]"]{padding:2.4cqw}
+.agency-frame [class~="p-[2.6cqw]"]{padding:2.6cqw}
+.agency-frame [class~="p-[2cqw]"]{padding:2cqw}
+.agency-frame [class~="p-[3.2cqw]"]{padding:3.2cqw}
+.agency-frame [class~="p-[3.5cqw]"]{padding:3.5cqw}
+.agency-frame [class~="p-[3cqw]"]{padding:3cqw}
+.agency-frame [class~="p-[4.5cqw]"]{padding:4.5cqw}
+.agency-frame [class~="p-[5.5cqw]"]{padding:5.5cqw}
+.agency-frame [class~="p-[5cqw]"]{padding:5cqw}
+.agency-frame [class~="p-[6.5cqw]"]{padding:6.5cqw}
+.agency-frame [class~="p-[6cqw]"]{padding:6cqw}
+.agency-frame [class~="p-[8cqw]"]{padding:8cqw}
+.agency-frame [class~="p-[9cqw]"]{padding:9cqw}
+.agency-frame [class~="-rotate-45"]{transform:rotate(-45deg)}
+.agency-frame [class~="-rotate-6"]{transform:rotate(-6deg)}
+.agency-frame [class~="-space-x-2"] > :not([hidden]) ~ :not([hidden]){margin-left:-.5rem}
+.agency-frame [class~="[writing-mode:vertical-rl]"]{writing-mode:vertical-rl}
+.agency-frame [class~="absolute"]{position:absolute}
+.agency-frame [class~="aspect-[16/10]"]{aspect-ratio:16/10}
+.agency-frame [class~="aspect-[4/3]"]{aspect-ratio:4/3}
+.agency-frame [class~="aspect-square"]{aspect-ratio:1}
+.agency-frame [class~="backdrop-blur-md"]{backdrop-filter:blur(12px)}
+.agency-frame [class~="backdrop-blur-xl"]{backdrop-filter:blur(24px)}
+.agency-frame [class~="bg-[#0284C7]"]{background-color:var(--ag-0284c7,#0284C7)}
+.agency-frame [class~="bg-[#0284C7]/10"]{background-color:color-mix(in srgb,var(--ag-0284c7,#0284C7) 10%,transparent)}
+.agency-frame [class~="bg-[#0A0A0A]"]{background-color:var(--ag-0a0a0a,#0A0A0A)}
+.agency-frame [class~="bg-[#0F172A]"]{background-color:var(--ag-0f172a,#0F172A)}
+.agency-frame [class~="bg-[#18181B]"]{background-color:var(--ag-18181b,#18181B)}
+.agency-frame [class~="bg-[#19191C]"]{background-color:var(--ag-19191c,#19191C)}
+.agency-frame [class~="bg-[#1B0E12]"]{background-color:var(--ag-1b0e12,#1B0E12)}
+.agency-frame [class~="bg-[#1C1B1A]"]{background-color:var(--ag-1c1b1a,#1C1B1A)}
+.agency-frame [class~="bg-[#1E1B4B]"]{background-color:var(--ag-1e1b4b,#1E1B4B)}
+.agency-frame [class~="bg-[#241318]/88"]{background-color:color-mix(in srgb,var(--ag-241318,#241318) 88%,transparent)}
+.agency-frame [class~="bg-[#2B1D16]"]{background-color:var(--ag-2b1d16,#2B1D16)}
+.agency-frame [class~="bg-[#5A7D65]"]{background-color:var(--ag-5a7d65,#5A7D65)}
+.agency-frame [class~="bg-[#5A7D65]/14"]{background-color:color-mix(in srgb,var(--ag-5a7d65,#5A7D65) 14%,transparent)}
+.agency-frame [class~="bg-[#C85A32]"]{background-color:var(--ag-c85a32,#C85A32)}
+.agency-frame [class~="bg-[#C9A66B]"]{background-color:var(--ag-c9a66b,#C9A66B)}
+.agency-frame [class~="bg-[#D4A359]"]{background-color:var(--ag-d4a359,#D4A359)}
+.agency-frame [class~="bg-[#D97706]"]{background-color:var(--ag-d97706,#D97706)}
+.agency-frame [class~="bg-[#DC2626]"]{background-color:var(--ag-dc2626,#DC2626)}
+.agency-frame [class~="bg-[#EFF3EE]"]{background-color:var(--ag-eff3ee,#EFF3EE)}
+.agency-frame [class~="bg-[#F43F5E]"]{background-color:var(--ag-f43f5e,#F43F5E)}
+.agency-frame [class~="bg-[#F43F5E]/12"]{background-color:color-mix(in srgb,var(--ag-f43f5e,#F43F5E) 12%,transparent)}
+.agency-frame [class~="bg-[#F4F4F0]"]{background-color:var(--ag-f4f4f0,#F4F4F0)}
+.agency-frame [class~="bg-[#F7F6F2]"]{background-color:var(--ag-f7f6f2,#F7F6F2)}
+.agency-frame [class~="bg-[#FCFBF9]"]{background-color:var(--ag-fcfbf9,#FCFBF9)}
+.agency-frame [class~="bg-[#FDF8FF]/90"]{background-color:color-mix(in srgb,var(--ag-fdf8ff,#FDF8FF) 90%,transparent)}
+.agency-frame [class~="bg-gradient-to-b"]{background-image:linear-gradient(to bottom,var(--ag-from,transparent),var(--ag-via,transparent),var(--ag-to,transparent))}
+.agency-frame [class~="bg-gradient-to-t"]{background-image:linear-gradient(to top,var(--ag-from,transparent),var(--ag-via,transparent),var(--ag-to,transparent))}
+.agency-frame [class~="bg-white"]{background-color:var(--ag-ffffff,#FFFFFF)}
+.agency-frame [class~="bg-white/80"]{background-color:color-mix(in srgb,var(--ag-ffffff,#FFFFFF) 80%,transparent)}
+.agency-frame [class~="bg-white/85"]{background-color:color-mix(in srgb,var(--ag-ffffff,#FFFFFF) 85%,transparent)}
+.agency-frame [class~="bg-white/90"]{background-color:color-mix(in srgb,var(--ag-ffffff,#FFFFFF) 90%,transparent)}
+.agency-frame [class~="bg-white/95"]{background-color:color-mix(in srgb,var(--ag-ffffff,#FFFFFF) 95%,transparent)}
+.agency-frame [class~="border-[2.5px]"]{border-width:2.5px}
+.agency-frame [class~="border-[5px]"]{border-width:5px}
+.agency-frame [class~="border-b"]{border-bottom-width:1px}
+.agency-frame [class~="border-b-2"]{border-bottom-width:2px}
+.agency-frame [class~="border-b-[2.5px]"]{border-bottom-width:2.5px}
+.agency-frame [class~="border-dashed"]{border-style:dashed}
+.agency-frame [class~="border-l"]{border-left-width:1px}
+.agency-frame [class~="border-t"]{border-top-width:1px}
+.agency-frame [class~="border-t-2"]{border-top-width:2px}
+.agency-frame [class~="border-y"]{border-top-width:1px;border-bottom-width:1px}
+.agency-frame [class~="bottom-3"]{bottom:0.75rem}
+.agency-frame [class~="col-span-1"]{grid-column:span 1/span 1}
+.agency-frame [class~="col-span-11"]{grid-column:span 11/span 11}
+.agency-frame [class~="contrast-125"]{--ag-contrast:contrast(1.25);filter:var(--ag-gray,grayscale(0)) var(--ag-contrast,contrast(1))}
+.agency-frame [class~="divide-y"] > :not([hidden]) ~ :not([hidden]){border-top-width:1px}
+.agency-frame [class~="divide-y-[2.5px]"] > :not([hidden]) ~ :not([hidden]){border-top-width:2.5px}
+.agency-frame [class~="flex"]{display:flex}
+.agency-frame [class~="flex-1"]{flex:1 1 0%;min-height:0}
+.agency-frame [class~="flex-col"]{flex-direction:column}
+.agency-frame [class~="font-bold"]{font-weight:700}
+.agency-frame [class~="font-cormorant"]{font-family:'Cormorant Garamond',Georgia,serif}
+.agency-frame [class~="font-extrabold"]{font-weight:800}
+.agency-frame [class~="font-grotesk"]{font-family:'Space Grotesk',Arial,sans-serif}
+.agency-frame [class~="font-inter"]{font-family:Inter,Arial,sans-serif}
+.agency-frame [class~="font-medium"]{font-weight:500}
+.agency-frame [class~="font-mono-code"]{font-family:'JetBrains Mono',monospace}
+.agency-frame [class~="font-playfair"]{font-family:'Playfair Display',Georgia,serif}
+.agency-frame [class~="font-semibold"]{font-weight:600}
+.agency-frame [class~="from-[#121214]/80"]{--ag-from:color-mix(in srgb,var(--ag-121214,#121214) 80%,transparent)}
+.agency-frame [class~="from-[#1E1B4B]/30"]{--ag-from:color-mix(in srgb,var(--ag-1e1b4b,#1E1B4B) 30%,transparent)}
+.agency-frame [class~="from-[#241318]"]{--ag-from:var(--ag-241318,#241318)}
+.agency-frame [class~="gap-1"]{gap:0.25rem}
+.agency-frame [class~="gap-2"]{gap:0.5rem}
+.agency-frame [class~="gap-3"]{gap:0.75rem}
+.agency-frame [class~="gap-4"]{gap:1rem}
+.agency-frame [class~="gap-[2.5cqw]"]{gap:2.5cqw}
+.agency-frame [class~="gap-[2.6cqw]"]{gap:2.6cqw}
+.agency-frame [class~="gap-[2cqw]"]{gap:2cqw}
+.agency-frame [class~="gap-[3.2cqw]"]{gap:3.2cqw}
+.agency-frame [class~="gap-[3.5cqw]"]{gap:3.5cqw}
+.agency-frame [class~="gap-[3cqw]"]{gap:3cqw}
+.agency-frame [class~="gap-[4cqw]"]{gap:4cqw}
+.agency-frame [class~="gap-x-[4cqw]"]{column-gap:4cqw}
+.agency-frame [class~="gap-y-[2.2cqw]"]{row-gap:2.2cqw}
+.agency-frame [class~="grayscale"]{--ag-gray:grayscale(1);filter:var(--ag-gray,grayscale(0)) var(--ag-contrast,contrast(1))}
+.agency-frame [class~="grid"]{display:grid}
+.agency-frame [class~="grid-cols-12"]{grid-template-columns:repeat(12,minmax(0,1fr))}
+.agency-frame [class~="grid-cols-2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.agency-frame [class~="h-8"]{height:2rem}
+.agency-frame [class~="h-[10cqw]"]{height:10cqw}
+.agency-frame [class~="h-[11cqw]"]{height:11cqw}
+.agency-frame [class~="h-[14cqw]"]{height:14cqw}
+.agency-frame [class~="h-[15cqw]"]{height:15cqw}
+.agency-frame [class~="h-[1px]"]{height:1px}
+.agency-frame [class~="h-[4.5cqw]"]{height:4.5cqw}
+.agency-frame [class~="h-[54%]"]{height:54%}
+.agency-frame [class~="h-[55%]"]{height:55%}
+.agency-frame [class~="h-[9cqw]"]{height:9cqw}
+.agency-frame [class~="h-full"]{height:100%}
+.agency-frame [class~="inline-block"]{display:inline-block}
+.agency-frame [class~="inline-flex"]{display:inline-flex}
+.agency-frame [class~="inset-0"]{inset:0rem}
+.agency-frame [class~="inset-[4cqw]"]{inset:4cqw}
+.agency-frame [class~="inset-[5.4cqw]"]{inset:5.4cqw}
+.agency-frame [class~="italic"]{font-style:italic}
+.agency-frame [class~="items-baseline"]{align-items:baseline}
+.agency-frame [class~="items-center"]{align-items:center}
+.agency-frame [class~="items-end"]{align-items:flex-end}
+.agency-frame [class~="items-start"]{align-items:flex-start}
+.agency-frame [class~="justify-between"]{justify-content:space-between}
+.agency-frame [class~="justify-center"]{justify-content:center}
+.agency-frame [class~="leading-[0.92]"]{line-height:0.92}
+.agency-frame [class~="leading-[0.94]"]{line-height:0.94}
+.agency-frame [class~="leading-[0.98]"]{line-height:0.98}
+.agency-frame [class~="leading-[1.02]"]{line-height:1.02}
+.agency-frame [class~="leading-[1.04]"]{line-height:1.04}
+.agency-frame [class~="leading-none"]{line-height:1}
+.agency-frame [class~="leading-normal"]{line-height:1.5}
+.agency-frame [class~="leading-relaxed"]{line-height:1.625}
+.agency-frame [class~="leading-snug"]{line-height:1.375}
+.agency-frame [class~="leading-tight"]{line-height:1.25}
+.agency-frame [class~="max-w-[70%]"]{max-width:70%}
+.agency-frame [class~="max-w-[85%]"]{max-width:85%}
+.agency-frame [class~="max-w-[86%]"]{max-width:86%}
+.agency-frame [class~="min-w-[13cqw]"]{min-width:13cqw}
+.agency-frame [class~="object-cover"]{object-fit:cover}
+.agency-frame [class~="opacity-50"]{opacity:0.5}
+.agency-frame [class~="opacity-60"]{opacity:0.6}
+.agency-frame [class~="overflow-hidden"]{overflow:hidden}
+.agency-frame [class~="pointer-events-none"]{pointer-events:none}
+.agency-frame [class~="relative"]{position:relative}
+.agency-frame [class~="right-3"]{right:0.75rem}
+.agency-frame [class~="rotate-180"]{transform:rotate(180deg)}
+.agency-frame [class~="rotate-45"]{transform:rotate(45deg)}
+.agency-frame [class~="rounded"]{border-radius:.25rem}
+.agency-frame [class~="rounded-[1.4cqw]"]{border-radius:1.4cqw}
+.agency-frame [class~="rounded-[1.5cqw]"]{border-radius:1.5cqw}
+.agency-frame [class~="rounded-[1.8cqw]"]{border-radius:1.8cqw}
+.agency-frame [class~="rounded-[2.2cqw]"]{border-radius:2.2cqw}
+.agency-frame [class~="rounded-[2.4cqw]"]{border-radius:2.4cqw}
+.agency-frame [class~="rounded-[2.5cqw]"]{border-radius:2.5cqw}
+.agency-frame [class~="rounded-[2.8cqw]"]{border-radius:2.8cqw}
+.agency-frame [class~="rounded-[2cqw]"]{border-radius:2cqw}
+.agency-frame [class~="rounded-[3cqw]"]{border-radius:3cqw}
+.agency-frame [class~="rounded-[4.5cqw]"]{border-radius:4.5cqw}
+.agency-frame [class~="rounded-full"]{border-radius:9999px}
+.agency-frame [class~="rounded-lg"]{border-radius:.5rem}
+.agency-frame [class~="rounded-md"]{border-radius:.375rem}
+.agency-frame [class~="shadow"]{box-shadow:0 1px 3px #0002,0 1px 2px #0001}
+.agency-frame [class~="shadow-2xl"]{box-shadow:0 25px 50px -12px #0004}
+.agency-frame [class~="shadow-[5px_5px_0_#0A0A0A]"]{box-shadow:5px 5px 0 #0A0A0A}
+.agency-frame [class~="shadow-[6px_6px_0_#DC2626]"]{box-shadow:6px 6px 0 #DC2626}
+.agency-frame [class~="shadow-lg"]{box-shadow:0 10px 15px -3px #0002,0 4px 6px -4px #0002}
+.agency-frame [class~="shadow-md"]{box-shadow:0 4px 6px -1px #0002,0 2px 4px -2px #0002}
+.agency-frame [class~="shadow-sm"]{box-shadow:0 1px 2px #0000000d}
+.agency-frame [class~="shrink-0"]{flex-shrink:0}
+.agency-frame [class~="space-y-[2.2cqw]"] > :not([hidden]) ~ :not([hidden]){margin-top:2.2cqw}
+.agency-frame [class~="space-y-[2.3cqw]"] > :not([hidden]) ~ :not([hidden]){margin-top:2.3cqw}
+.agency-frame [class~="space-y-[2cqw]"] > :not([hidden]) ~ :not([hidden]){margin-top:2cqw}
+.agency-frame [class~="text-[#0284C7]"]{color:var(--ag-0284c7,#0284C7)}
+.agency-frame [class~="text-[#0F172A]"]{color:var(--ag-0f172a,#0F172A)}
+.agency-frame [class~="text-[#18181B]"]{color:var(--ag-18181b,#18181B)}
+.agency-frame [class~="text-[#1E1B4B]"]{color:var(--ag-1e1b4b,#1E1B4B)}
+.agency-frame [class~="text-[#1E2D24]"]{color:var(--ag-1e2d24,#1E2D24)}
+.agency-frame [class~="text-[#2B1D16]"]{color:var(--ag-2b1d16,#2B1D16)}
+.agency-frame [class~="text-[#2C2925]"]{color:var(--ag-2c2925,#2C2925)}
+.agency-frame [class~="text-[#38BDF8]"]{color:var(--ag-38bdf8,#38BDF8)}
+.agency-frame [class~="text-[#3B3936]"]{color:var(--ag-3b3936,#3B3936)}
+.agency-frame [class~="text-[#3F3F46]"]{color:var(--ag-3f3f46,#3F3F46)}
+.agency-frame [class~="text-[#4338CA]"]{color:var(--ag-4338ca,#4338CA)}
+.agency-frame [class~="text-[#455B4D]"]{color:var(--ag-455b4d,#455B4D)}
+.agency-frame [class~="text-[#475569]"]{color:var(--ag-475569,#475569)}
+.agency-frame [class~="text-[#4E4840]"]{color:var(--ag-4e4840,#4E4840)}
+.agency-frame [class~="text-[#525252]"]{color:var(--ag-525252,#525252)}
+.agency-frame [class~="text-[#52525B]"]{color:var(--ag-52525b,#52525B)}
+.agency-frame [class~="text-[#57524B]"]{color:var(--ag-57524b,#57524B)}
+.agency-frame [class~="text-[#586D60]"]{color:var(--ag-586d60,#586D60)}
+.agency-frame [class~="text-[#5A7D65]"]{color:var(--ag-5a7d65,#5A7D65)}
+.agency-frame [class~="text-[#5B5482]"]{color:var(--ag-5b5482,#5B5482)}
+.agency-frame [class~="text-[#5C483E]"]{color:var(--ag-5c483e,#5C483E)}
+.agency-frame [class~="text-[#5E5952]"]{color:var(--ag-5e5952,#5E5952)}
+.agency-frame [class~="text-[#64748B]"]{color:var(--ag-64748b,#64748B)}
+.agency-frame [class~="text-[#69645E]"]{color:var(--ag-69645e,#69645E)}
+.agency-frame [class~="text-[#6B574C]"]{color:var(--ag-6b574c,#6B574C)}
+.agency-frame [class~="text-[#6E675E]"]{color:var(--ag-6e675e,#6E675E)}
+.agency-frame [class~="text-[#71717A]"]{color:var(--ag-71717a,#71717A)}
+.agency-frame [class~="text-[#7A6154]"]{color:var(--ag-7a6154,#7A6154)}
+.agency-frame [class~="text-[#8C6D46]"]{color:var(--ag-8c6d46,#8C6D46)}
+.agency-frame [class~="text-[#8C7A68]"]{color:var(--ag-8c7a68,#8C7A68)}
+.agency-frame [class~="text-[#9E988D]"]{color:var(--ag-9e988d,#9E988D)}
+.agency-frame [class~="text-[#A1A1AA]"]{color:var(--ag-a1a1aa,#A1A1AA)}
+.agency-frame [class~="text-[#A47E5C]"]{color:var(--ag-a47e5c,#A47E5C)}
+.agency-frame [class~="text-[#C85A32]"]{color:var(--ag-c85a32,#C85A32)}
+.agency-frame [class~="text-[#C8B9A6]"]{color:var(--ag-c8b9a6,#C8B9A6)}
+.agency-frame [class~="text-[#C9A66B]"]{color:var(--ag-c9a66b,#C9A66B)}
+.agency-frame [class~="text-[#CBD5E1]"]{color:var(--ag-cbd5e1,#CBD5E1)}
+.agency-frame [class~="text-[#D4A359]"]{color:var(--ag-d4a359,#D4A359)}
+.agency-frame [class~="text-[#D7CFC0]"]{color:var(--ag-d7cfc0,#D7CFC0)}
+.agency-frame [class~="text-[#D97706]"]{color:var(--ag-d97706,#D97706)}
+.agency-frame [class~="text-[#DC2626]"]{color:var(--ag-dc2626,#DC2626)}
+.agency-frame [class~="text-[#E5987B]"]{color:var(--ag-e5987b,#E5987B)}
+.agency-frame [class~="text-[#E6DDD0]"]{color:var(--ag-e6ddd0,#E6DDD0)}
+.agency-frame [class~="text-[#EAE8E3]"]{color:var(--ag-eae8e3,#EAE8E3)}
+.agency-frame [class~="text-[#F2E6D5]"]{color:var(--ag-f2e6d5,#F2E6D5)}
+.agency-frame [class~="text-[#F3E9DC]"]{color:var(--ag-f3e9dc,#F3E9DC)}
+.agency-frame [class~="text-[#F43F5E]"]{color:var(--ag-f43f5e,#F43F5E)}
+.agency-frame [class~="text-[#F59E0B]"]{color:var(--ag-f59e0b,#F59E0B)}
+.agency-frame [class~="text-[#F5F2EB]"]{color:var(--ag-f5f2eb,#F5F2EB)}
+.agency-frame [class~="text-[#FAF6F0]"]{color:var(--ag-faf6f0,#FAF6F0)}
+.agency-frame [class~="text-[#FBBF24]"]{color:var(--ag-fbbf24,#FBBF24)}
+.agency-frame [class~="text-[#FBF7F2]"]{color:var(--ag-fbf7f2,#FBF7F2)}
+.agency-frame [class~="text-[#FCA5A5]"]{color:var(--ag-fca5a5,#FCA5A5)}
+.agency-frame [class~="text-[1.6cqw]"]{font-size:1.6cqw}
+.agency-frame [class~="text-[1.7cqw]"]{font-size:1.7cqw}
+.agency-frame [class~="text-[1.8cqw]"]{font-size:1.8cqw}
+.agency-frame [class~="text-[1.9cqw]"]{font-size:1.9cqw}
+.agency-frame [class~="text-[2.1cqw]"]{font-size:2.1cqw}
+.agency-frame [class~="text-[2.2cqw]"]{font-size:2.2cqw}
+.agency-frame [class~="text-[2.4cqw]"]{font-size:2.4cqw}
+.agency-frame [class~="text-[2.5cqw]"]{font-size:2.5cqw}
+.agency-frame [class~="text-[2.6cqw]"]{font-size:2.6cqw}
+.agency-frame [class~="text-[2.7cqw]"]{font-size:2.7cqw}
+.agency-frame [class~="text-[2.8cqw]"]{font-size:2.8cqw}
+.agency-frame [class~="text-[2.9cqw]"]{font-size:2.9cqw}
+.agency-frame [class~="text-[2cqw]"]{font-size:2cqw}
+.agency-frame [class~="text-[3.1cqw]"]{font-size:3.1cqw}
+.agency-frame [class~="text-[3.2cqw]"]{font-size:3.2cqw}
+.agency-frame [class~="text-[3.3cqw]"]{font-size:3.3cqw}
+.agency-frame [class~="text-[3.4cqw]"]{font-size:3.4cqw}
+.agency-frame [class~="text-[3cqw]"]{font-size:3cqw}
+.agency-frame [class~="text-[4.6cqw]"]{font-size:4.6cqw}
+.agency-frame [class~="text-[4.8cqw]"]{font-size:4.8cqw}
+.agency-frame [class~="text-[5.2cqw]"]{font-size:5.2cqw}
+.agency-frame [class~="text-[5.4cqw]"]{font-size:5.4cqw}
+.agency-frame [class~="text-[5cqw]"]{font-size:5cqw}
+.agency-frame [class~="text-[6.4cqw]"]{font-size:6.4cqw}
+.agency-frame [class~="text-[6.8cqw]"]{font-size:6.8cqw}
+.agency-frame [class~="text-[7.2cqw]"]{font-size:7.2cqw}
+.agency-frame [class~="text-[7.4cqw]"]{font-size:7.4cqw}
+.agency-frame [class~="text-[7.6cqw]"]{font-size:7.6cqw}
+.agency-frame [class~="text-[8.4cqw]"]{font-size:8.4cqw}
+.agency-frame [class~="text-[8cqw]"]{font-size:8cqw}
+.agency-frame [class~="text-center"]{text-align:center}
+.agency-frame [class~="text-right"]{text-align:right}
+.agency-frame [class~="text-white"]{color:var(--ag-ffffff,#FFFFFF)}
+.agency-frame [class~="to-[#121214]/92"]{--ag-to:color-mix(in srgb,var(--ag-121214,#121214) 92%,transparent)}
+.agency-frame [class~="to-[#1E1B4B]/40"]{--ag-to:color-mix(in srgb,var(--ag-1e1b4b,#1E1B4B) 40%,transparent)}
+.agency-frame [class~="to-[#241318]/80"]{--ag-to:color-mix(in srgb,var(--ag-241318,#241318) 80%,transparent)}
+.agency-frame [class~="tracking-[-0.04em]"]{letter-spacing:-0.04em}
+.agency-frame [class~="tracking-[0.06em]"]{letter-spacing:0.06em}
+.agency-frame [class~="tracking-[0.22em]"]{letter-spacing:0.22em}
+.agency-frame [class~="tracking-[0.24em]"]{letter-spacing:0.24em}
+.agency-frame [class~="tracking-[0.25em]"]{letter-spacing:0.25em}
+.agency-frame [class~="tracking-[0.26em]"]{letter-spacing:0.26em}
+.agency-frame [class~="tracking-[0.28em]"]{letter-spacing:0.28em}
+.agency-frame [class~="tracking-[0.2em]"]{letter-spacing:0.2em}
+.agency-frame [class~="tracking-[0.3em]"]{letter-spacing:0.3em}
+.agency-frame [class~="tracking-tight"]{letter-spacing:-.025em}
+.agency-frame [class~="tracking-wide"]{letter-spacing:.025em}
+.agency-frame [class~="tracking-wider"]{letter-spacing:.05em}
+.agency-frame [class~="tracking-widest"]{letter-spacing:.1em}
+.agency-frame [class~="uppercase"]{text-transform:uppercase}
+.agency-frame [class~="via-[#121214]/35"]{--ag-via:color-mix(in srgb,var(--ag-121214,#121214) 35%,transparent)}
+.agency-frame [class~="via-[#241318]/45"]{--ag-via:color-mix(in srgb,var(--ag-241318,#241318) 45%,transparent)}
+.agency-frame [class~="via-transparent"]{--ag-via:transparent}
+.agency-frame [class~="w-10"]{width:2.5rem}
+.agency-frame [class~="w-14"]{width:3.5rem}
+.agency-frame [class~="w-8"]{width:2rem}
+.agency-frame [class~="w-[10cqw]"]{width:10cqw}
+.agency-frame [class~="w-[11cqw]"]{width:11cqw}
+.agency-frame [class~="w-[12cqw]"]{width:12cqw}
+.agency-frame [class~="w-[14cqw]"]{width:14cqw}
+.agency-frame [class~="w-[15cqw]"]{width:15cqw}
+.agency-frame [class~="w-[19cqw]"]{width:19cqw}
+.agency-frame [class~="w-[4.5cqw]"]{width:4.5cqw}
+.agency-frame [class~="w-[68%]"]{width:68%}
+.agency-frame [class~="w-[74%]"]{width:74%}
+.agency-frame [class~="w-full"]{width:100%}
+.agency-frame [class~="z-10"]{z-index:10}
+.agency-frame [class~="z-20"]{z-index:20}
+.agency-frame [class~="border-[#0A0A0A]"]{border-color:var(--ag-0a0a0a,#0A0A0A)}
+.agency-frame [class~="border-[#18181B]/15"]{border-color:color-mix(in srgb,var(--ag-18181b,#18181B) 15%,transparent)}
+.agency-frame [class~="border-[#1C1B1A]"]{border-color:var(--ag-1c1b1a,#1C1B1A)}
+.agency-frame [class~="border-[#2B1D16]"]{border-color:var(--ag-2b1d16,#2B1D16)}
+.agency-frame [class~="border-[#2B1D16]/15"]{border-color:color-mix(in srgb,var(--ag-2b1d16,#2B1D16) 15%,transparent)}
+.agency-frame [class~="border-[#5A7D65]/20"]{border-color:color-mix(in srgb,var(--ag-5a7d65,#5A7D65) 20%,transparent)}
+.agency-frame [class~="border-[#5A7D65]/25"]{border-color:color-mix(in srgb,var(--ag-5a7d65,#5A7D65) 25%,transparent)}
+.agency-frame [class~="border-[#8C6D46]"]{border-color:var(--ag-8c6d46,#8C6D46)}
+.agency-frame [class~="border-[#8C6D46]/40"]{border-color:color-mix(in srgb,var(--ag-8c6d46,#8C6D46) 40%,transparent)}
+.agency-frame [class~="border-[#A47E5C]/50"]{border-color:color-mix(in srgb,var(--ag-a47e5c,#A47E5C) 50%,transparent)}
+.agency-frame [class~="border-[#C85A32]"]{border-color:var(--ag-c85a32,#C85A32)}
+.agency-frame [class~="border-[#C9A66B]/20"]{border-color:color-mix(in srgb,var(--ag-c9a66b,#C9A66B) 20%,transparent)}
+.agency-frame [class~="border-[#C9A66B]/30"]{border-color:color-mix(in srgb,var(--ag-c9a66b,#C9A66B) 30%,transparent)}
+.agency-frame [class~="border-[#C9A66B]/35"]{border-color:color-mix(in srgb,var(--ag-c9a66b,#C9A66B) 35%,transparent)}
+.agency-frame [class~="border-[#C9A66B]/40"]{border-color:color-mix(in srgb,var(--ag-c9a66b,#C9A66B) 40%,transparent)}
+.agency-frame [class~="border-[#C9A66B]/65"]{border-color:color-mix(in srgb,var(--ag-c9a66b,#C9A66B) 65%,transparent)}
+.agency-frame [class~="border-[#D4A359]"]{border-color:var(--ag-d4a359,#D4A359)}
+.agency-frame [class~="border-[#D4A359]/20"]{border-color:color-mix(in srgb,var(--ag-d4a359,#D4A359) 20%,transparent)}
+.agency-frame [class~="border-[#D4A359]/40"]{border-color:color-mix(in srgb,var(--ag-d4a359,#D4A359) 40%,transparent)}
+.agency-frame [class~="border-[#D4A359]/50"]{border-color:color-mix(in srgb,var(--ag-d4a359,#D4A359) 50%,transparent)}
+.agency-frame [class~="border-[#D4A359]/70"]{border-color:color-mix(in srgb,var(--ag-d4a359,#D4A359) 70%,transparent)}
+.agency-frame [class~="border-[#D4CFC5]"]{border-color:var(--ag-d4cfc5,#D4CFC5)}
+.agency-frame [class~="border-[#D6C9B8]"]{border-color:var(--ag-d6c9b8,#D6C9B8)}
+.agency-frame [class~="border-[#DED6C9]"]{border-color:var(--ag-ded6c9,#DED6C9)}
+.agency-frame [class~="border-[#E2E8F0]"]{border-color:var(--ag-e2e8f0,#E2E8F0)}
+.agency-frame [class~="border-[#E4DDD2]"]{border-color:var(--ag-e4ddd2,#E4DDD2)}
+.agency-frame [class~="border-[#E4E4E0]"]{border-color:var(--ag-e4e4e0,#E4E4E0)}
+.agency-frame [class~="border-[#E5DEC9]"]{border-color:var(--ag-e5dec9,#E5DEC9)}
+.agency-frame [class~="border-[#E6DCD0]"]{border-color:var(--ag-e6dcd0,#E6DCD0)}
+.agency-frame [class~="border-[#E9D5FF]"]{border-color:var(--ag-e9d5ff,#E9D5FF)}
+.agency-frame [class~="border-[#EFF3EE]"]{border-color:var(--ag-eff3ee,#EFF3EE)}
+.agency-frame [class~="border-[#F1F5F9]"]{border-color:var(--ag-f1f5f9,#F1F5F9)}
+.agency-frame [class~="border-[#F4F4F0]"]{border-color:var(--ag-f4f4f0,#F4F4F0)}
+.agency-frame [class~="border-[#F5EFFF]"]{border-color:var(--ag-f5efff,#F5EFFF)}
+.agency-frame [class~="border-white"]{border-color:var(--ag-ffffff,#FFFFFF)}
+.agency-frame [class~="border-white/15"]{border-color:color-mix(in srgb,var(--ag-ffffff,#FFFFFF) 15%,transparent)}
+.agency-frame [class~="border-white/25"]{border-color:color-mix(in srgb,var(--ag-ffffff,#FFFFFF) 25%,transparent)}
+.agency-frame [class~="divide-[#0A0A0A]"] > :not([hidden]) ~ :not([hidden]){border-color:var(--ag-0a0a0a,#0A0A0A)}
+.agency-frame [class~="divide-[#E2DDD3]"] > :not([hidden]) ~ :not([hidden]){border-color:var(--ag-e2ddd3,#E2DDD3)}
+.agency-frame [class~="divide-[#E2E8F0]"] > :not([hidden]) ~ :not([hidden]){border-color:var(--ag-e2e8f0,#E2E8F0)}
+.agency-frame [class~="divide-[#E4ECE3]"] > :not([hidden]) ~ :not([hidden]){border-color:var(--ag-e4ece3,#E4ECE3)}
+.agency-frame [class~="first:pt-0"]:first-child{padding-top:0}
+.agency-frame [class~="last:pb-0"]:last-child{padding-bottom:0}
+.agency-frame [class~="mb-1"]{margin-bottom:0.25rem}
+.agency-frame [class~="mb-[1.5cqw]"]{margin-bottom:1.5cqw}
+.agency-frame [class~="mb-[2.2cqw]"]{margin-bottom:2.2cqw}
+.agency-frame [class~="mb-[2.4cqw]"]{margin-bottom:2.4cqw}
+.agency-frame [class~="mb-[2.5cqw]"]{margin-bottom:2.5cqw}
+.agency-frame [class~="mb-[2cqw]"]{margin-bottom:2cqw}
+.agency-frame [class~="mb-[3.5cqw]"]{margin-bottom:3.5cqw}
+.agency-frame [class~="ml-2"]{margin-left:0.5rem}
+.agency-frame [class~="ml-3"]{margin-left:0.75rem}
+.agency-frame [class~="mt-0.5"]{margin-top:0.125rem}
+.agency-frame [class~="mt-1"]{margin-top:0.25rem}
+.agency-frame [class~="mt-[1.8cqw]"]{margin-top:1.8cqw}
+.agency-frame [class~="mt-[2.5cqw]"]{margin-top:2.5cqw}
+.agency-frame [class~="mt-[2.8cqw]"]{margin-top:2.8cqw}
+.agency-frame [class~="mt-[2cqw]"]{margin-top:2cqw}
+.agency-frame [class~="mt-[3.5cqw]"]{margin-top:3.5cqw}
+.agency-frame [class~="mt-[3cqw]"]{margin-top:3cqw}
+.agency-frame [class~="mt-auto"]{margin-top:auto}
+.agency-frame [class~="mx-auto"]{margin-left:auto;margin-right:auto}
+.agency-frame [class~="my-[2.8cqw]"]{margin-top:2.8cqw;margin-bottom:2.8cqw}
+.agency-frame [class~="my-[2cqw]"]{margin-top:2cqw;margin-bottom:2cqw}
+.agency-frame [class~="my-[3.5cqw]"]{margin-top:3.5cqw;margin-bottom:3.5cqw}
+.agency-frame [class~="my-[3cqw]"]{margin-top:3cqw;margin-bottom:3cqw}
+.agency-frame [class~="my-auto"]{margin-top:auto;margin-bottom:auto}
+.agency-frame [class~="pb-[1.8cqw]"]{padding-bottom:1.8cqw}
+.agency-frame [class~="pb-[1.9cqw]"]{padding-bottom:1.9cqw}
+.agency-frame [class~="pb-[2.2cqw]"]{padding-bottom:2.2cqw}
+.agency-frame [class~="pb-[2.5cqw]"]{padding-bottom:2.5cqw}
+.agency-frame [class~="pb-[2.8cqw]"]{padding-bottom:2.8cqw}
+.agency-frame [class~="pb-[3cqw]"]{padding-bottom:3cqw}
+.agency-frame [class~="pt-[1.4cqw]"]{padding-top:1.4cqw}
+.agency-frame [class~="pt-[1.5cqw]"]{padding-top:1.5cqw}
+.agency-frame [class~="pt-[1.8cqw]"]{padding-top:1.8cqw}
+.agency-frame [class~="pt-[2.8cqw]"]{padding-top:2.8cqw}
+.agency-frame [class~="pt-[2cqw]"]{padding-top:2cqw}
+.agency-frame [class~="px-1.5"]{padding-left:0.375rem;padding-right:0.375rem}
+.agency-frame [class~="px-2"]{padding-left:0.5rem;padding-right:0.5rem}
+.agency-frame [class~="px-2.5"]{padding-left:0.625rem;padding-right:0.625rem}
+.agency-frame [class~="px-3"]{padding-left:0.75rem;padding-right:0.75rem}
+.agency-frame [class~="px-[3.2cqw]"]{padding-left:3.2cqw;padding-right:3.2cqw}
+.agency-frame [class~="px-[3.5cqw]"]{padding-left:3.5cqw;padding-right:3.5cqw}
+.agency-frame [class~="px-[3cqw]"]{padding-left:3cqw;padding-right:3cqw}
+.agency-frame [class~="px-[6cqw]"]{padding-left:6cqw;padding-right:6cqw}
+.agency-frame [class~="py-0.5"]{padding-top:0.125rem;padding-bottom:0.125rem}
+.agency-frame [class~="py-1"]{padding-top:0.25rem;padding-bottom:0.25rem}
+.agency-frame [class~="py-1.5"]{padding-top:0.375rem;padding-bottom:0.375rem}
+.agency-frame [class~="py-[1.2cqw]"]{padding-top:1.2cqw;padding-bottom:1.2cqw}
+.agency-frame [class~="py-[1.6cqw]"]{padding-top:1.6cqw;padding-bottom:1.6cqw}
+.agency-frame [class~="py-[2.1cqw]"]{padding-top:2.1cqw;padding-bottom:2.1cqw}
+.agency-frame [class~="py-[2.2cqw]"]{padding-top:2.2cqw;padding-bottom:2.2cqw}
+.agency-frame [class~="py-[2cqw]"]{padding-top:2cqw;padding-bottom:2cqw}
+.agency-frame [class~="rounded-b-[1.8cqw]"]{border-bottom-left-radius:1.8cqw;border-bottom-right-radius:1.8cqw}
+.agency-frame [class~="rounded-b-[2.5cqw]"]{border-bottom-left-radius:2.5cqw;border-bottom-right-radius:2.5cqw}
+.agency-frame [class~="rounded-t-full"]{border-top-left-radius:9999px;border-top-right-radius:9999px}
+.agency-interior [class~="text-[2cqw]"]{font-size:max(11px,2cqw)}
+.agency-interior [class~="text-[7.4cqw]"]{font-size:max(24px,7.4cqw)}
+.agency-interior [class~="text-[3.4cqw]"]{font-size:max(16px,3.4cqw)}
+.agency-interior [class~="text-[1.9cqw]"]{font-size:max(11px,1.9cqw)}
+.agency-interior [class~="text-[5.4cqw]"]{font-size:max(20px,5.4cqw)}
+.agency-interior [class~="text-[2.6cqw]"]{font-size:max(14px,2.6cqw)}
+.agency-interior [class~="text-[3.3cqw]"]{font-size:max(16px,3.3cqw)}
+.agency-interior [class~="text-[2.5cqw]"]{font-size:max(14px,2.5cqw)}
+.agency-interior [class~="text-[3.1cqw]"]{font-size:max(16px,3.1cqw)}
+.agency-interior [class~="text-[2.4cqw]"]{font-size:max(14px,2.4cqw)}
+.agency-interior [class~="text-[8cqw]"]{font-size:max(24px,8cqw)}
+.agency-interior [class~="text-[1.8cqw]"]{font-size:max(11px,1.8cqw)}
+.agency-interior [class~="text-[2.8cqw]"]{font-size:max(16px,2.8cqw)}
+.agency-interior [class~="text-[3.2cqw]"]{font-size:max(16px,3.2cqw)}
+.agency-interior [class~="text-[2.7cqw]"]{font-size:max(14px,2.7cqw)}
+.agency-interior [class~="text-[6.8cqw]"]{font-size:max(24px,6.8cqw)}
+.agency-interior [class~="text-[4.8cqw]"]{font-size:max(20px,4.8cqw)}
+.agency-interior [class~="text-[2.1cqw]"]{font-size:max(11px,2.1cqw)}
+.agency-interior [class~="text-[7.2cqw]"]{font-size:max(24px,7.2cqw)}
+.agency-interior [class~="text-[1.7cqw]"]{font-size:max(11px,1.7cqw)}
+.agency-interior [class~="text-[1.6cqw]"]{font-size:max(11px,1.6cqw)}
+.agency-interior [class~="text-[5cqw]"]{font-size:max(20px,5cqw)}
+.agency-interior [class~="text-[3cqw]"]{font-size:max(16px,3cqw)}
+.agency-interior [class~="text-[6.4cqw]"]{font-size:max(24px,6.4cqw)}
+.agency-interior [class~="text-[4.6cqw]"]{font-size:max(20px,4.6cqw)}
+.agency-interior [class~="text-[8.4cqw]"]{font-size:max(24px,8.4cqw)}
+.agency-interior [class~="text-[2.2cqw]"]{font-size:max(11px,2.2cqw)}
+.agency-interior [class~="text-[7.6cqw]"]{font-size:max(24px,7.6cqw)}
+.agency-interior [class~="text-[5.2cqw]"]{font-size:max(20px,5.2cqw)}
+.agency-interior [class~="text-[2.9cqw]"]{font-size:max(16px,2.9cqw)}
+
+@container(max-width:430px){.agency-interior [class~="grid-cols-2"]{gap:12px}.agency-interior .agency-actions .iconbtn{width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important}.agency-interior .a4-sheet [class~="shrink-0"]{max-width:43%}}
+@container(max-width:290px){.agency-interior [class~="grid-cols-2"]{grid-template-columns:minmax(0,1fr)}}
+
+</style><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Playfair+Display:ital,wght@0,600;0,700;1,400&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet"></head><body><header><div class="bar"><a class="brand" data-route="/" href="/">broșura<i>.md</i></a><nav id="nav"></nav></div></header><main id="app"></main><footer id="footer"></footer><div id="modal-root"></div><div id="toast" class="toast hidden" role="status"></div><script>
 'use strict';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let lang=['ro','ru','en'].includes(localStorage.getItem('brosura-lang'))?localStorage.getItem('brosura-lang'):'ro';let theme=localStorage.getItem('brosura-theme')|| (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');const tr=(r,u,e)=>lang==='ro'?r:lang==='ru'?u:e;const text=o=>o[lang]||o.ro;const icon=(n)=>'<svg class="icon '+(n==='search'?'search-glyph':n)+'" viewBox="0 0 24 24" aria-hidden="true">'+({heart:'<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/>',bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"/><path d="M10 21a2 2 0 0 0 4 0"/>',sms:'<rect x="2" y="6" width="19" height="15" rx="2.5" stroke-width="1.65"/><path d="m3 7.5 8.5 6.5L20 7.5" stroke-width="1.65"/><circle cx="18.4" cy="6" r="5.3" style="fill:#b44835;stroke:var(--sms-badge-edge,var(--paper,#fff));stroke-width:1.2"/><path d="M20.4 5.5a2 2 0 0 0-4 0c0 2-1.1 2.2-1.1 3h6.2c0-.8-1.1-1-1.1-3Z" style="fill:#fff;stroke:#fff;stroke-width:.65"/><path d="M17.5 9.65h1.8" style="fill:none;stroke:#fff;stroke-width:1;stroke-linecap:round"/>',user:'<circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/>',eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/>',check:'<path d="m5 12 5 5L20 7"/>'}[n]||'')+'</svg>';
 const categoryGroups=[["beautyWellness","Frumusețe, sănătate și îngrijire","Красота, здоровье и уход","Beauty, health & care",[["beauty","Frumusețe","Красота","Beauty"],["hair","Coafură și frizerie","Парикмахерские и барбершопы","Hairdressers & barbers"],["nails","Manichiură și pedichiură","Маникюр и педикюр","Nails"],["cosmetics","Cosmetice și parfumerie","Косметика и парфюмерия","Cosmetics & perfume"],["care","Îngrijire personală","Личный уход","Personal care"],["spa","SPA, masaj și wellness","СПА, массаж и велнес","Spa, massage & wellness"],["health","Clinici și servicii medicale","Клиники и медицинские услуги","Clinics & medical services"],["dental","Stomatologie","Стоматология","Dental care"],["pharmacy","Farmacii și produse medicale","Аптеки и медицинские товары","Pharmacies & medical supplies"],["optics","Optică","Оптика","Opticians"],["fitness","Fitness și sport","Фитнес и спорт","Fitness & sport"],["nutrition","Nutriție","Диетология","Nutrition"],["tattoo","Tatuaje și piercing","Тату и пирсинг","Tattoo & piercing"]]],["shopping","Magazine și comerț","Магазины и торговля","Retail & shopping",[["fashion","Modă","Мода","Fashion"],["footwear","Încălțăminte","Обувь","Footwear"],["jewellery","Bijuterii și ceasuri","Украшения и часы","Jewellery & watches"],["accessories","Accesorii","Аксессуары","Accessories"],["children","Produse pentru copii","Детские товары","Children's products"],["toys","Jucării și jocuri","Игрушки и игры","Toys & games"],["electronics","Electronice și electrocasnice","Электроника и бытовая техника","Electronics & appliances"],["phones","Telefoane și accesorii","Телефоны и аксессуары","Phones & accessories"],["computers","Calculatoare și IT","Компьютеры и IT","Computers & IT"],["books","Cărți și papetărie","Книги и канцтовары","Books & stationery"],["flowers","Flori și cadouri","Цветы и подарки","Flowers & gifts"],["sports-goods","Articole sportive","Спортивные товары","Sports goods"],["pets","Animale și produse pentru animale","Зоотовары","Pets & pet supplies"],["handmade","Artizanat și produse handmade","Ремесло и ручная работа","Crafts & handmade"],["secondhand","Second-hand și vintage","Секонд-хенд и винтаж","Second-hand & vintage"],["general-retail","Magazine diverse","Разные магазины","General retail"]]],["foodDrink","Alimentație și gastronomie","Еда и напитки","Food & drink",[["food","Gastronomie","Гастрономия","Food & drink"],["restaurants","Restaurante","Рестораны","Restaurants"],["cafes","Cafenele și ceainării","Кафе и чайные","Cafés & tea rooms"],["bakeries","Brutării și patiserii","Пекарни и выпечка","Bakeries & pastry"],["desserts","Cofetării și deserturi","Кондитерские и десерты","Cakes & desserts"],["fast-food","Fast-food și mâncare la pachet","Фастфуд и еда навынос","Fast food & takeaway"],["catering","Catering","Кейтеринг","Catering"],["groceries","Magazine alimentare","Продуктовые магазины","Groceries"],["local-food","Produse locale și agricole","Местные и фермерские продукты","Local & farm produce"],["drinks","Băuturi","Напитки","Beverages"]]],["homeServices","Casă, construcții și servicii","Дом, строительство и услуги","Home, construction & services",[["home","Casă și decor","Дом и декор","Home & décor"],["furniture","Mobilă și saltele","Мебель и матрасы","Furniture & mattresses"],["textiles","Textile pentru casă","Домашний текстиль","Home textiles"],["lighting","Iluminat și electrice","Освещение и электрика","Lighting & electrical goods"],["garden","Grădină și plante","Сад и растения","Garden & plants"],["construction","Construcții și renovări","Строительство и ремонт","Construction & renovation"],["building-materials","Materiale de construcții","Стройматериалы","Building materials"],["tools","Scule și echipamente","Инструменты и оборудование","Tools & equipment"],["plumbing","Instalații sanitare","Сантехника","Plumbing"],["electricians","Servicii electrice","Электромонтаж","Electrical services"],["heating","Încălzire și climatizare","Отопление и кондиционирование","Heating & air conditioning"],["windows-doors","Ferestre și uși","Окна и двери","Windows & doors"],["cleaning","Curățenie","Клининг","Cleaning"],["laundry","Spălătorii și curățătorii","Прачечные и химчистки","Laundry & dry cleaning"],["repairs","Reparații și întreținere","Ремонт и обслуживание","Repairs & maintenance"],["security","Securitate și sisteme de alarmă","Безопасность и сигнализация","Security & alarms"],["interior-design","Design interior","Дизайн интерьера","Interior design"]]],["autoTransport","Auto și transport","Авто и транспорт","Automotive & transport",[["auto-parts","Piese auto","Автозапчасти","Car parts"],["auto-sales","Automobile și dealeri auto","Автомобили и автосалоны","Car sales"],["auto-service","Service auto","Автосервис","Car servicing"],["tyres","Anvelope și vulcanizare","Шины и шиномонтаж","Tyres & fitting"],["car-wash","Spălătorii auto și detailing","Автомойки и детейлинг","Car wash & detailing"],["car-rental","Închirieri auto","Прокат автомобилей","Car rental"],["transport","Transport de persoane","Пассажирские перевозки","Passenger transport"],["logistics","Transport marfă și logistică","Грузоперевозки и логистика","Freight & logistics"],["bicycles","Biciclete și trotinete","Велосипеды и самокаты","Bicycles & scooters"]]],["professional","Afaceri și servicii profesionale","Бизнес и профессиональные услуги","Business & professional services",[["real-estate","Imobiliare","Недвижимость","Real estate"],["accounting","Contabilitate","Бухгалтерия","Accounting"],["legal","Servicii juridice","Юридические услуги","Legal services"],["insurance","Asigurări","Страхование","Insurance"],["finance","Servicii financiare","Финансовые услуги","Financial services"],["consulting","Consultanță","Консалтинг","Consulting"],["marketing","Marketing și publicitate","Маркетинг и реклама","Marketing & advertising"],["printing","Tipografie și imprimare","Типография и печать","Printing"],["software","Software și servicii digitale","Программное обеспечение и цифровые услуги","Software & digital services"],["telecom","Telecomunicații","Телекоммуникации","Telecommunications"],["recruitment","Recrutare și resurse umane","Подбор персонала","Recruitment & HR"],["equipment","Echipamente pentru afaceri","Оборудование для бизнеса","Business equipment"],["wholesale","Comerț angro și distribuție","Оптовая торговля и дистрибуция","Wholesale & distribution"]]],["leisure","Educație, evenimente și timp liber","Образование, события и досуг","Education, events & leisure",[["education","Educație și cursuri","Образование и курсы","Education & courses"],["languages","Cursuri de limbi străine","Языковые курсы","Language courses"],["driving-schools","Școli auto","Автошколы","Driving schools"],["childcare","Servicii pentru copii","Услуги для детей","Childcare"],["photography","Foto și video","Фото и видео","Photography & video"],["events","Organizare evenimente","Организация мероприятий","Event planning"],["weddings","Nunți și ceremonii","Свадьбы и церемонии","Weddings & ceremonies"],["entertainment","Divertisment și agrement","Развлечения и досуг","Entertainment & leisure"],["arts","Artă, muzică și cultură","Искусство, музыка и культура","Arts, music & culture"],["travel","Turism și agenții de turism","Туризм и турагентства","Travel & tourism"],["hotels","Hoteluri și cazare","Отели и проживание","Hotels & accommodation"],["outdoor","Activități în aer liber","Активный отдых","Outdoor activities"]]],["otherGroup","Alte domenii","Другие сферы","Other industries",[["agriculture","Agricultură","Сельское хозяйство","Agriculture"],["manufacturing","Producție și industrie","Производство и промышленность","Manufacturing & industry"],["veterinary","Servicii veterinare","Ветеринарные услуги","Veterinary services"],["pet-grooming","Îngrijirea animalelor","Груминг животных","Pet grooming"],["tailoring","Croitorie și retușuri","Ателье и ремонт одежды","Tailoring & alterations"],["repair-electronics","Reparații electronice","Ремонт электроники","Electronics repair"],["rental","Închirieri de echipamente","Аренда оборудования","Equipment rental"],["delivery","Curierat și livrare","Курьерские услуги и доставка","Courier & delivery"],["nonprofit","Organizații și asociații","Организации и объединения","Organisations & associations"],["other","Altele","Другое","Other"]]]];
@@ -739,16 +1209,22 @@ const designPalettes=[["rose","#f6e5df","#7b413d","#dca598","#fff9f4"],["sage","
 const proTemplateIds=["luxury-atelier","glass-modern","swiss-grid","editorial-vogue","nordic-clean","botanical-sage","terracotta-warm","navy-prestige"];
 designFamilies.push(...[["luxury-atelier","Atelier Lux","Люкс Ателье","Luxury Atelier","Georgia,serif","pro","immersive","quiet","airy",true,"pro-luxury-atelier","Obsidian & gold","Обсидиан и золото","Obsidian and gold"],["glass-modern","Cristal Modern","Современное стекло","Modern Glass","Arial,sans-serif","pro","immersive","quiet","airy",true,"pro-glass-modern","Panouri luminoase și mozaic","Светлые панели и мозаика","Frosted panels and mosaic"],["swiss-grid","Grilă Elvețiană","Швейцарская сетка","Swiss Grid","Arial,sans-serif","pro","immersive","quiet","airy",true,"pro-swiss-grid","Tipografie precisă și contrast","Чёткая типографика и контраст","Precise typography and contrast"],["editorial-vogue","Editorial Ivory","Журнальный стиль","Editorial Ivory","Georgia,serif","pro","immersive","quiet","airy",true,"pro-editorial-vogue","Fotografii ample și ritm editorial","Крупные фото и журнальный ритм","Large photography and editorial rhythm"],["nordic-clean","Nordic Minimal","Скандинавский минимализм","Nordic Minimal","Arial,sans-serif","pro","immersive","quiet","airy",true,"pro-nordic-clean","Spațiu generos, linii fine","Пространство и тонкие линии","Generous space and fine rules"],["botanical-sage","Botanic Organic","Ботаника органик","Botanical Organic","Georgia,serif","pro","immersive","quiet","airy",true,"pro-botanical-sage","Arcade, tonuri naturale","Арки и природные тона","Arches and natural tones"],["terracotta-warm","Sunset Bistro","Сансет бистро","Sunset Bistro","Georgia,serif","pro","immersive","quiet","airy",true,"pro-terracotta-warm","Meniu cald, fotografii apetisante","Тёплое меню и аппетитные фото","Warm menu and appetising imagery"],["navy-prestige","Executive Prestige","Бизнес престиж","Executive Prestige","Arial,sans-serif","pro","immersive","quiet","airy",true,"pro-navy-prestige","Albastru marin și accente de alamă","Тёмно-синий и латунь","Navy and brass accents"]]);
 designPalettes.push(...[["pro-luxury-atelier","#121110","#f5efe6","#d4af63","#1b1917"],["pro-glass-modern","#e6f0f5","#0f2430","#0284c7","#ffffff"],["pro-swiss-grid","#f7f5f0","#111111","#e13b27","#ffffff"],["pro-editorial-vogue","#faf6ef","#221c17","#7c2d12","#ffffff"],["pro-nordic-clean","#f3f1ed","#262522","#4a5d4e","#fbfaf8"],["pro-botanical-sage","#eef2ec","#1e2e24","#3d6b52","#fbfcf9"],["pro-terracotta-warm","#fdf5ee","#2b1912","#c84b28","#ffffff"],["pro-navy-prestige","#f1f4f8","#0f1e36","#b8893b","#ffffff"]]);
+const agencyStyles=[{"id":"nordic-linen","title":"Nordic Linen","cover":["cv-linen-arch","Arcadă In","Льняная арка","Linen Arch"],"name":["nordic-linen","Nordic Linen","Нордик Лён","Nordic Linen"],"font":"Georgia,serif","description":["Ceramică și lifestyle cu arcade organice","Керамика и лайфстайл с арочными рамками","Warm minimalist ceramics & organic arch framing"],"palette":["#F6F3EE","#2C2925","#A47E5C","#FCFBF9"]},{"id":"atelier-noir","title":"Atelier Noir","cover":["cv-double-hairline","Ramă Dublă Aurie","Двойная золотая рамка","Double Hairline Gold"],"name":["atelier-noir","Atelier Noir","Ателье Нуар","Atelier Noir"],"font":"Georgia,serif","description":["Negru obsidian și aur șampanie pentru lux","Чёрный обсидиан и шампань-золото для люкса","Dark obsidian & champagne gold luxury plinth"],"palette":["#121214","#F5F2EB","#C9A66B","#19191C"]},{"id":"botanica-apothecary","title":"Botanica Apothecary","cover":["cv-pill-frame","Cadru Capsulă","Капсульная рамка","Pill Frame"],"name":["botanica-apothecary","Botanica Apothecary","Ботаника Апотека","Botanica Apothecary"],"font":"Georgia,serif","description":["Meniu spa cu durată și tarife în nuanțe salvie","Спа-меню с длительностью и ценами в оттенках шалфея","Sage & cream spa menu with duration + price columns"],"palette":["#EFF3EE","#1E2D24","#5A7D65","#FFFFFF"]},{"id":"espresso-crumb","title":"Espresso & Crumb","cover":["cv-roastery-stamp","Ștampilă Prăjitorie","Штамп обжарки","Roastery Stamp"],"name":["espresso-crumb","Espresso & Crumb","Эспрессо и Выпечка","Espresso & Crumb"],"font":"Georgia,serif","description":["Meniu cafenea cu note de degustare și origini","Меню кофейни с дегустационными нотами","Specialty coffee menu board with tasting notes"],"palette":["#FBF7F2","#2B1D16","#C85A32","#FFFFFF"]},{"id":"medica-pure","title":"Medica Pure","cover":["cv-clinical-card","Card Clinic","Клиническая карточка","Clinical Card"],"name":["medica-pure","Medica Pure","Медика Пьюр","Medica Pure"],"font":"Arial,sans-serif","description":["Tabel clinic curat cu carduri translucide","Чистая клиническая таблица с прозрачными карточками","Crisp clinical table with frosted glass cards"],"palette":["#F8FAFC","#0F172A","#0284C7","#FFFFFF"]},{"id":"kinetic-studio","title":"Kinetic Studio","cover":["cv-oversized-display","Tipografie Gigant","Крупная типографика","Oversized Display"],"name":["kinetic-studio","Kinetic Studio","Кинетик Студия","Kinetic Studio"],"font":"Arial,sans-serif","description":["Grilă bento pentru abonamente fitness și pilates","Бенто-сетка абонементов для фитнеса и пилатеса","Bento membership grid for pilates & boutique fitness"],"palette":["#F4F4F0","#18181B","#D97706","#FFFFFF"]},{"id":"brutalist-press","title":"Brutalist Press","cover":["cv-brutalist-block","Bloc Brutalist","Бруталист блок","Brutalist Block"],"name":["brutalist-press","Brutalist Press","Бруталист Пресс","Brutalist Press"],"font":"Arial,sans-serif","description":["Linii groase 2.5px, umbre dure și coduri monospace","Толстые рамки 2.5px, жёсткие тени и моноширинные коды","Heavy 2.5px ink rules, offset shadows & monospace codes"],"palette":["#F5F5F3","#0A0A0A","#DC2626","#FFFFFF"]},{"id":"velvet-bistro","title":"Velvet Bistro","cover":["cv-serif-crest","Blazon Serif","Герб Сериф","Serif Crest"],"name":["velvet-bistro","Velvet Bistro","Вельвет Бистро","Velvet Bistro"],"font":"Georgia,serif","description":["Meniu fine dining cu wine pairing în nuanțe burgundy","Меню высокой кухни с винным пейрингом в бордовых тонах","Burgundy & antique brass fine dining + wine pairing menu"],"palette":["#241318","#FAF6F0","#D4A359","#1B0E12"]},{"id":"estate-arch","title":"Estate & Architecture","cover":["cv-arch-strip","Bandă Arhitecturală","Архитектурная полоса","Architectural Strip"],"name":["estate-arch","Estate & Architecture","Архитектура и Недвижимость","Estate & Architecture"],"font":"Arial,sans-serif","description":["Portofoliu arhitectură cu benzi tehnice și tarife pe m²","Портфолио архитектуры с техническими полосами и ценой за м²","Architectural concrete & bronze portfolio + m² package breakdown"],"palette":["#EAE8E3","#1C1B1A","#8C6D46","#FFFFFF"]},{"id":"chroma-pop","title":"Chroma Pop","cover":["cv-floating-pill","Capsulă Plutitoare","Плавающая капсула","Floating Pill Glass"],"name":["chroma-pop","Chroma Pop","Хрома Поп","Chroma Pop"],"font":"Arial,sans-serif","description":["Carduri rotunjite pastel cu accente coral vibrante","Пастельные округлые карточки с ярким коралловым акцентом","Pastel lavender cards with vibrant coral promo badges"],"palette":["#FDF8FF","#1E1B4B","#F43F5E","#FFFFFF"]}];
+const agencyAliases={"luxury-atelier":"atelier-noir","glass-modern":"medica-pure","swiss-grid":"brutalist-press","editorial-vogue":"estate-arch","nordic-clean":"nordic-linen","botanical-sage":"botanica-apothecary","terracotta-warm":"espresso-crumb","navy-prestige":"estate-arch"};
+const agencyCoverAliases={"cv-atelier-gold":"cv-double-hairline","cv-glass-float":"cv-clinical-card","cv-swiss-poster":"cv-brutalist-block","cv-editorial-mast":"cv-arch-strip","cv-nordic-inset":"cv-linen-arch","cv-botanical-arch":"cv-pill-frame","cv-split-frame":"cv-roastery-stamp","cv-exec-split":"cv-arch-strip"};
+const agencyCoverMap={"cv-linen-arch":"nordic-linen","cv-double-hairline":"atelier-noir","cv-pill-frame":"botanica-apothecary","cv-roastery-stamp":"espresso-crumb","cv-clinical-card":"medica-pure","cv-oversized-display":"kinetic-studio","cv-brutalist-block":"brutalist-press","cv-serif-crest":"velvet-bistro","cv-arch-strip":"estate-arch","cv-floating-pill":"chroma-pop"};
+designFamilies.push(...agencyStyles.map(t=>[...t.name,t.font,'pro','immersive','quiet','airy',true,'agency-'+t.id,...t.description]));designPalettes.push(...agencyStyles.map(t=>['agency-'+t.id,...t.palette]));
 const designPresets=designFamilies.map(f=>({id:f[0],family:f[0],name:()=>tr(f[1],f[2],f[3]),font:f[4],layout:f[5],hero:f[6],heading:f[7],density:f[8],banner:f[9],palette:(designPalettes.find(p=>p[0]===f[10])||designPalettes[0]).slice(1),description:()=>tr(f[11],f[12],f[13])}));
 const coverFamilies=[["left-split","Panou stânga","Панель слева","Left split","Georgia,serif"],["right-split","Panou dreapta","Панель справа","Right split","Arial,sans-serif"],["bottom-band","Bandă jos","Нижняя полоса","Bottom banner","Arial,sans-serif"],["top-band","Bandă sus","Верхняя полоса","Top banner","Georgia,serif"],["center-card","Cartonaș central","Центральная карточка","Centre card","Georgia,serif"],["corner-card","Colț discret","Угловая карточка","Corner card","Arial,sans-serif"],["diagonal","Diagonală","Диагональ","Diagonal","Arial,sans-serif"],["vertical-spine","Coloană verticală","Вертикальная полоса","Vertical spine","Georgia,serif"],["poster","Poster înrămat","Постер в рамке","Framed poster","Georgia,serif"],["capsule","Capsulă","Капсула","Capsule","Arial,sans-serif"],["logo-first","Logo central","Логотип в центре","Logo first","Georgia,serif"],["round-badge","Medalion","Медальон","Round badge","Georgia,serif"],["label-stack","Etichete suprapuse","Стопка этикеток","Stacked labels","Arial,sans-serif"],["ribbon","Panglică","Лента","Ribbon","Georgia,serif"],["full-photo","Fotografie integrală","Полноразмерное фото","Full photo","Georgia,serif"],["two-card","Două cartonașe","Две карточки","Two cards","Arial,sans-serif"],["masthead","Copertă de revistă","Обложка журнала","Magazine masthead","Georgia,serif"],["side-tab","Filă laterală","Боковая вкладка","Side tab","Arial,sans-serif"],["spotlight","Imagine în prim-plan","Акцент на фото","Photo spotlight","Arial,sans-serif"],["arch-panel","Panou arcuit","Арочная панель","Arched panel","Georgia,serif"]];
 const proCoverIds=["cv-atelier-gold","cv-glass-float","cv-swiss-poster","cv-editorial-mast","cv-nordic-inset","cv-botanical-arch","cv-split-frame","cv-exec-split"];
 coverFamilies.push(...[["cv-atelier-gold","Ramă aurie","Золотая рамка","Gold frame","Georgia,serif","#121110","#f5efe6","#d4af63","#1b1917"],["cv-glass-float","Capsulă de cristal","Стеклянная капсула","Frosted capsule","Arial,sans-serif","#e6f0f5","#0f2430","#0284c7","#ffffff"],["cv-swiss-poster","Afiș elvețian","Швейцарский постер","Swiss poster","Arial,sans-serif","#f7f5f0","#111111","#e13b27","#ffffff"],["cv-editorial-mast","Copertă editorială","Журнальная обложка","Editorial masthead","Georgia,serif","#faf6ef","#221c17","#7c2d12","#ffffff"],["cv-nordic-inset","Chenar nordic","Скандинавская рамка","Nordic inset","Arial,sans-serif","#f3f1ed","#262522","#4a5d4e","#fbfaf8"],["cv-botanical-arch","Arcadă botanică","Ботаническая арка","Botanical arch","Georgia,serif","#eef2ec","#1e2e24","#3d6b52","#fbfcf9"],["cv-split-frame","Cadru mediteranean","Средиземноморская рамка","Mediterranean frame","Georgia,serif","#fdf5ee","#2b1912","#c84b28","#ffffff"],["cv-exec-split","Copertă executivă","Деловая обложка","Executive cover","Arial,sans-serif","#f1f4f8","#0f1e36","#b8893b","#ffffff"]]);
+coverFamilies.push(...agencyStyles.map(t=>[...t.cover,t.font,...t.palette]));
 const coverPresets=coverFamilies.map(f=>({id:f[0],name:()=>tr(f[1],f[2],f[3]),font:f[4],palette:f.length===9?f.slice(5):designPalettes[0].slice(1)}));
 const oldCoverMap={"editorial":"masthead","bloom":"round-badge","atelier":"arch-panel","classic":"poster","minimal":"full-photo","industrial":"left-split","modern":"vertical-spine","contrast":"diagonal","heritage":"center-card","studio":"corner-card","diamond":"diagonal","hexagon":"side-tab","ticket":"label-stack","polaroid":"spotlight","wave":"bottom-band","pill":"capsule","mosaic":"two-card","scallop":"center-card","ribbon":"ribbon","catalogue":"right-split"};
-function coverPreset(id){return coverPresets.find(p=>p.id===id)||coverPresets.find(p=>p.id===(oldCoverMap[id]||oldCoverMap[typeof id==='string'?id.split('-')[0]:'']))||coverPresets[0]}
+function coverPreset(id){return coverPresets.find(p=>p.id===(agencyCoverAliases[id]||id))||coverPresets.find(p=>p.id===(oldCoverMap[id]||oldCoverMap[typeof id==='string'?id.split('-')[0]:'']))||coverPresets[0]}
 const sectionIds=['profile','categories','featured','menu','catalog','offers','about','gallery','comparison'];
 const sectionNames={featured:()=>tr('Produse recomandate','Рекомендуемые товары','Featured products'),menu:()=>tr('Meniu','Меню','Menu'),profile:()=>tr('Profil și contacte','Профиль и контакты','Profile and contacts'),categories:()=>tr('Categorii','Категории','Categories'),catalog:()=>tr('Produse și servicii','Товары и услуги','Products and services'),offers:()=>tr('Oferte speciale','Специальные предложения','Special offers'),about:()=>tr('Despre noi','О нас','About us'),gallery:()=>tr('Galerie foto și video','Фото и видео','Photo & video gallery'),comparison:()=>tr('Înainte și după','До и после','Before & after')};
-const legacyInteriorMap={classic:'editorial',minimal:'bloom',modern:'contrast',heritage:'bloom',studio:'editorial',diamond:'atelier',hexagon:'contrast',polaroid:'atelier',wave:'atelier',pill:'industrial',mosaic:'contrast',scallop:'bloom',ribbon:'editorial',catalogue:'industrial'};const preset=id=>designPresets.find(p=>p.id===id)||designPresets.find(p=>typeof id==='string'&&id.startsWith(p.id+'-'))||designPresets.find(p=>p.id===legacyInteriorMap[id])||designPresets[0];
+const legacyInteriorMap={classic:'editorial',minimal:'bloom',modern:'contrast',heritage:'bloom',studio:'editorial',diamond:'atelier',hexagon:'contrast',polaroid:'atelier',wave:'atelier',pill:'industrial',mosaic:'contrast',scallop:'bloom',ribbon:'editorial',catalogue:'industrial'};const preset=id=>designPresets.find(p=>p.id===(agencyAliases[id]||id))||designPresets.find(p=>typeof id==='string'&&id.startsWith(p.id+'-'))||designPresets.find(p=>p.id===legacyInteriorMap[id])||designPresets[0];
 const hex=(v,f)=>/^#[0-9a-f]{6}$/i.test(v||'')?v:f;
 function luminance(h){const a=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return a[0]*.2126+a[1]*.7152+a[2]*.0722}
 function readable(f,b){return (Math.max(luminance(f),luminance(b))+.05)/(Math.min(luminance(f),luminance(b))+.05)>=4.5?f:luminance(b)>.18?'#171717':'#ffffff'}
@@ -908,7 +1384,7 @@ async function businessAction(t,k){if(!session||!businessHost||!designBusiness||
 function readItemPrice(value){if(value==null||String(value).trim()==='')return null;return Number(String(value).trim().replace(',','.'))}
 async function businessSubmit(e,{deferRefresh=false}={}){e.preventDefault();if(!session||!businessHost||!designBusiness||businessBusy)return;const f=new FormData(e.target),btn=e.target.querySelector('button[type="submit"],button.btn'),topBtn=$('[data-form-save="'+e.target.getAttribute('id')+'"]');businessBusy=true;setWorkspaceBusy(true);if(btn)btn.disabled=true;if(topBtn)topBtn.disabled=true;const itemStatus=e.target.querySelector('.item-save-status');if(itemStatus)itemStatus.textContent=tr('Se salvează…','Сохранение…','Saving…');try{if(e.target.getAttribute('id')==='biz-details'){const name=String(f.get('name')||'').trim(),category=String(f.get('category'));if(!name||!Object.hasOwn(categories,category))throw Error('validation');const desc=readTranslated(f,'desc',designBusiness.desc),headline=readTranslated(f,'headline',designBusiness.headline),phones=f.getAll('phones').flatMap(splitPhones);const invalid=phones.find(p=>!normalizePhone(p));if(invalid){const err=Error('phone');err.invalidPhone=invalid;throw err}if(String(f.get('whatsapp')||'').trim()&&!normalizePhone(f.get('whatsapp')))throw Error('whatsapp');const socials={};for(const n of ['Facebook','Instagram','TikTok','Telegram','YouTube','LinkedIn']){const value=String(f.get('social_'+n)||'').trim();if(value){if(!safeWeb(value))throw Error('validation');socials[n]=safeWeb(value)}}await patchBusiness({name,city:String(f.get('city')).trim(),category_key:category,description_ro:desc.ro,description_ru:desc.ru,description_en:desc.en,headline_ro:headline.ro,headline_ru:headline.ru,headline_en:headline.en,contact_phone:phones.length?normalizePhone(phones[0]):null,website:safeWeb(f.get('website'))||null,contact_details:{phones:[...new Set(phones.map(normalizePhone))],email:String(f.get('email')||'').trim(),whatsapp:normalizePhone(f.get('whatsapp')),website:safeWeb(f.get('website'))||'',socials}})}else if(e.target.getAttribute('id')==='biz-item'){const id=String(f.get('item_id')||''),row=ownedItemRows.find(i=>i.id===id&&i.business_id===designBusiness.id&&!i.moderation_hidden);if(id&&!row)throw Error('permission');const title=readTranslated(f,'title',{ro:row?.title_ro,ru:row?.title_ru,en:row?.title_en}),desc=readTranslated(f,'desc',{ro:row?.description_ro,ru:row?.description_ru,en:row?.description_en});if(!title[lang])throw Error('title');const price=readItemPrice(f.get('price')),promo=f.has('promotion'),offer=promo?readItemPrice(f.get('offer_price')):null;if(price!==null&&(!Number.isFinite(price)||price<0))throw Error('regular_price');if(promo&&(price===null||offer===null||!Number.isFinite(offer)||offer<0||offer>price))throw Error('price');const file=f.get('photo');if(file?.size&&itemStatus)itemStatus.textContent=tr('Se încarcă fotografia…','Загрузка фотографии…','Uploading photo…');const image=file?.size?await uploadBizFile(file):row?.image_url||null;if(itemStatus)itemStatus.textContent=tr('Se publică articolul…','Публикация позиции…','Publishing item…');const body={kind:f.get('kind'),category:String(f.get('category')||'').trim(),title_ro:title.ro,title_ru:title.ru,title_en:title.en,description_ro:desc.ro,description_ru:desc.ru,description_en:desc.en,price,offer_price:offer,offer_ends_at:promo&&f.get('offer_end')?new Date(String(f.get('offer_end'))).toISOString():null,image_url:image,published:f.has('published')};const result=id?await designApi('items','PATCH','?id=eq.'+id+'&business_id=eq.'+designBusiness.id,body):await designApi('items','POST','',{...body,business_id:designBusiness.id});if(!result?.length||!result[0]?.id)throw Error('permission');const saved=result[0];const idx=ownedItemRows.findIndex(i=>i.id===saved.id);if(idx>=0)ownedItemRows[idx]=saved;else ownedItemRows.push(saved);designBusiness.items=localizeBusiness({id:designBusiness.id,category_key:designBusiness.cat},ownedItemRows).items;editingItem=null;await contentSaved();if(saved.published&&designBusiness.published&&designBusiness.access_status==='active'){try{const publicRows=await designApi('items','GET','?select=id,published,image_url&id=eq.'+saved.id,null,false);if(!publicRows.some(i=>i.id===saved.id&&i.published&&i.image_url===saved.image_url))throw Error('not public');businessMessage=tr('Articolul a fost publicat.','Позиция опубликована.','Item published.')}catch{businessMessage=tr('Articolul a fost salvat, dar vizibilitatea publică nu a putut fi verificată.','Позиция сохранена, но публичная доступность не подтверждена.','Item saved, but public visibility could not be verified.')}render()}return}else if(e.target.getAttribute('id')==='biz-hours'){const current=designBusiness.content||{},hours=hoursDays().map((_,i)=>{const open=f.has('open_'+i),from=String(f.get('from_'+i)||''),to=String(f.get('to_'+i)||'');if(open&&(!validTime(from)||!validTime(to)||from===to))throw Error('hours');return open?{open,from,to}:{open:false}});await patchBusiness({brochure_content:{...current,hours}})}else if(e.target.getAttribute('id')==='biz-comparison'){const current=designBusiness.content||{},pairs=comparisons(designBusiness),enabled=f.has('comparison_enabled'),before=f.getAll('before_photo'),after=f.getAll('after_photo');if(enabled){const pending=before.map((file,i)=>[file,after[i]]).filter(([a,b])=>a?.size||b?.size);if(pending.some(([a,b])=>!a?.size||!b?.size))throw Error('pair');if(pending.length&&pairs.length+pending.length>MAX_COMPARISONS)throw Error('pairlimit');for(const [a,b] of pending){if(itemStatus)itemStatus.textContent=tr('Se încarcă comparațiile…','Загрузка сравнений…','Uploading comparisons…');pairs.push({before:await uploadBizFile(a),after:await uploadBizFile(b)})}}const changeSections=list=>enabled?[...new Set([...list,'comparison'])]:list.filter(k=>k!=='comparison');const publishedDesign=normalizedDesign(designBusiness.design);publishedDesign.sections=changeSections(publishedDesign.sections);designDraft.sections=changeSections(designDraft.sections);await patchBusiness({brochure_content:{...current,comparisons:pairs},design:publishedDesign});await designApi('brochure_design_drafts','POST','?on_conflict=business_id',{business_id:designBusiness.id,design:normalizedDesign(designDraft)},true,'resolution=merge-duplicates,return=representation')}else if(e.target.getAttribute('id')==='biz-about'){const current=designBusiness.content||{};await patchBusiness({brochure_content:{...current,about:readTranslated(f,'about',current.about||{})}})}else if(e.target.getAttribute('id')==='biz-gallery'){const current=designBusiness.content||{},gallery=Array.isArray(current.gallery)?current.gallery.slice():[];const photos=f.getAll('photos').filter(file=>file?.size);if(gallery.length+photos.length>30)throw Error('gallery');const videos=videoUrls(designBusiness),files=f.getAll('videos').filter(file=>file?.size);if(videos.length+files.length>10)throw Error('videolimit');for(const file of photos)gallery.push(await uploadBizFile(file));for(const file of files)videos.push(await uploadBizFile(file,true));await patchBusiness({brochure_content:{...current,gallery,videos}})}if(!deferRefresh)await contentSaved();return true}catch(err){const messages={hours:tr('Verifică orele de lucru.','Проверьте часы работы.','Check opening hours.'),pair:tr('Adaugă ambele fotografii.','Добавьте обе фотографии.','Add both photos.'),pairlimit:tr('Maximum 10 comparații.','Максимум 10 сравнений.','Maximum 10 comparisons.'),video:tr('MP4 sau WebM, maximum 20 MB.','MP4 или WebM до 20 МБ.','MP4 or WebM, maximum 20 MB.'),videolimit:tr('Maximum 10 videoclipuri.','Максимум 10 видео.','Maximum 10 videos.'),title:tr('Introdu denumirea produsului.','Введите название товара.','Enter an item title.'),phone:tr('Număr de telefon nevalid: ','Неверный номер телефона: ','Invalid phone number: ')+(err.invalidPhone||'')+'. '+tr('Introdu 9 cifre, inclusiv 0, de exemplu 079123456.','Введите 9 цифр, включая 0, например 079123456.','Enter 9 digits including the initial 0, e.g. 079123456.'),whatsapp:tr('Verifică numărul WhatsApp.','Проверьте номер WhatsApp.','Check the WhatsApp number.'),regular_price:tr('Introdu un preț valid.','Введите корректную цену.','Enter a valid price.'),price:tr('Pentru promoție, introdu prețul normal și prețul promoțional, care nu poate fi mai mare decât prețul normal.','Для акции укажите обычную и акционную цену, не превышающую обычную.','Enter a regular price and a promotional price no higher than the regular price.'),upload:tr('Fotografia nu a putut fi încărcată. Încearcă din nou.','Не удалось загрузить фото. Повторите попытку.','Photo upload failed. Please retry.'),permission:tr('Salvarea nu este permisă pentru această afacere.','Сохранение для этой компании недоступно.','Saving is not permitted for this business.'),image:tr('Imagine JPG, PNG, WEBP sau GIF, maximum 5 MB.','JPG, PNG, WEBP или GIF до 5 МБ.','JPG, PNG, WebP or GIF, maximum 5 MB.'),gallery:tr('Maximum 30 fotografii.','Максимум 30 фото.','Maximum 30 photos.')};businessMessage=messages[err.message]||tr('Nu am putut salva. Verifică datele și încearcă din nou.','Не удалось сохранить. Проверьте данные.','Could not save. Check your details and try again.');if(err.status)businessMessage+=' ('+err.status+(err.code?' / '+err.code:'')+')';const status=e.target.querySelector('.item-save-status')||$('.biz-status');if(status)status.textContent=businessMessage;return false}finally{businessBusy=false;if(!deferRefresh)setWorkspaceBusy(false);if(btn)btn.disabled=false;if(topBtn)topBtn.disabled=false}}
 
-function interiorThumbnail(p){
+function interiorThumbnail(p){const agencyId=agencyInteriorId(p.id);if(agencyId)return agencyThumb(agencyId,'inside',p);
 const [bg,fg,a,paper]=p.palette,ink=readable(fg,bg),ci=readable(fg,paper),r=(x,y,w,h,c,rx=2)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="'+c+'"/>',l=(x,y,w,c=ink,h=2)=>r(x,y,w,h,c,1),photo=(x,y,w,h)=>'<svg x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" viewBox="0 0 100 60" preserveAspectRatio="xMidYMid slice" overflow="hidden"><rect width="100" height="60" fill="'+a+'"/><path d="M0 60 33 18 62 60Z" fill="'+paper+'" opacity=".8"/><path d="M29 60 70 12 100 44V60Z" fill="'+ink+'" opacity=".45"/><circle cx="22" cy="16" r="8" fill="'+paper+'"/></svg>',title=(x,y,size=11,center=false,c=ink)=>'<text x="'+x+'" y="'+y+'" font-family="'+(p.font.includes('Georgia')?'Georgia,serif':'Arial,sans-serif')+'" font-size="'+size+'" fill="'+c+'" text-anchor="'+(center?'middle':'start')+'">Studio</text>',circles=(x,y,c=ink)=>[0,1,2].map(i=>'<circle cx="'+(x+i*8)+'" cy="'+y+'" r="2.5" fill="none" stroke="'+c+'" stroke-width="1"/>').join('');let body='';
 if(proTemplateIds.includes(p.id)){
 const mode=p.id,rows=['swiss-grid','nordic-clean','navy-prestige','terracotta-warm'].includes(mode);body=r(0,0,120,166,bg)+r(5,5,110,40,paper,mode==='glass-modern'?7:0)+title(10,21,16,false,ci)+l(10,27,57,ci)+l(10,34,90,a,1)+photo(6,49,108,34)+l(6,90,108,a,1)+title(7,101,11);
@@ -945,12 +1421,12 @@ case 'pages':body=r(0,0,120,166,bg)+r(7,5,106,39,paper,1)+title(60,23,15,true,ci
 default:body=r(0,0,120,166,bg)+photo(0,0,120,42)+r(5,34,110,34,paper,4)+title(12,48,13,false,ci)+circles(15,59,ci)+l(6,76,54)+[0,1,2].map(n=>photo(6+n*49,83,44,30)+l(6+n*49,117,33)).join('')+l(6,132,54)+[0,1,2].map(n=>photo(6+n*49,139,44,26)).join('');
 }return '<span class="interior-thumb"><svg viewBox="0 0 120 166" aria-hidden="true">'+body+'</svg></span>'}
 function designStudio(){if(designLoading)return '<p>'+tr('Se încarcă…','Загрузка…','Loading…')+'</p>';if(!designBusiness||!designDraft)return '<div class="login sheet"><h2>'+tr('Creează broșura afacerii','Создайте брошюру компании','Create your business brochure')+'</h2><form id="new-business"><label class="field">'+tr('Numele afacerii','Название компании','Business name')+'<input name="name" required maxlength="100"></label><label class="field">'+tr('Categorie','Категория','Category')+'<select name="category" required>'+categoryOptions()+'</select></label><button class="btn">'+tr('Creează','Создать','Create')+'</button></form><p>'+esc(designStatus)+'</p></div>';
-const side=designSide,colors=designDraft[side+'Colors'],active=designDraft[side];const colorLabels=[tr('Fundal','Фон','Background'),tr('Text','Текст','Text'),tr('Accente și linii','Акценты и линии','Accents and lines'),tr('Suprafețe','Поверхности','Surfaces')];const disabled=sectionIds.filter(k=>!designDraft.sections.includes(k));return '<div class="studio-heading"><div><span class="eyebrow">'+esc(designBusiness.name)+'</span><h1>'+tr('Designul broșurii','Дизайн брошюры','Brochure design')+'</h1></div><button class="btn secondary" data-action="logout">'+tr('Ieșire','Выйти','Sign out')+'</button></div><div class="studio-grid"><section class="studio-controls"><div class="studio-tabs"><button class="btn '+(side==='cover'?'':'secondary')+'" data-action="design-side" data-key="cover">'+tr('Copertă','Обложка','Cover')+'</button><button class="btn '+(side==='inside'?'':'secondary')+'" data-action="design-side" data-key="inside">'+tr('Interior','Внутри','Interior')+'</button></div><h3>'+(side==='cover'?tr(coverPresets.length+' de coperte',coverPresets.length+' обложек',coverPresets.length+' covers'):tr(designPresets.length+' stiluri de interior',designPresets.length+' стилей оформления',designPresets.length+' interior styles'))+'</h3><div class="preset-grid '+(side==='inside'?'interior-presets':'')+'">'+(side==='cover'?coverPresets:designPresets).map(p=>'<button class="preset-choice '+(p.id===active?'selected':'')+'" data-action="design-preset" data-key="'+p.id+'" aria-pressed="'+(p.id===active)+'">'+(side==='cover'?coverThumbnail(p):interiorThumbnail(p))+'<small>'+esc(p.name())+'</small>'+(side==='inside'?'<span class="interior-preset-desc">'+esc(p.description())+'</span>':'')+'</button>').join('')+'</div><h3>'+tr(designPalettes.length+' de palete de culori',designPalettes.length+' цветовых палитр',designPalettes.length+' colour palettes')+'</h3><div class="palette-grid">'+designPalettes.map(p=>'<button class="palette-option '+(p.slice(1).every((v,i)=>v===colors[i])?'selected':'')+'" data-action="design-palette" data-key="'+p[0]+'" aria-label="'+esc(p[0])+'" title="'+esc(p[0])+'">'+p.slice(1).map(c=>'<i style="background:'+c+'"></i>').join('')+'</button>').join('')+'</div><h3>'+tr('Personalizează culorile','Настройте цвета','Custom colours')+'</h3><div class="color-fields">'+colors.map((v,i)=>'<label><input type="color" data-color-index="'+i+'" value="'+v+'"><span>'+colorLabels[i]+'</span></label>').join('')+'</div>'+(side==='cover'?''+imageUploadField('coverImage',tr('Imaginea copertei','Изображение обложки','Cover image'))+imageUploadField('coverLogo',tr('Logo pe copertă','Логотип на обложке','Cover logo'))+'':imageUploadField('logo',tr('Logo sau fotografie de profil','Логотип или фото профиля','Logo or profile photo'))+(preset(active).banner?'<label class="checkline signature-banner-choice"><input type="checkbox" data-design-banner '+(designDraft.showBanner!==false?'checked':'')+'>'+tr('Afișează imaginea de antet','Показывать изображение в шапке','Show header photograph')+'</label>'+(designDraft.showBanner!==false?imageUploadField('banner',tr('Imagine de antet','Изображение в шапке','Header photograph')):''):'<p class="signature-no-banner">'+tr('Acest stil nu folosește o imagine de antet.','В этом стиле нет фонового изображения в шапке.','This style has no header banner.')+'</p>')+'<h3>'+tr('Secțiuni','Разделы','Sections')+'</h3><div class="design-sections">'+designDraft.sections.map(sectionOrderRow).join('')+'</div><div class="add-sections">'+disabled.map(k=>'<button class="btn secondary" data-action="design-add" data-key="'+k+'">+ '+sectionNames[k]()+'</button>').join('')+'</div>')+'</section></div>'}
-async function designAction(t,k){if(!session||!businessHost||!designDraft||businessBusy)return;if(t==='design-publish'&&$('#biz-item')){$('#biz-item').requestSubmit();return}if(t==='design-side'){designSide=k==='inside'?'inside':'cover';sessionStorage.setItem('brosura-design-side',designSide)}else if(t==='design-preset'){const p=designSide==='cover'?coverPreset(k):preset(k);designDraft[designSide]=p.id;if(proCoverIds.includes(p.id)||proTemplateIds.includes(p.id))designDraft[designSide+'Colors']=[...p.palette];if(designSide==='inside'){designDraft.layout=p.layout;designDraft.showBanner=p.banner}}else if(t==='design-palette'){const palette=designPalettes.find(p=>p[0]===k);if(palette)designDraft[designSide+'Colors']=palette.slice(1)}else if(t==='design-image-remove'){if(['coverImage','coverLogo','logo','banner'].includes(k))designDraft[k]=''}else if(t==='design-preview-full'){openBrochurePreview();return}else if(t==='design-move'){const [i,d]=k.split(':').map(Number),j=i+d;if(i>=0&&j>=0&&j<designDraft.sections.length)[designDraft.sections[i],designDraft.sections[j]]=[designDraft.sections[j],designDraft.sections[i]]}else if(t==='design-remove'){if(!['profile','catalog'].includes(k))designDraft.sections=designDraft.sections.filter(x=>x!==k)}else if(t==='design-add'){if(sectionIds.includes(k)&&!designDraft.sections.includes(k))designDraft.sections.push(k)}else if(t==='design-save'||t==='design-publish'){businessBusy=true;setWorkspaceBusy(true);try{await designApi('brochure_design_drafts','POST','?on_conflict=business_id',{business_id:designBusiness.id,design:normalizedDesign(designDraft)},true,'resolution=merge-duplicates,return=representation');if(t==='design-publish'){const current=await designApi('businesses','GET','?select=access_status&id=eq.'+designBusiness.id);designBusiness.access_status=current[0]?.access_status;if(designBusiness.access_status!=='active'){designStatus=tr('Schița a fost salvată. Afacerea este suspendată.','Черновик сохранён. Компания приостановлена.','Draft saved. The business is suspended.');render();return false}const rows=await designApi('businesses','PATCH','?id=eq.'+designBusiness.id,{design:normalizedDesign(designDraft),published:true});if(!rows?.length)throw Error('Publication not permitted');designBusiness.design=normalizedDesign(designDraft);designBusiness.published=true;designStatus=tr('Broșura a fost publicată.','Брошюра опубликована.','Brochure published.');await refreshPublicCatalog()}else designStatus=tr('Schiță salvată.','Черновик сохранён.','Draft saved.');return true}catch{designStatus=tr('Nu am putut salva. Încearcă din nou.','Не удалось сохранить. Повторите попытку.','Could not save. Please try again.');return false}finally{businessBusy=false;setWorkspaceBusy(false);render()}}render()}
+const side=designSide,colors=designDraft[side+'Colors'],active=designDraft[side];const shownCovers=[...coverPresets.filter(p=>agencyCoverMap[p.id]),...coverPresets.filter(p=>!agencyCoverMap[p.id]&&!proCoverIds.includes(p.id))],shownInteriors=[...designPresets.filter(p=>agencyStyles.some(t=>t.id===p.id)),...designPresets.filter(p=>!agencyStyles.some(t=>t.id===p.id)&&!proTemplateIds.includes(p.id))];const colorLabels=[tr('Fundal','Фон','Background'),tr('Text','Текст','Text'),tr('Accente și linii','Акценты и линии','Accents and lines'),tr('Suprafețe','Поверхности','Surfaces')];const disabled=sectionIds.filter(k=>!designDraft.sections.includes(k));return '<div class="studio-heading"><div><span class="eyebrow">'+esc(designBusiness.name)+'</span><h1>'+tr('Designul broșurii','Дизайн брошюры','Brochure design')+'</h1></div><button class="btn secondary" data-action="logout">'+tr('Ieșire','Выйти','Sign out')+'</button></div><div class="studio-grid"><section class="studio-controls"><div class="studio-tabs"><button class="btn '+(side==='cover'?'':'secondary')+'" data-action="design-side" data-key="cover">'+tr('Copertă','Обложка','Cover')+'</button><button class="btn '+(side==='inside'?'':'secondary')+'" data-action="design-side" data-key="inside">'+tr('Interior','Внутри','Interior')+'</button></div><h3>'+(side==='cover'?tr(shownCovers.length+' de coperte',shownCovers.length+' обложек',shownCovers.length+' covers'):tr(shownInteriors.length+' stiluri de interior',shownInteriors.length+' стилей оформления',shownInteriors.length+' interior styles'))+'</h3><div class="preset-grid '+(side==='inside'?'interior-presets':'')+'">'+(side==='cover'?shownCovers:shownInteriors).map(p=>'<button class="preset-choice '+(p.id===active?'selected':'')+'" data-action="design-preset" data-key="'+p.id+'" aria-pressed="'+(p.id===active)+'">'+(side==='cover'?coverThumbnail(p):interiorThumbnail(p))+'<small>'+esc(p.name())+'</small>'+(side==='inside'?'<span class="interior-preset-desc">'+esc(p.description())+'</span>':'')+'</button>').join('')+'</div><h3>'+tr(designPalettes.length+' de palete de culori',designPalettes.length+' цветовых палитр',designPalettes.length+' colour palettes')+'</h3><div class="palette-grid">'+designPalettes.map(p=>'<button class="palette-option '+(p.slice(1).every((v,i)=>v===colors[i])?'selected':'')+'" data-action="design-palette" data-key="'+p[0]+'" aria-label="'+esc(p[0])+'" title="'+esc(p[0])+'">'+p.slice(1).map(c=>'<i style="background:'+c+'"></i>').join('')+'</button>').join('')+'</div><h3>'+tr('Personalizează culorile','Настройте цвета','Custom colours')+'</h3><div class="color-fields">'+colors.map((v,i)=>'<label><input type="color" data-color-index="'+i+'" value="'+v+'"><span>'+colorLabels[i]+'</span></label>').join('')+'</div>'+(side==='cover'?''+imageUploadField('coverImage',tr('Imaginea copertei','Изображение обложки','Cover image'))+imageUploadField('coverLogo',tr('Logo pe copertă','Логотип на обложке','Cover logo'))+'':imageUploadField('logo',tr('Logo sau fotografie de profil','Логотип или фото профиля','Logo or profile photo'))+(preset(active).banner?'<label class="checkline signature-banner-choice"><input type="checkbox" data-design-banner '+(designDraft.showBanner!==false?'checked':'')+'>'+tr('Afișează imaginea de antet','Показывать изображение в шапке','Show header photograph')+'</label>'+(designDraft.showBanner!==false?imageUploadField('banner',tr('Imagine de antet','Изображение в шапке','Header photograph')):''):'<p class="signature-no-banner">'+tr('Acest stil nu folosește o imagine de antet.','В этом стиле нет фонового изображения в шапке.','This style has no header banner.')+'</p>')+'<h3>'+tr('Secțiuni','Разделы','Sections')+'</h3><div class="design-sections">'+designDraft.sections.map(sectionOrderRow).join('')+'</div><div class="add-sections">'+disabled.map(k=>'<button class="btn secondary" data-action="design-add" data-key="'+k+'">+ '+sectionNames[k]()+'</button>').join('')+'</div>')+'</section></div>'}
+async function designAction(t,k){if(!session||!businessHost||!designDraft||businessBusy)return;if(t==='design-publish'&&$('#biz-item')){$('#biz-item').requestSubmit();return}if(t==='design-side'){designSide=k==='inside'?'inside':'cover';sessionStorage.setItem('brosura-design-side',designSide)}else if(t==='design-preset'){const p=designSide==='cover'?coverPreset(k):preset(k);designDraft[designSide]=p.id;if(proCoverIds.includes(p.id)||proTemplateIds.includes(p.id)||agencyCoverMap[p.id]||agencyStyles.some(t=>t.id===p.id))designDraft[designSide+'Colors']=[...p.palette];if(designSide==='inside'){designDraft.layout=p.layout;designDraft.showBanner=p.banner}}else if(t==='design-palette'){const palette=designPalettes.find(p=>p[0]===k);if(palette)designDraft[designSide+'Colors']=palette.slice(1)}else if(t==='design-image-remove'){if(['coverImage','coverLogo','logo','banner'].includes(k))designDraft[k]=''}else if(t==='design-preview-full'){openBrochurePreview();return}else if(t==='design-move'){const [i,d]=k.split(':').map(Number),j=i+d;if(i>=0&&j>=0&&j<designDraft.sections.length)[designDraft.sections[i],designDraft.sections[j]]=[designDraft.sections[j],designDraft.sections[i]]}else if(t==='design-remove'){if(!['profile','catalog'].includes(k))designDraft.sections=designDraft.sections.filter(x=>x!==k)}else if(t==='design-add'){if(sectionIds.includes(k)&&!designDraft.sections.includes(k))designDraft.sections.push(k)}else if(t==='design-save'||t==='design-publish'){businessBusy=true;setWorkspaceBusy(true);try{await designApi('brochure_design_drafts','POST','?on_conflict=business_id',{business_id:designBusiness.id,design:normalizedDesign(designDraft)},true,'resolution=merge-duplicates,return=representation');if(t==='design-publish'){const current=await designApi('businesses','GET','?select=access_status&id=eq.'+designBusiness.id);designBusiness.access_status=current[0]?.access_status;if(designBusiness.access_status!=='active'){designStatus=tr('Schița a fost salvată. Afacerea este suspendată.','Черновик сохранён. Компания приостановлена.','Draft saved. The business is suspended.');render();return false}const rows=await designApi('businesses','PATCH','?id=eq.'+designBusiness.id,{design:normalizedDesign(designDraft),published:true});if(!rows?.length)throw Error('Publication not permitted');designBusiness.design=normalizedDesign(designDraft);designBusiness.published=true;designStatus=tr('Broșura a fost publicată.','Брошюра опубликована.','Brochure published.');await refreshPublicCatalog()}else designStatus=tr('Schiță salvată.','Черновик сохранён.','Draft saved.');return true}catch{designStatus=tr('Nu am putut salva. Încearcă din nou.','Не удалось сохранить. Повторите попытку.','Could not save. Please try again.');return false}finally{businessBusy=false;setWorkspaceBusy(false);render()}}render()}
 
 function originalCover(b,index){return '<div class="cover" style="--bg:'+b.bg+';--fg:'+b.fg+'">'+art(b.cat)+'<div class="cover-copy"><small>'+text(categories[b.cat])+'</small><strong>'+esc(b.headline[lang])+'</strong></div><span class="edition">'+esc(b.name)+'</span><span class="cover-index">0'+(index+1)+'</span></div>'}
-function coverThumbnail(p){const b={...templateSample,name:'Studio',city:'',headline:{ro:'Studio',ru:'Studio',en:'Studio'},design:{cover:p.id,coverColors:proCoverIds.includes(p.id)?p.palette:['#e7e4dc','#383731','#959084','#fffdf7']}};return '<span class="cover-thumb">'+cover(b,0,true)+'</span>'}
-function cover(b,index,mini=false){if(!b.design||!Object.keys(b.design).length)return originalCover(b,index);const d=normalizedDesign(b.design),p=coverPreset(d.cover);const title=esc(b.name),category=esc(text(categories[b.cat]||categories.other)),city=esc(b.city||'');const subtitle=contentText(b.headline)||'';const sub=subtitle&&subtitle!==b.name?'<span class="cv-sub">'+esc(subtitle)+'</span>':'';const name='<strong class="cv-name">'+title+'</strong>',cat='<span class="cv-category">'+category+'</span>',place=city?'<span class="cv-city">'+city+'</span>':'';const logo=d.coverLogo?'<img class="cv-logo" src="'+esc(d.coverLogo)+'" alt="">':'<span class="cv-monogram">'+esc(b.name.trim().split(/\s+/).slice(0,2).map(v=>v[0]).join('').toUpperCase())+'</span>';const photo='<span class="cv-photo">'+(d.coverImage?'<img src="'+esc(d.coverImage)+'" alt="" '+(mini?'':'loading="lazy"')+'>':art(b.cat))+'</span>';const panel=(parts,cls='')=>'<span class="cv-panel '+cls+'">'+parts+'</span>';let markup;
+function coverThumbnail(p){const agencyId=agencyCoverId(p.id);if(agencyId)return agencyThumb(agencyId,'cover',p);const b={...templateSample,name:'Studio',city:'',headline:{ro:'Studio',ru:'Studio',en:'Studio'},design:{cover:p.id,coverColors:proCoverIds.includes(p.id)?p.palette:['#e7e4dc','#383731','#959084','#fffdf7']}};return '<span class="cover-thumb">'+cover(b,0,true)+'</span>'}
+function cover(b,index,mini=false){if(!b.design||!Object.keys(b.design).length)return originalCover(b,index);const d=normalizedDesign(b.design),p=coverPreset(d.cover);const agencyId=agencyCoverId(p.id);if(agencyId)return agencyCoverRender(b,d,p,agencyId);const title=esc(b.name),category=esc(text(categories[b.cat]||categories.other)),city=esc(b.city||'');const subtitle=contentText(b.headline)||'';const sub=subtitle&&subtitle!==b.name?'<span class="cv-sub">'+esc(subtitle)+'</span>':'';const name='<strong class="cv-name">'+title+'</strong>',cat='<span class="cv-category">'+category+'</span>',place=city?'<span class="cv-city">'+city+'</span>':'';const logo=d.coverLogo?'<img class="cv-logo" src="'+esc(d.coverLogo)+'" alt="">':'<span class="cv-monogram">'+esc(b.name.trim().split(/\s+/).slice(0,2).map(v=>v[0]).join('').toUpperCase())+'</span>';const photo='<span class="cv-photo">'+(d.coverImage?'<img src="'+esc(d.coverImage)+'" alt="" '+(mini?'':'loading="lazy"')+'>':art(b.cat))+'</span>';const panel=(parts,cls='')=>'<span class="cv-panel '+cls+'">'+parts+'</span>';let markup;
 switch(p.id){
 case 'left-split':markup=panel(cat+name+sub+place)+photo;break;
 case 'right-split':markup=photo+panel(name+cat+place+sub);break;
@@ -1046,9 +1522,9 @@ function comparisonEditor(b){const enabled=designDraft.sections.includes('compar
 
 function galleryImages(b){return [...new Set((Array.isArray(b.content?.gallery)?b.content.gallery:[]).map(safeWeb).filter(Boolean))]}
 
-function signatureClass(p){return 'designed-interior signature-interior signature-'+p.id}
+function signatureClass(p){return 'designed-interior signature-interior signature-'+p.id+(agencyInteriorId(p.id)?' signature-agency':'')}
 function signatureProfile(b,d,p){const logo='<div class="sig-logo">'+(profileImage(Object.hasOwn(b.design||{},'logo')?d.logo:b.logo,'sig-logo-image',b.name)||'<span>'+esc(b.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join(''))+'</span>')+'</div>',meta='<p class="sig-meta">'+esc(text(categories[b.cat]||categories.other))+(b.city?' · '+esc(b.city):'')+'</p>',name='<h1 class="sig-brand">'+esc(b.name)+'</h1>',desc=contentText(b.desc),intro=desc?'<p class="sig-intro">'+esc(desc)+'</p>':'',actions='<div class="sig-actions">'+allActions(b.slug)+'</div>',contacts='<div class="profile-popup-buttons sig-contacts">'+profilePopupButton(b,'contacts',tr('Contacte','Контакты','Contacts'))+profilePopupButton(b,'hours',hoursTitle())+'</div>',url=d.showBanner?safeWeb(Object.hasOwn(b.design||{},'banner')?d.banner:b.coverPhoto):'',photo=url?'<div class="sig-banner">'+profileImage(url,'sig-banner-image',b.name)+'</div>':'';
-if(proTemplateIds.includes(p.id))return '<header class="sig-hero pro-hero"><div class="pro-identity"><div class="pro-brand-row">'+logo+'<div>'+meta+name+'</div></div>'+intro+'<div class="pro-tools">'+contacts+actions+'</div></div>'+photo+'</header>';
+if(proTemplateIds.includes(p.id)||agencyInteriorId(p.id))return '<header class="sig-hero pro-hero"><div class="pro-identity"><div class="pro-brand-row">'+logo+'<div>'+meta+name+'</div></div>'+intro+'<div class="pro-tools">'+contacts+actions+'</div></div>'+photo+'</header>';
 switch(p.id){
 case 'editorial':return '<header class="sig-hero magazine-hero"><div class="magazine-masthead">'+logo+'<div>'+meta+name+'</div></div>'+photo+'<div class="magazine-intro">'+intro+'<div>'+actions+contacts+'</div></div></header>';
 case 'bloom':return '<header class="sig-hero boutique-hero">'+logo+name+meta+intro+'<div class="boutique-tools">'+actions+contacts+'</div></header>';
@@ -1127,17 +1603,724 @@ return wrap(items)}
 document.addEventListener('click',e=>{const tab=e.target.closest('[data-template-tab]');if(tab){const root=tab.closest('[data-template-tabs]'),key=tab.dataset.templateTab;if(!root)return;for(const button of root.querySelectorAll('[data-template-tab]'))button.setAttribute('aria-pressed',String(button===tab));for(const panel of root.querySelectorAll('[data-template-panel]'))panel.hidden=key!=='all'&&panel.dataset.templatePanel!==key;return}const step=e.target.closest('[data-template-page-step]');if(step){const root=step.closest('[data-template-pager]'),pages=[...root.querySelectorAll('[data-template-page]')],next=Math.max(0,Math.min(pages.length-1,Number(root.dataset.page)+Number(step.dataset.templatePageStep)));root.dataset.page=String(next);pages.forEach((page,i)=>page.hidden=i!==next);root.querySelector('[data-template-page-count]').textContent=(next+1)+' / '+pages.length;root.querySelector('[data-template-page-step="-1"]').disabled=next===0;root.querySelector('[data-template-page-step="1"]').disabled=next===pages.length-1;return}const reel=e.target.closest('[data-template-reel-step]');if(reel){const track=reel.closest('[data-template-reel]').querySelector('.sig-products-reel'),width=track.clientWidth+parseFloat(getComputedStyle(track).columnGap||0);track.scrollBy({left:Math.round(width*Number(reel.dataset.templateReelStep)),behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}});
 document.addEventListener('input',e=>{if(!e.target.matches('[data-template-search]'))return;const root=e.target.closest('[data-template-searchbook]'),query=templateFilterText(e.target.value);let count=0;for(const result of root.querySelectorAll('[data-template-result]')){result.hidden=!query.split(/\s+/).every(word=>result.dataset.templateResult.includes(word));if(!result.hidden)count++}root.querySelector('[data-template-count]').textContent=count+' '+tr('rezultate','результатов','results');root.querySelector('[data-template-no-results]').hidden=count!==0});
 
+const agencySpecimens={"nordic-linen":{renderCover(t, d) {
+          return `
+            <div class="a4-sheet paper-grain p-[6.5cqw] justify-between text-center" style="background:#F6F3EE;color:#2C2925;">
+              <div>
+                <span class="text-[2cqw] tracking-[0.26em] uppercase text-[#A47E5C] font-semibold">${d.eyebrow}</span>
+                <h2 class="font-cormorant text-[7.4cqw] font-semibold tracking-wide text-[#2C2925] leading-none mt-[1.8cqw]">
+                  ${d.brand}
+                </h2>
+              </div>
+
+              <div class="relative mx-auto w-[74%] h-[55%] rounded-t-full rounded-b-[2.5cqw] overflow-hidden border border-[#A47E5C]/50 p-[1.4cqw] bg-[#FCFBF9] shadow-sm my-[2cqw]">
+                <img src="${t.photos.cover}" alt="${d.brand}" class="sheet-photo w-full h-full object-cover rounded-t-full rounded-b-[1.8cqw]" />
+              </div>
+
+              <div class="max-w-[86%] mx-auto space-y-[2cqw]">
+                <p class="font-cormorant italic text-[3.4cqw] leading-snug text-[#4E4840]">${d.tagline}</p>
+                <div class="pt-[2cqw] border-t border-[#DED6C9] flex justify-between text-[2cqw] uppercase tracking-widest text-[#8C7A68]">
+                  <span>${d.city}</span>
+                  <span>${d.year||''}</span>
+                </div>
+              </div>
+            </div>
+          `;
+        },renderInterior(t, d) {
+          return `
+            <div class="a4-sheet paper-grain p-[6cqw] justify-between" style="background:#F6F3EE;color:#2C2925;">
+              <div class="flex items-baseline justify-between border-b border-[#DED6C9] pb-[2.2cqw]">
+                <div>
+                  <span class="text-[1.9cqw] uppercase tracking-[0.24em] text-[#A47E5C] font-semibold">${d.brand}</span>
+                  <h3 class="font-cormorant text-[5.4cqw] font-semibold leading-tight">${d.section}</h3>
+                </div>
+                <span class="font-cormorant italic text-[2.6cqw] text-[#8C7A68]">${d.eyebrow}</span>
+              </div>
+
+              <!-- 2-Column Editorial Gallery Lead -->
+              <div class="grid grid-cols-2 gap-[3.2cqw] my-[3cqw]">
+                ${d.items.slice(0,2).map((item,i) => {
+                  const img = i === 0 ? t.photos.p1 : t.photos.p2;
+                  return `
+                    <div class="bg-[#FCFBF9] border border-[#E4DDD2] rounded-[2cqw] p-[2.4cqw] flex flex-col">
+                      <div class="aspect-[4/3] rounded-[1.4cqw] overflow-hidden mb-[2cqw]">
+                        <img src="${img}" alt="" class="sheet-photo w-full h-full object-cover" />
+                      </div>
+                      <div class="flex items-baseline justify-between gap-2">
+                        <h4 class="font-cormorant text-[3.3cqw] font-bold leading-tight">${item.name}</h4>
+                        <span class="text-[2.5cqw] font-semibold text-[#A47E5C] shrink-0">${item.price}</span>
+                      </div>
+                      <p class="text-[2cqw] text-[#6E675E] mt-1 leading-normal">${item.desc}</p>${item.actions||''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <!-- 2-Column Minimal Index -->
+              <div class="grid grid-cols-2 gap-x-[4cqw] gap-y-[2.2cqw] border-t border-[#DED6C9] pt-[2.8cqw]">
+                ${d.items.slice(2).map(item => `
+                  <div class="border-b border-[#E5DEC9] pb-[1.8cqw]">
+                    <div class="flex items-baseline justify-between gap-2">
+                      <span class="font-cormorant text-[3.1cqw] font-bold leading-snug">${item.name}</span>
+                      <span class="text-[2.4cqw] font-semibold text-[#A47E5C] shrink-0">${item.price}</span>
+                    </div>
+                    <p class="text-[2cqw] text-[#6E675E] mt-0.5">${item.desc}</p>${item.actions||''}
+                  </div>
+                `).join('')}
+              </div>
+
+              <div class="mt-[2.5cqw] pt-[2cqw] border-t border-[#DED6C9] flex items-center justify-between text-[2cqw] text-[#6E675E]">
+                <span class="italic font-cormorant text-[2.5cqw]">${d.note}</span>
+                <span class="font-semibold text-[#2C2925] shrink-0 ml-2">${d.contact}</span>
+              </div>
+            </div>
+          `;
+        }},"atelier-noir":{renderCover(t, d) {
+          return `
+            <div class="a4-sheet paper-grain justify-between text-center" style="background:#121214;color:#F5F2EB;">
+              <img src="${t.photos.cover}" alt="${d.brand}" class="sheet-photo absolute inset-0 w-full h-full object-cover opacity-60" />
+              <div class="absolute inset-0 bg-gradient-to-b from-[#121214]/80 via-[#121214]/35 to-[#121214]/92"></div>
+              <!-- Double Hairline Gold Border -->
+              <div class="absolute inset-[4cqw] border border-[#C9A66B]/65 pointer-events-none z-10"></div>
+              <div class="absolute inset-[5.4cqw] border border-[#C9A66B]/30 pointer-events-none z-10"></div>
+
+              <div class="relative z-20 flex flex-col justify-between h-full p-[9cqw]">
+                <div class="pt-[1.5cqw]">
+                  <span class="text-[2cqw] tracking-[0.3em] uppercase text-[#C9A66B] font-medium">${d.eyebrow}</span>
+                </div>
+
+                <div class="my-auto">
+                  <div class="w-10 h-[1px] bg-[#C9A66B] mx-auto mb-[3.5cqw]"></div>
+                  <h2 class="font-cormorant text-[8cqw] font-semibold tracking-[0.06em] leading-[1.02] text-[#F5F2EB]">
+                    ${d.brand}
+                  </h2>
+                  <p class="font-cormorant italic text-[3.4cqw] text-[#D7CFC0] mt-[3cqw] max-w-[85%] mx-auto leading-snug">
+                    ${d.tagline}
+                  </p>
+                  <div class="w-10 h-[1px] bg-[#C9A66B] mx-auto mt-[3.5cqw]"></div>
+                </div>
+
+                <div class="text-[2cqw] tracking-[0.2em] uppercase text-[#C9A66B]">
+                  ${d.city}
+                </div>
+              </div>
+            </div>
+          `;
+        },renderInterior(t, d) {
+          return `
+            <div class="a4-sheet paper-grain p-[6.5cqw] justify-between" style="background:#121214;color:#F5F2EB;">
+              <div class="text-center border-b border-[#C9A66B]/35 pb-[2.8cqw]">
+                <span class="text-[1.9cqw] uppercase tracking-[0.28em] text-[#C9A66B]">${d.brand}</span>
+                <h3 class="font-cormorant text-[5.4cqw] font-semibold mt-1 tracking-wide">${d.section}</h3>
+              </div>
+
+              <!-- Museum Plinth Visual Showcase -->
+              <div class="grid grid-cols-2 gap-[4cqw] my-[3.5cqw]">
+                ${d.items.slice(0,2).map((item,i) => {
+                  const img = i === 0 ? t.photos.p1 : t.photos.p2;
+                  return `
+                    <div class="bg-[#19191C] border border-[#C9A66B]/40 p-[2.6cqw] text-center">
+                      <div class="aspect-square overflow-hidden mb-[2.4cqw] border border-[#C9A66B]/20">
+                        <img src="${img}" alt="" class="sheet-photo w-full h-full object-cover" />
+                      </div>
+                      ${item.tag?`<span class="text-[1.8cqw] uppercase tracking-[0.22em] text-[#C9A66B]">${item.tag}</span>`:''}
+                      <h4 class="font-cormorant text-[3.4cqw] font-semibold mt-1">${item.name}</h4>
+                      <p class="text-[2cqw] text-[#9E988D] mt-1 leading-relaxed">${item.desc}</p>${item.actions||''}
+                      <div class="mt-[1.8cqw] text-[2.8cqw] font-semibold text-[#C9A66B]">${item.price}</div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <!-- Spacious Price Plinth Rows -->
+              <div class="space-y-[2.2cqw]">
+                ${d.items.slice(2).map(item => `
+                  <div class="flex items-baseline justify-between border-b border-[#C9A66B]/20 pb-[1.8cqw] gap-3">
+                    <div>
+                      <span class="font-cormorant text-[3.2cqw] font-semibold text-[#F5F2EB]">${item.name}</span>
+                      <p class="text-[2cqw] text-[#9E988D]">${item.desc}</p>${item.actions||''}
+                    </div>
+                    <span class="text-[2.7cqw] font-semibold text-[#C9A66B] shrink-0">${item.price}</span>
+                  </div>
+                `).join('')}
+              </div>
+
+              <div class="mt-[2.5cqw] pt-[2cqw] border-t border-[#C9A66B]/35 text-center text-[2cqw] text-[#9E988D]">
+                <p class="italic font-cormorant text-[2.5cqw] text-[#D7CFC0]">${d.note}</p>
+                <p class="uppercase tracking-[0.2em] text-[#C9A66B] mt-1">${d.contact}</p>
+              </div>
+            </div>
+          `;
+        }},"botanica-apothecary":{renderCover(t, d) {
+          return `
+            <div class="a4-sheet paper-grain p-[6.5cqw] justify-between text-center" style="background:#EFF3EE;color:#1E2D24;">
+              <div>
+                <span class="inline-block px-3 py-1 rounded-full bg-[#5A7D65]/14 text-[#5A7D65] text-[2cqw] font-semibold tracking-widest uppercase">
+                  ${d.eyebrow}
+                </span>
+                <h2 class="font-playfair text-[6.8cqw] font-bold text-[#1E2D24] leading-tight mt-[2cqw]">
+                  ${d.brand}
+                </h2>
+              </div>
+
+              <!-- Pill-Framed Cover Image -->
+              <div class="relative mx-auto w-[68%] h-[54%] rounded-full overflow-hidden border-[5px] border-white shadow-lg my-[2cqw]">
+                <img src="${t.photos.cover}" alt="${d.brand}" class="sheet-photo w-full h-full object-cover" />
+              </div>
+
+              <div class="max-w-[85%] mx-auto">
+                <p class="text-[2.8cqw] text-[#455B4D] leading-snug">${d.tagline}</p>
+                <div class="mt-[2.5cqw] pt-[2cqw] border-t border-[#5A7D65]/25 text-[2cqw] font-semibold uppercase tracking-widest text-[#5A7D65]">
+                  ${d.city}
+                </div>
+              </div>
+            </div>
+          `;
+        },renderInterior(t, d) {
+          return `
+            <div class="a4-sheet paper-grain p-[6cqw] justify-between" style="background:#EFF3EE;color:#1E2D24;">
+              <!-- Header with Apothecary Banner -->
+              <div class="flex items-center gap-[3.5cqw] bg-white/80 rounded-[3cqw] p-[2.6cqw] border border-[#5A7D65]/20">
+                <img src="${t.photos.p1}" alt="" class="sheet-photo w-[15cqw] h-[15cqw] rounded-full object-cover shrink-0 border-2 border-[#EFF3EE]" />
+                <div>
+                  <span class="text-[1.9cqw] font-bold uppercase tracking-widest text-[#5A7D65]">${d.brand}</span>
+                  <h3 class="font-playfair text-[4.8cqw] font-bold leading-tight">${d.section}</h3>
+                </div>
+              </div>
+
+              <!-- Structured Duration + Price Ritual Table -->
+              <div class="bg-white/90 rounded-[3cqw] p-[3.5cqw] border border-[#5A7D65]/20 my-[3cqw] divide-y divide-[#E4ECE3]">
+                ${d.items.map(item => `
+                  <div class="py-[2.2cqw] first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+                    <div class="flex-1">
+                      <h4 class="font-playfair text-[3.1cqw] font-bold text-[#1E2D24]">${item.name}</h4>
+                      <p class="text-[2cqw] text-[#586D60] mt-0.5">${item.desc}</p>${item.actions||''}
+                    </div>
+                    <div class="flex items-center gap-[2.5cqw] shrink-0">
+                      ${item.dur?`<span class="px-2 py-0.5 rounded-full bg-[#EFF3EE] text-[#5A7D65] text-[2cqw] font-semibold">${item.dur}</span>`:''}
+                      <span class="text-[2.8cqw] font-bold text-[#1E2D24] min-w-[13cqw] text-right">${item.price}</span>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+
+              <div class="rounded-[2.5cqw] bg-[#5A7D65] text-white px-[3.5cqw] py-[2.2cqw] flex items-center justify-between text-[2.1cqw]">
+                <span>${d.note}</span>
+                <span class="font-bold shrink-0 ml-2">${d.contact.split('•')[0]}</span>
+              </div>
+            </div>
+          `;
+        }},"espresso-crumb":{renderCover(t, d) {
+          return `
+            <div class="a4-sheet paper-grain p-[6cqw] justify-between" style="background:#FBF7F2;color:#2B1D16;">
+              <!-- Top Editorial Header + Stamp Badge -->
+              <div class="flex items-start justify-between gap-3 border-b-2 border-[#2B1D16] pb-[3cqw]">
+                <div>
+                  <span class="text-[2cqw] font-mono-code uppercase tracking-widest text-[#C85A32] font-bold">${d.eyebrow}</span>
+                  <h2 class="font-playfair text-[7.2cqw] font-bold leading-[0.98] mt-1">${d.brand}</h2>
+                </div>
+                <div class="w-[14cqw] h-[14cqw] rounded-full border-2 border-[#C85A32] text-[#C85A32] flex flex-col items-center justify-center text-center shrink-0 -rotate-6 font-mono-code">
+                  <span class="text-[1.7cqw] font-bold uppercase">${d.stampTop||''}</span>
+                  <span class="text-[2.4cqw] font-extrabold leading-none">${d.stampMiddle||''}</span>
+                  <span class="text-[1.6cqw] uppercase">${d.stampBottom||''}</span>
+                </div>
+              </div>
+
+              <!-- Split Cover Image -->
+              <div class="relative my-[3cqw] flex-1 rounded-[2.5cqw] overflow-hidden border border-[#2B1D16]/15">
+                <img src="${t.photos.cover}" alt="${d.brand}" class="sheet-photo w-full h-full object-cover" />
+              </div>
+
+              <!-- Bottom Roastery Footer -->
+              <div class="bg-[#2B1D16] text-[#FBF7F2] rounded-[2.5cqw] p-[3.5cqw]">
+                <p class="font-playfair italic text-[3.1cqw] leading-snug text-[#F3E9DC]">${d.tagline}</p>
+                <div class="mt-[2cqw] pt-[1.8cqw] border-t border-white/15 flex justify-between text-[2cqw] font-mono-code text-[#E5987B]">
+                  <span>${d.city}</span>
+                  <span>${(d.contact.split('•')[1]||'')}</span>
+                </div>
+              </div>
+            </div>
+          `;
+        },renderInterior(t, d) {
+          return `
+            <div class="a4-sheet paper-grain p-[6cqw] justify-between" style="background:#FBF7F2;color:#2B1D16;">
+              <div class="flex items-end justify-between border-b-2 border-[#2B1D16] pb-[2.2cqw]">
+                <div>
+                  <span class="text-[1.9cqw] font-mono-code uppercase tracking-wider text-[#C85A32] font-bold">${d.brand}</span>
+                  <h3 class="font-playfair text-[5cqw] font-bold leading-tight">${d.section}</h3>
+                </div>
+                <span class="px-2.5 py-1 bg-[#C85A32] text-white text-[2cqw] font-bold rounded-md">${d.eyebrow}</span>
+              </div>
+
+              <!-- Featured Pastry Banner -->
+              <div class="my-[2.8cqw] bg-white rounded-[2.2cqw] p-[2.4cqw] border border-[#E6DCD0] flex items-center gap-[3cqw]">
+                <img src="${t.photos.p1}" alt="" class="sheet-photo w-[19cqw] h-[14cqw] rounded-[1.5cqw] object-cover shrink-0" />
+                <div>
+                  <span class="text-[1.9cqw] font-mono-code uppercase text-[#C85A32] font-bold">${d.featureLabel||''}</span>
+                  <h4 class="font-playfair text-[3.2cqw] font-bold">${(d.items[0]?.plainName||'')}</h4>
+                  <p class="text-[2cqw] text-[#6B574C] mt-0.5">${(d.items[0]?.notes||'')}</p>
+                </div>
+              </div>
+
+              <!-- Typographic Menu Board with Tasting Notes -->
+              <div class="space-y-[2.2cqw]">
+                ${d.items.map(item => `
+                  <div class="border-b border-dashed border-[#D6C9B8] pb-[1.8cqw] flex items-baseline justify-between gap-3">
+                    <div>
+                      <h5 class="font-playfair text-[3cqw] font-bold text-[#2B1D16]">${item.name}</h5>
+                      <p class="font-mono-code text-[1.9cqw] text-[#7A6154] mt-0.5">${item.notes}</p>${item.actions||''}
+                    </div>
+                    <span class="font-mono-code text-[2.8cqw] font-bold text-[#C85A32] shrink-0">${item.price}</span>
+                  </div>
+                `).join('')}
+              </div>
+
+              <div class="mt-[2.5cqw] pt-[2cqw] border-t-2 border-[#2B1D16] flex justify-between items-center text-[2cqw] font-mono-code text-[#5C483E]">
+                <span>${d.note}</span>
+              </div>
+            </div>
+          `;
+        }},"medica-pure":{renderCover(t, d) {
+          return `
+            <div class="a4-sheet justify-between" style="background:#F8FAFC;color:#0F172A;">
+              <!-- Top Clinical Header -->
+              <div class="p-[6cqw] pb-[3cqw] flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="w-[4.5cqw] h-[4.5cqw] rounded-lg bg-[#0284C7] text-white font-bold text-[2.4cqw] flex items-center justify-center">+</span>
+                  <span class="text-[2cqw] font-bold uppercase tracking-widest text-[#0284C7]">${d.eyebrow}</span>
+                </div>
+                <span class="text-[2cqw] font-mono-code text-[#64748B]">${d.year||''}</span>
+              </div>
+
+              <!-- Clean Rounded Cover Photo -->
+              <div class="px-[6cqw] flex-1 flex flex-col">
+                <div class="relative flex-1 rounded-[3cqw] overflow-hidden border border-[#E2E8F0] shadow-md">
+                  <img src="${t.photos.cover}" alt="${d.brand}" class="sheet-photo w-full h-full object-cover" />
+                </div>
+              </div>
+
+              <!-- Translucent Floating Card -->
+              <div class="p-[6cqw]">
+                <div class="rounded-[3cqw] bg-white/95 border border-[#E2E8F0] p-[4.5cqw] shadow-lg">
+                  <h2 class="font-inter text-[6.4cqw] font-extrabold tracking-tight text-[#0F172A] leading-tight">
+                    ${d.brand}
+                  </h2>
+                  <p class="text-[2.8cqw] text-[#475569] mt-[1.8cqw] leading-snug">${d.tagline}</p>
+                  <div class="mt-[2.5cqw] pt-[2cqw] border-t border-[#F1F5F9] flex justify-between text-[2cqw] font-semibold text-[#0284C7]">
+                    <span>${d.city}</span>
+                    <span>${d.contact.split('•')[0]}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        },renderInterior(t, d) {
+          return `
+            <div class="a4-sheet p-[5.5cqw] justify-between" style="background:linear-gradient(160deg,#F8FAFC 0%,#EBF4FB 100%);color:#0F172A;">
+              <!-- Clinical Header -->
+              <div class="bg-white/90 rounded-[2.5cqw] p-[3.2cqw] border border-[#E2E8F0] flex items-center justify-between shadow-sm">
+                <div>
+                  <span class="text-[1.9cqw] font-bold uppercase tracking-wider text-[#0284C7]">${d.brand}</span>
+                  <h3 class="text-[4.6cqw] font-extrabold tracking-tight leading-tight">${d.section}</h3>
+                </div>
+                <img src="${t.photos.p1}" alt="" class="w-[11cqw] h-[11cqw] rounded-[2cqw] object-cover border border-[#E2E8F0]" />
+              </div>
+
+              <!-- Translucent Glass Procedure Table -->
+              <div class="bg-white/85 backdrop-blur-md rounded-[2.5cqw] border border-white p-[3cqw] my-[2.8cqw] shadow-sm divide-y divide-[#E2E8F0]">
+                ${d.items.map(item => `
+                  <div class="py-[2.1cqw] first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+                    <div class="flex items-start gap-[2cqw]">
+                      <span class="font-mono-code text-[1.9cqw] font-bold px-1.5 py-0.5 rounded bg-[#0284C7]/10 text-[#0284C7] mt-0.5">${item.code}</span>
+                      <div>
+                        <h4 class="text-[2.8cqw] font-bold text-[#0F172A] leading-snug">${item.name}</h4>
+                        <p class="text-[2cqw] text-[#64748B]">${item.desc}</p>${item.actions||''}
+                      </div>
+                    </div>
+                    <span class="text-[2.8cqw] font-extrabold text-[#0284C7] shrink-0">${item.price}</span>
+                  </div>
+                `).join('')}
+              </div>
+
+              <!-- Bottom Info Bar -->
+              <div class="rounded-[2cqw] bg-[#0F172A] text-white px-[3.5cqw] py-[2.2cqw] flex items-center justify-between text-[2cqw]">
+                <span class="text-[#CBD5E1]">${d.note}</span>
+                <span class="font-bold text-[#38BDF8] shrink-0 ml-3">${(d.contact.split('•')[1]||'')}</span>
+              </div>
+            </div>
+          `;
+        }},"kinetic-studio":{renderCover(t, d) {
+          return `
+            <div class="a4-sheet p-[5.5cqw] justify-between" style="background:#F4F4F0;color:#18181B;">
+              <!-- Bold Oversized Display Typography -->
+              <div>
+                <div class="flex items-center justify-between text-[2cqw] font-mono-code font-bold uppercase tracking-wider text-[#D97706] mb-[1.5cqw]">
+                  <span>${d.eyebrow}</span>
+                  <span>${d.eyebrow}</span>
+                </div>
+                <h2 class="font-grotesk text-[8.4cqw] font-bold uppercase tracking-[-0.04em] leading-[0.92] text-[#18181B]">
+                  ${d.brand}
+                </h2>
+              </div>
+
+              <!-- Full-Bleed Rounded Action Frame -->
+              <div class="relative my-[3cqw] flex-1 rounded-[3cqw] overflow-hidden">
+                <img src="${t.photos.cover}" alt="${d.brand}" class="sheet-photo w-full h-full object-cover" />
+                <div class="absolute bottom-3 right-3 bg-[#D97706] text-white font-grotesk font-bold text-[2.2cqw] uppercase px-3 py-1.5 rounded-full shadow-md">
+                  6 REFORMERS MAX
+                </div>
+              </div>
+
+              <!-- Bottom Bar -->
+              <div class="flex items-end justify-between gap-4 pt-[1.5cqw] border-t border-[#18181B]/15">
+                <p class="text-[2.6cqw] font-medium text-[#3F3F46] max-w-[70%] leading-snug">${d.tagline}</p>
+                <div class="text-right font-mono-code text-[1.9cqw] text-[#71717A] shrink-0">
+                  <div>${(d.city.split('•')[1]||d.city)}</div>
+                  <div class="font-bold text-[#18181B]">${d.contact.split('•')[0]}</div>
+                </div>
+              </div>
+            </div>
+          `;
+        },renderInterior(t, d) {
+          return `
+            <div class="a4-sheet p-[5.5cqw] justify-between" style="background:#F4F4F0;color:#18181B;">
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="text-[1.9cqw] font-mono-code font-bold uppercase text-[#D97706]">${d.brand}</span>
+                  <h3 class="font-grotesk text-[4.8cqw] font-bold tracking-tight leading-none mt-0.5">${d.section}</h3>
+                </div>
+                <img src="${t.photos.p1}" alt="" class="w-[12cqw] h-[9cqw] rounded-[1.8cqw] object-cover" />
+              </div>
+
+              <!-- Membership Tiers Bento Grid -->
+              <div class="grid grid-cols-2 gap-[2.6cqw] my-[3cqw] flex-1">
+                ${d.items.map((item, idx) => {
+                  const featured = idx === 1;
+                  return `
+                    <div class="rounded-[2.4cqw] p-[2.6cqw] flex flex-col justify-between ${featured ? 'bg-[#18181B] text-white shadow-md' : 'bg-white border border-[#E4E4E0]'}">
+                      <div>
+                        <div class="flex items-center justify-between gap-1 mb-1">
+                          ${item.tier?`<span class="font-mono-code text-[1.8cqw] font-bold uppercase ${featured ? 'text-[#F59E0B]' : 'text-[#71717A]'}">${item.tier}</span>`:''}
+                          ${item.badge ? `<span class="text-[1.7cqw] font-bold px-1.5 py-0.5 rounded ${featured ? 'bg-[#D97706] text-white' : 'bg-[#F4F4F0] text-[#18181B]'}">${item.badge}</span>` : ''}
+                        </div>
+                        <h4 class="font-grotesk text-[3cqw] font-bold leading-snug">${item.name}</h4>
+                        <p class="text-[2cqw] mt-1 leading-snug ${featured ? 'text-[#A1A1AA]' : 'text-[#52525B]'}">${item.desc}</p>${item.actions||''}
+                      </div>
+                      <div class="mt-[1.8cqw] pt-[1.4cqw] border-t ${featured ? 'border-white/15' : 'border-[#F4F4F0]'}">
+                        <span class="font-grotesk text-[3.2cqw] font-bold ${featured ? 'text-[#FBBF24]' : 'text-[#D97706]'}">${item.price}</span>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="rounded-[2cqw] bg-[#D97706] text-white px-[3.2cqw] py-[2cqw] text-[2.1cqw] font-semibold">
+                ⚡ ${d.note}
+              </div>
+            </div>
+          `;
+        }},"brutalist-press":{renderCover(t, d) {
+          return `
+            <div class="a4-sheet p-[5cqw] justify-between" style="background:#F5F5F3;color:#0A0A0A;">
+              <div class="border-[2.5px] border-[#0A0A0A] bg-white p-[3.5cqw] shadow-[5px_5px_0_#0A0A0A]">
+                <div class="flex items-center justify-between border-b-[2.5px] border-[#0A0A0A] pb-[1.8cqw] mb-[2cqw] font-mono-code text-[2cqw] font-bold">
+                  <span class="bg-[#DC2626] text-white px-2 py-0.5">${d.eyebrow}</span>
+                  <span>${d.eyebrow}</span>
+                </div>
+                <h2 class="font-grotesk text-[7.6cqw] font-bold uppercase leading-[0.94] tracking-tight">
+                  ${d.brand}
+                </h2>
+              </div>
+
+              <div class="relative my-[3.5cqw] flex-1 border-[2.5px] border-[#0A0A0A] shadow-[6px_6px_0_#DC2626] overflow-hidden bg-[#0A0A0A]">
+                <img src="${t.photos.cover}" alt="${d.brand}" class="sheet-photo w-full h-full object-cover grayscale contrast-125" />
+              </div>
+
+              <div class="border-[2.5px] border-[#0A0A0A] bg-[#0A0A0A] text-white p-[3.5cqw]">
+                <p class="text-[2.7cqw] font-semibold uppercase tracking-wide leading-snug">${d.tagline}</p>
+                <div class="mt-[2cqw] pt-[1.8cqw] border-t border-white/25 flex justify-between font-mono-code text-[2cqw] text-[#FCA5A5]">
+                  <span>${d.city}</span>
+                  <span>${d.contact.split('•')[0]}</span>
+                </div>
+              </div>
+            </div>
+          `;
+        },renderInterior(t, d) {
+          return `
+            <div class="a4-sheet p-[5cqw] justify-between" style="background:#F5F5F3;color:#0A0A0A;">
+              <div class="flex items-center justify-between border-b-[2.5px] border-[#0A0A0A] pb-[2.2cqw]">
+                <div>
+                  <span class="font-mono-code text-[2cqw] font-bold text-[#DC2626] uppercase">${d.brand}</span>
+                  <h3 class="font-grotesk text-[5.2cqw] font-bold uppercase leading-none mt-1">${d.section}</h3>
+                </div>
+                <img src="${t.photos.p1}" alt="" class="w-[14cqw] h-[10cqw] object-cover border-[2.5px] border-[#0A0A0A] grayscale" />
+              </div>
+
+              <div class="border-[2.5px] border-[#0A0A0A] bg-white shadow-[5px_5px_0_#0A0A0A] divide-y-[2.5px] divide-[#0A0A0A] my-[3cqw]">
+                ${d.items.map(item => `
+                  <div class="p-[2.2cqw] flex items-center justify-between gap-3">
+                    <div class="flex items-start gap-[2cqw]">
+                      <span class="font-mono-code text-[1.9cqw] font-bold bg-[#0A0A0A] text-white px-1.5 py-0.5 mt-0.5">${item.code}</span>
+                      <div>
+                        <h4 class="font-grotesk text-[2.9cqw] font-bold uppercase leading-tight">${item.name}</h4>
+                        <p class="text-[2cqw] text-[#525252]">${item.desc}</p>${item.actions||''}
+                      </div>
+                    </div>
+                    <span class="font-mono-code text-[2.8cqw] font-bold text-[#DC2626] shrink-0">${item.price}</span>
+                  </div>
+                `).join('')}
+              </div>
+
+              <div class="border-[2.5px] border-[#0A0A0A] bg-[#DC2626] text-white px-[3cqw] py-[2cqw] font-mono-code text-[2cqw] font-bold uppercase">
+                // ${d.note}
+              </div>
+            </div>
+          `;
+        }},"velvet-bistro":{renderCover(t, d) {
+          return `
+            <div class="a4-sheet paper-grain justify-between text-center" style="background:#241318;color:#FAF6F0;">
+              <img src="${t.photos.cover}" alt="${d.brand}" class="sheet-photo absolute inset-0 w-full h-full object-cover opacity-50" />
+              <div class="absolute inset-0 bg-gradient-to-t from-[#241318] via-[#241318]/45 to-[#241318]/80"></div>
+
+              <div class="relative z-10 flex flex-col justify-between h-full p-[8cqw]">
+                <div>
+                  <span class="text-[2cqw] tracking-[0.28em] uppercase text-[#D4A359]">${d.eyebrow}</span>
+                </div>
+
+                <!-- Centered Serif Crest Box -->
+                <div class="my-auto mx-auto w-full border border-[#D4A359]/70 bg-[#241318]/88 backdrop-blur-md p-[6cqw] shadow-2xl">
+                  <div class="w-8 h-8 mx-auto mb-[2.5cqw] border border-[#D4A359] rotate-45 flex items-center justify-center">
+                    <span class="-rotate-45 font-cormorant text-[2.4cqw] text-[#D4A359] font-bold">${d.initial||''}</span>
+                  </div>
+                  <h2 class="font-cormorant text-[7.4cqw] font-semibold tracking-wide leading-[1.04] text-[#FAF6F0]">
+                    ${d.brand}
+                  </h2>
+                  <div class="w-14 h-[1px] bg-[#D4A359] mx-auto my-[2.8cqw]"></div>
+                  <p class="font-cormorant italic text-[3.3cqw] text-[#E6DDD0] leading-snug">
+                    ${d.tagline}
+                  </p>
+                </div>
+
+                <div class="text-[2cqw] tracking-[0.2em] uppercase text-[#D4A359]">
+                  ${d.city}
+                </div>
+              </div>
+            </div>
+          `;
+        },renderInterior(t, d) {
+          return `
+            <div class="a4-sheet paper-grain p-[6cqw] justify-between" style="background:#241318;color:#FAF6F0;">
+              <div class="flex items-center justify-between border-b border-[#D4A359]/40 pb-[2.5cqw]">
+                <div>
+                  <span class="text-[1.9cqw] uppercase tracking-[0.25em] text-[#D4A359]">${d.brand}</span>
+                  <h3 class="font-cormorant text-[5.2cqw] font-semibold leading-tight mt-0.5">${d.section}</h3>
+                </div>
+                <img src="${t.photos.p1}" alt="" class="w-[15cqw] h-[11cqw] rounded-[1.5cqw] object-cover border border-[#D4A359]/50" />
+              </div>
+
+              <!-- Fine-Dining Courses & Wine Pairing -->
+              <div class="space-y-[2.3cqw] my-[3cqw]">
+                ${d.items.map(item => `
+                  <div class="border-b border-[#D4A359]/20 pb-[1.9cqw] flex items-baseline justify-between gap-3">
+                    <div>
+                      <div class="flex items-center gap-2">
+                        ${item.course?`<span class="text-[1.8cqw] font-bold tracking-[0.2em] text-[#D4A359]">${item.course}</span>`:''}
+                        <h4 class="font-cormorant text-[3.2cqw] font-semibold text-[#FAF6F0]">${item.name}</h4>
+                      </div>
+                      <p class="font-cormorant italic text-[2.4cqw] text-[#C8B9A6] mt-0.5">${item.wine}</p>${item.actions||''}
+                    </div>
+                    <span class="font-cormorant text-[3.2cqw] font-bold text-[#D4A359] shrink-0">${item.price}</span>
+                  </div>
+                `).join('')}
+              </div>
+
+              <div class="border border-[#D4A359]/50 bg-[#1B0E12] px-[3.5cqw] py-[2.2cqw] text-center">
+                <p class="font-cormorant italic text-[2.6cqw] text-[#F2E6D5]">${d.note}</p>
+                <p class="text-[1.9cqw] uppercase tracking-[0.2em] text-[#D4A359] mt-1">${d.contact}</p>
+              </div>
+            </div>
+          `;
+        }},"estate-arch":{renderCover(t, d) {
+          return `
+            <div class="a4-sheet paper-grain p-[6cqw] justify-between" style="background:#EAE8E3;color:#1C1B1A;">
+              <div>
+                <div class="flex justify-between items-center font-mono-code text-[1.9cqw] text-[#8C6D46] font-bold">
+                  <span>${d.eyebrow}</span>
+                  <span>${d.eyebrow}</span>
+                </div>
+                <h2 class="font-grotesk text-[7.4cqw] font-bold tracking-tight leading-[0.98] mt-[2cqw]">
+                  ${d.brand}
+                </h2>
+              </div>
+
+              <!-- Asymmetric Architectural Photo -->
+              <div class="my-[3cqw] flex-1 grid grid-cols-12 gap-[2.5cqw]">
+                <div class="col-span-11 overflow-hidden bg-[#1C1B1A]">
+                  <img src="${t.photos.cover}" alt="${d.brand}" class="sheet-photo w-full h-full object-cover" />
+                </div>
+                <div class="col-span-1 flex items-center justify-center border-l border-[#8C6D46]/40">
+                  <span class="font-mono-code text-[1.8cqw] tracking-[0.28em] uppercase text-[#8C6D46] [writing-mode:vertical-rl] rotate-180">
+                    ${d.eyebrow}
+                  </span>
+                </div>
+              </div>
+
+              <!-- Architectural Specification Strip -->
+              <div>
+                <div class="border-y border-[#8C6D46] py-[1.6cqw] mb-[2.2cqw] flex justify-between font-mono-code text-[1.9cqw] text-[#57524B]">
+                  <span>${d.city}</span>
+                  <span>${d.eyebrow}</span>
+                  <span>${d.contact.split('•')[0]||''}</span>
+                </div>
+                <p class="text-[2.7cqw] text-[#3B3936] leading-snug">${d.tagline}</p>
+              </div>
+            </div>
+          `;
+        },renderInterior(t, d) {
+          return `
+            <div class="a4-sheet paper-grain p-[6cqw] justify-between" style="background:#EAE8E3;color:#1C1B1A;">
+              <div class="flex items-baseline justify-between border-b border-[#1C1B1A] pb-[2.2cqw]">
+                <div>
+                  <span class="font-mono-code text-[1.9cqw] uppercase text-[#8C6D46] font-bold">${d.brand}</span>
+                  <h3 class="font-grotesk text-[4.8cqw] font-bold tracking-tight mt-0.5">${d.section}</h3>
+                </div>
+                <span class="font-mono-code text-[2cqw] text-[#69645E]">${d.currency||'MDL'}</span>
+              </div>
+
+              <!-- 2 Architectural Project Stills -->
+              <div class="grid grid-cols-2 gap-[3cqw] my-[3cqw]">
+                <div class="bg-[#F7F6F2] p-[2cqw] border border-[#D4CFC5]">
+                  <div class="aspect-[16/10] overflow-hidden mb-[1.5cqw]">
+                    <img src="${t.photos.p1}" alt="" class="sheet-photo w-full h-full object-cover" />
+                  </div>
+                  <div class="flex justify-between font-mono-code text-[1.8cqw] text-[#69645E]">
+                    <span>${d.items[0]?.plainName||''}</span>
+                    <span>${d.items[0]?.plainPrice||''}</span>
+                  </div>
+                </div>
+                <div class="bg-[#F7F6F2] p-[2cqw] border border-[#D4CFC5]">
+                  <div class="aspect-[16/10] overflow-hidden mb-[1.5cqw]">
+                    <img src="${t.photos.p2}" alt="" class="sheet-photo w-full h-full object-cover" />
+                  </div>
+                  <div class="flex justify-between font-mono-code text-[1.8cqw] text-[#69645E]">
+                    <span>${d.items[1]?.plainName||''}</span>
+                    <span>${d.items[1]?.plainPrice||''}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Package Breakdown Table -->
+              <div class="bg-[#F7F6F2] border border-[#D4CFC5] divide-y divide-[#E2DDD3]">
+                ${d.items.map(item => `
+                  <div class="p-[2.3cqw] flex items-center justify-between gap-3">
+                    <div>
+                      <div class="flex items-center gap-2">
+                        <span class="font-mono-code text-[1.8cqw] font-bold text-[#8C6D46]">${item.code}</span>
+                        <h4 class="font-grotesk text-[2.9cqw] font-bold">${item.name}</h4>
+                      </div>
+                      <p class="text-[2cqw] text-[#5E5952] mt-0.5">${item.desc}</p>${item.actions||''}
+                    </div>
+                    <span class="font-mono-code text-[2.6cqw] font-bold bg-[#1C1B1A] text-[#EAE8E3] px-2.5 py-1 shrink-0">${item.price}</span>
+                  </div>
+                `).join('')}
+              </div>
+
+              <div class="mt-[2.5cqw] pt-[2cqw] border-t border-[#8C6D46] flex justify-between text-[2cqw] text-[#5E5952]">
+                <span>${d.note}</span>
+              </div>
+            </div>
+          `;
+        }},"chroma-pop":{renderCover(t, d) {
+          return `
+            <div class="a4-sheet justify-between" style="background:#FDF8FF;color:#1E1B4B;">
+              <img src="${t.photos.cover}" alt="${d.brand}" class="sheet-photo absolute inset-0 w-full h-full object-cover" />
+              <div class="absolute inset-0 bg-gradient-to-b from-[#1E1B4B]/30 via-transparent to-[#1E1B4B]/40"></div>
+
+              <!-- Top Pill Badge -->
+              <div class="relative z-10 p-[6cqw] flex justify-center">
+                <span class="px-[3.5cqw] py-[1.2cqw] rounded-full bg-[#F43F5E] text-white text-[2.1cqw] font-bold uppercase tracking-widest shadow-lg">
+                  ${d.eyebrow}
+                </span>
+              </div>
+
+              <!-- Floating Glass Pill Panel -->
+              <div class="relative z-10 mt-auto p-[6cqw]">
+                <div class="rounded-[4.5cqw] bg-[#FDF8FF]/90 backdrop-blur-xl border-2 border-white p-[5cqw] text-center shadow-2xl">
+                  <h2 class="font-grotesk text-[6.8cqw] font-bold tracking-tight text-[#1E1B4B] leading-[1.04]">
+                    ${d.brand}
+                  </h2>
+                  <p class="text-[2.8cqw] text-[#4338CA] mt-[1.8cqw] leading-snug font-medium">
+                    ${d.tagline}
+                  </p>
+                  <div class="mt-[2.8cqw] inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1E1B4B] text-white text-[2cqw] font-semibold">
+                    <span>${d.city}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        },renderInterior(t, d) {
+          return `
+            <div class="a4-sheet p-[5.5cqw] justify-between" style="background:linear-gradient(155deg,#FDF8FF 0%,#F2E7FE 100%);color:#1E1B4B;">
+              <div class="flex items-center justify-between bg-white/85 rounded-[3cqw] p-[3cqw] border border-white shadow-sm">
+                <div>
+                  <span class="text-[1.9cqw] font-bold uppercase tracking-widest text-[#F43F5E]">${d.brand}</span>
+                  <h3 class="font-grotesk text-[4.6cqw] font-bold tracking-tight leading-tight">${d.section}</h3>
+                </div>
+                <div class="flex -space-x-2">
+                  <img src="${t.photos.p1}" alt="" class="w-[10cqw] h-[10cqw] rounded-full object-cover border-2 border-white shadow" />
+                  <img src="${t.photos.p2}" alt="" class="w-[10cqw] h-[10cqw] rounded-full object-cover border-2 border-white shadow" />
+                </div>
+              </div>
+
+              <!-- Playful Rounded Card Grid with Promo Badges -->
+              <div class="grid grid-cols-2 gap-[2.6cqw] my-[2.8cqw] flex-1">
+                ${d.items.map(item => `
+                  <div class="bg-white/95 rounded-[3cqw] p-[2.6cqw] border border-[#E9D5FF] shadow-sm flex flex-col justify-between">
+                    <div>
+                      <div class="flex items-center justify-between gap-1 mb-1">
+                        <h4 class="font-grotesk text-[2.9cqw] font-bold text-[#1E1B4B] leading-snug">${item.name}</h4>
+                      </div>
+                      <p class="text-[2cqw] text-[#5B5482] leading-snug">${item.desc}</p>${item.actions||''}
+                    </div>
+                    <div class="mt-[1.8cqw] pt-[1.4cqw] border-t border-[#F5EFFF] flex items-center justify-between">
+                      <span class="font-grotesk text-[3cqw] font-bold text-[#F43F5E]">${item.price}</span>
+                      ${item.badge ? `<span class="text-[1.7cqw] font-bold px-2 py-0.5 rounded-full bg-[#F43F5E]/12 text-[#F43F5E]">${item.badge}</span>` : ''}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+
+              <div class="rounded-[2.8cqw] bg-[#1E1B4B] text-white px-[3.5cqw] py-[2.2cqw] flex items-center justify-between text-[2cqw]">
+                <span>✨ ${d.note}</span>
+              </div>
+            </div>
+          `;
+        }}};
+const agencySamples={"nordic-linen":{"photos":{"cover":"https://images.unsplash.com/photo-1610701596007-11502861dcfa?auto=format&fit=crop&w=900&q=85","p1":"https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=600&q=80","p2":"https://images.unsplash.com/photo-1603199506016-b9a594b593c0?auto=format&fit=crop&w=600&q=80"},"copy":{"ro":{"brand":"KILN & LINEN STUDIO","eyebrow":"COLECȚIA TOAMNĂ / IARNĂ","tagline":"Obiecte din gresie modelate manual, textile din in spălat și piese atemporale pentru casă.","city":"CHIȘINĂU • STR. ALEXEI ȘCIUSEV 84","section":"Catalog Obiecte & Ceramică","note":"Fiecare piesă este glazurată manual în loturi mici; variațiile subtile sunt semnătura meșteșugului.","contact":"kilnandlinen.md  •  +373 69 310 442","items":[{"name":"Vază Amforă „Oslo” (32 cm)","desc":"Gresie chamotte mată, glazură nisip brut","price":"1 280 MDL","tag":"Piesă Unicat"},{"name":"Set 2 Căni Espresso „Fika”","desc":"Ceramică fină 140 ml, interior glazurat lucios","price":"540 MDL","tag":"Bestseller"},{"name":"Bol Servire „Sienna”","desc":"Diametru 26 cm, ideal pentru fructe sau salate","price":"890 MDL","tag":""},{"name":"Față de Masă In Belgian (150×240)","desc":"100% in natural prespălat, nuanță ecru","price":"1 650 MDL","tag":"Textil"},{"name":"Suport Lumânare „Monolith”","desc":"Formă sculpturală din lut teracotă ars","price":"420 MDL","tag":""},{"name":"Platou Oval Tapas „Nord”","desc":"Lungime 34 cm, finisaj mineral texturat","price":"760 MDL","tag":""}]},"ru":{"brand":"KILN & LINEN STUDIO","eyebrow":"КОЛЛЕКЦИЯ ОСЕНЬ / ЗИМА","tagline":"Керамика ручной работы из шамотной глины, умягчённый лён и предметы для дома.","city":"КИШИНЁВ • УЛ. АЛЕКСЕЯ ЩУСЕВА 84","section":"Каталог Керамики и Текстиля","note":"Каждое изделие глазуруется вручную малыми тиражами; лёгкая фактура подчёркивает ручную работу.","contact":"kilnandlinen.md  •  +373 69 310 442","items":[{"name":"Ваза-Амфора «Oslo» (32 см)","desc":"Матовый шамот, минеральная песочная глазурь","price":"1 280 MDL","tag":"Ручная работа"},{"name":"Набор 2 Чашек Эспрессо «Fika»","desc":"Тонкая керамика 140 мл, глянцевая внутри","price":"540 MDL","tag":"Хит"},{"name":"Сервировочная Чаша «Sienna»","desc":"Диаметр 26 см, для фруктов и подачи блюд","price":"890 MDL","tag":""},{"name":"Скатерть Бельгийский Лён (150×240)","desc":"100% умягчённый натуральный лён оттенка экрю","price":"1 650 MDL","tag":"Текстиль"},{"name":"Подсвечник «Monolith»","desc":"Скульптурная форма из обожжённой терракоты","price":"420 MDL","tag":""},{"name":"Овальное Блюдо «Nord»","desc":"Длина 34 см, фактурный каменный финиш","price":"760 MDL","tag":""}]},"en":{"brand":"KILN & LINEN STUDIO","eyebrow":"AUTUMN / WINTER COLLECTION","tagline":"Hand-thrown stoneware ceramics, stonewashed Belgian linen, and quiet objects for living.","city":"CHISINAU • 84 ALEXEI SCIUSEV ST.","section":"Ceramics & Homeware Catalog","note":"Each vessel is wheel-thrown and glazed in small batches; subtle tonal shifts celebrate handcraft.","contact":"kilnandlinen.md  •  +373 69 310 442","items":[{"name":"“Oslo” Amphora Vase (32 cm)","desc":"Raw speckled stoneware with matte sand glaze","price":"1 280 MDL","tag":"One-of-a-Kind"},{"name":"“Fika” Espresso Cup Duo","desc":"140 ml fine clay cups with gloss interior glaze","price":"540 MDL","tag":"Bestseller"},{"name":"“Sienna” Serving Bowl","desc":"26 cm diameter, sculpted foot ring","price":"890 MDL","tag":""},{"name":"Belgian Linen Tablecloth (150×240)","desc":"100% pre-washed flax linen in warm ecru","price":"1 650 MDL","tag":"Textile"},{"name":"“Monolith” Taper Holder","desc":"Architectural silhouette in fired terracotta clay","price":"420 MDL","tag":""},{"name":"“Nord” Oval Sharing Platter","desc":"34 cm length with raw mineral rim","price":"760 MDL","tag":""}]}}},"atelier-noir":{"photos":{"cover":"https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=900&q=85","p1":"https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=600&q=80","p2":"https://images.unsplash.com/photo-1523170335258-f5ed11844a49?auto=format&fit=crop&w=600&q=80"},"copy":{"ro":{"brand":"MAISON VÉRONIQUE","eyebrow":"HAUTE JOAILLERIE • EDIȚIE PRIVATĂ","tagline":"Aur masiv 18K, diamante certificate GIA și piese sculpturale create la comandă.","city":"CHIȘINĂU • BD. ȘTEFAN CEL MARE 132","section":"Colecția Semnătură & Piese Rare","note":"Fiecare bijuterie este însoțită de certificat internațional de autenticitate și garanție pe viață.","contact":"veronique-joaillerie.md  •  +373 68 900 111","items":[{"name":"Inel Solitaire „Étoile” 18K","desc":"Aur galben 18K, diamant central 0.70 ct tăietură ovală","price":"28 500 MDL","tag":"GIA Cert"},{"name":"Ceas Automatic „Chronos” 38mm","desc":"Carcasă oțel satinat, cadran onix și curea aligator","price":"34 900 MDL","tag":"Ediție Limitată"},{"name":"Colier Rivière „Lumière”","desc":"Aur alb 18K cu 42 diamante naturale (1.40 ct total)","price":"41 200 MDL","tag":""},{"name":"Cercei Sculpturali „Dune”","desc":"Aur roz 18K finisaj periat manual, închidere invizibilă","price":"12 400 MDL","tag":""},{"name":"Brățară Tennis „Sovereign”","desc":"Platină 950, montură casetată ultra-flexibilă","price":"36 000 MDL","tag":""},{"name":"Serviciu Bespoke & Gravură","desc":"Proiectare 3D și execuție în atelierul propriu","price":"La cerere","tag":"Atelier"}]},"ru":{"brand":"MAISON VÉRONIQUE","eyebrow":"HAUTE JOAILLERIE • ЧАСТНАЯ КОЛЛЕКЦИЯ","tagline":"Золото 750 пробы, сертифицированные бриллианты GIA и скульптурные украшения.","city":"КИШИНЁВ • ПР. ШТЕФАН ЧЕЛ МАРЕ 132","section":"Знаковая Коллекция и Редкие Изделия","note":"Каждое украшение сопровождается международным сертификатом подлинности и пожизненной гарантией.","contact":"veronique-joaillerie.md  •  +373 68 900 111","items":[{"name":"Кольцо Солитер «Étoile» 18K","desc":"Жёлтое золото 750°, бриллиант 0.70 ct овальной огранки","price":"28 500 MDL","tag":"GIA Cert"},{"name":"Часы Автоматик «Chronos» 38мм","desc":"Сатинированная сталь, циферблат оникс, ремешок аллигатор","price":"34 900 MDL","tag":"Лимит"},{"name":"Колье Ривьера «Lumière»","desc":"Белое золото 750°, 42 природных бриллианта (1.40 ct)","price":"41 200 MDL","tag":""},{"name":"Серьги «Dune» Ручной Полировки","desc":"Розовое золото 750°, сатиновая фактура, скрытый замок","price":"12 400 MDL","tag":""},{"name":"Браслет Теннис «Sovereign»","desc":"Платина 950°, гибкая каст-оправа","price":"36 000 MDL","tag":""},{"name":"Индивидуальный Заказ Bespoke","desc":"3D-моделирование и ручное изготовление в ателье","price":"По запросу","tag":"Ателье"}]},"en":{"brand":"MAISON VÉRONIQUE","eyebrow":"HAUTE JOAILLERIE • PRIVATE EDITION","tagline":"Solid 18K gold, GIA-certified diamonds, and sculptural pieces crafted to endure.","city":"CHISINAU • 132 STEFAN CEL MARE BLVD","section":"Signature Collection & Rare Pieces","note":"Every creation includes an international gemological certificate and lifetime atelier care.","contact":"veronique-joaillerie.md  •  +373 68 900 111","items":[{"name":"“Étoile” 18K Solitaire Ring","desc":"18K yellow gold, 0.70 ct oval-cut natural diamond","price":"28 500 MDL","tag":"GIA Cert"},{"name":"“Chronos” Automatic 38mm Watch","desc":"Brushed steel case, obsidian dial, alligator strap","price":"34 900 MDL","tag":"Limited"},{"name":"“Lumière” Rivière Necklace","desc":"18K white gold set with 42 natural diamonds (1.40 ct)","price":"41 200 MDL","tag":""},{"name":"“Dune” Sculptural Earrings","desc":"Hand-brushed 18K rose gold with invisible clasp","price":"12 400 MDL","tag":""},{"name":"“Sovereign” Tennis Bracelet","desc":"950 platinum bezel-set flexible link construction","price":"36 000 MDL","tag":""},{"name":"Bespoke Commission & Engraving","desc":"3D CAD design and hand-forging in our private workshop","price":"On request","tag":"Atelier"}]}}},"botanica-apothecary":{"photos":{"cover":"https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=900&q=85","p1":"https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&w=600&q=80"},"copy":{"ro":{"brand":"HERBARIUM SPA & APOTHECARY","eyebrow":"RITUALURI BOTANICE • MENIU TRATAMENTE","tagline":"Formule botanice presate la rece, aromaterapie clinică și ritualuri de regenerare profundă.","city":"CHIȘINĂU • STR. MIHAI EMINESCU 49","section":"Meniu Ritualuri & Durată","note":"Abonament Wellness: 5 ritualuri la alegere cu 15% reducere și ceai organic inclus.","contact":"herbariumspa.md  •  +373 69 512 780","items":[{"name":"Ritual Facial „Forest Dew”","desc":"Extract de mușețel sălbatic, acid hialuronic & masaj Gua Sha","dur":"60 min","price":"890 MDL"},{"name":"Masaj Aromaterapeutic cu Uleiuri Calde","desc":"Ulei de cedru Atlas, lavandă și bergamotă bio","dur":"75 min","price":"950 MDL"},{"name":"Exfoliere Corporală „Matcha & Sea Salt”","desc":"Sare marină fină, pudră matcha și unt de cacao","dur":"45 min","price":"680 MDL"},{"name":"Drenaj Limfatic Holist „Silueta”","desc":"Tehnică blândă de detoxifiere și tonifiere tisulară","dur":"60 min","price":"820 MDL"},{"name":"Împachetare cu Argilă Verde & Spirulină","desc":"Remineralizare intensă și hidratare catifelată","dur":"50 min","price":"740 MDL"},{"name":"Ritual Capilar „Rosemary Scalp”","desc":"Infuzie de rozmarin, abur ozonizat și masaj cranian","dur":"40 min","price":"560 MDL"}]},"ru":{"brand":"HERBARIUM SPA & APOTHECARY","eyebrow":"БОТАНИЧЕСКИЕ РИТУАЛЫ • МЕНЮ ПРОЦЕДУР","tagline":"Органические масла холодного отжима, ароматерапия и глубокое восстановление.","city":"КИШИНЁВ • УЛ. МИХАЙ ЭМИНЕСКУ 49","section":"Меню Ритуалов и Длительность","note":"Велнес-абонемент: 5 ритуалов на выбор со скидкой 15% и органический травяной чай.","contact":"herbariumspa.md  •  +373 69 512 780","items":[{"name":"Уход для Лица «Forest Dew»","desc":"Экстракт дикой ромашки, гиалурон и массаж Гуаша","dur":"60 мин","price":"890 MDL"},{"name":"Арома-массаж Тёплыми Маслами","desc":"Атласский кедр, лаванда и органический бергамот","dur":"75 мин","price":"950 MDL"},{"name":"Скраб для Тела «Matcha & Sea Salt»","desc":"Морская соль, пудра матча и масло какао","dur":"45 мин","price":"680 MDL"},{"name":"Холистический Лимфодренаж","desc":"Мягкая техника детоксикации и тонуса кожи","dur":"60 мин","price":"820 MDL"},{"name":"Обёртывание Зелёная Глина и Спирулина","desc":"Глубокая реминерализация и питание кожи","dur":"50 мин","price":"740 MDL"},{"name":"Спа-ритуал для Волос «Rosemary»","desc":"Настой розмарина, паровой уход и массаж головы","dur":"40 мин","price":"560 MDL"}]},"en":{"brand":"HERBARIUM SPA & APOTHECARY","eyebrow":"BOTANICAL RITUALS • TREATMENT MENU","tagline":"Cold-pressed botanical actives, clinical aromatherapy, and restorative body rituals.","city":"CHISINAU • 49 MIHAI EMINESCU ST.","section":"Treatment Rituals & Duration","note":"Wellness Pass: Book any 5 rituals with 15% savings and complimentary herbal infusion.","contact":"herbariumspa.md  •  +373 69 512 780","items":[{"name":"“Forest Dew” Botanical Facial","desc":"Wild chamomile hydrosol, hyaluronic serum & Gua Sha lift","dur":"60 min","price":"890 MDL"},{"name":"Warm Aromatherapy Body Massage","desc":"Atlas cedarwood, organic lavender & bergamot oils","dur":"75 min","price":"950 MDL"},{"name":"“Matcha & Sea Salt” Body Polish","desc":"Fine sea salt, ceremonial matcha & raw cocoa butter","dur":"45 min","price":"680 MDL"},{"name":"Holistic Lymphatic Drainage","desc":"Gentle rhythmic detoxification and tissue toning","dur":"60 min","price":"820 MDL"},{"name":"French Green Clay & Spirulina Wrap","desc":"Deep mineral replenishment and velvety hydration","dur":"50 min","price":"740 MDL"},{"name":"“Rosemary Scalp” Apothecary Ritual","desc":"Infused rosemary oil, herbal mist & acupressure","dur":"40 min","price":"560 MDL"}]}}},"espresso-crumb":{"photos":{"cover":"https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=900&q=85","p1":"https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=600&q=80"},"copy":{"ro":{"brand":"ROASTERY & CRUMB","eyebrow":"LOTURI PROASPĂT PRĂJITE • 2026","tagline":"Boabe de origine unică prăjite săptămânal și foietaje dospite lent 72 de ore.","city":"CHIȘINĂU • STR. VERONICA MICLE 14","section":"Barista Board & Note Degustare","note":"Toate băuturile pot fi preparate cu lapte de ovăz Oatly Barista fără cost suplimentar.","contact":"@roasterycrumb.md  •  07:30 – 20:00","items":[{"name":"Etiopia Guji Natural (V60 / Filter)","notes":"Note: iasomie, piersică albă, bergamotă • Alt. 2150m","price":"65 MDL"},{"name":"Flat White House Blend","notes":"Note: ciocolată cu lapte, alune prăjite, caramel","price":"55 MDL"},{"name":"Columbia Huila Pink Bourbon","notes":"Note: hibiscus, grapefruit roz, trestie de zahăr","price":"70 MDL"},{"name":"Croissant Cu Unt AOP & Fistic","notes":"Aluat maia 72h, cremă pralinată din fistic Bronte","price":"68 MDL"},{"name":"Cardamom & Brown Butter Bun","notes":"Brioche împletită cu cardamom proaspăt măcinat","price":"54 MDL"},{"name":"Tiramisu Espresso Basque Tart","notes":"Cremă mascarpone, infuzie espresso și cacao Valrhona","price":"78 MDL"}]},"ru":{"brand":"ROASTERY & CRUMB","eyebrow":"СВЕЖАЯ ОБЖАРКА • СЕЗОН 2026","tagline":"Моносорта спешелти-кофе еженедельной обжарки и слоёная выпечка на закваске 72ч.","city":"КИШИНЁВ • УЛ. ВЕРОНИКА МИКЛЕ 14","section":"Карта Бариста и Вкусовые Ноты","note":"Любой напиток приготовим на овсяном молоке Oatly Barista без доплаты.","contact":"@roasterycrumb.md  •  07:30 – 20:00","items":[{"name":"Эфиопия Гуджи Натурал (V60)","notes":"Ноты: жасмин, белый персик, бергамот • 2150м","price":"65 MDL"},{"name":"Флэт Уайт House Blend","notes":"Ноты: молочный шоколад, жареный фундук, карамель","price":"55 MDL"},{"name":"Колумбия Уила Pink Bourbon","notes":"Ноты: гибискус, розовый грейпфрут, тростник","price":"70 MDL"},{"name":"Круассан на Масле AOP и Фисташка","notes":"Закваска 72ч, пралине из сицилийской фисташки","price":"68 MDL"},{"name":"Булочка с Кардамоном и Браун-Баттер","notes":"Сдобная бриошь со свежемолотым кардамоном","price":"54 MDL"},{"name":"Баскский Тарт Тирамису-Эспрессо","notes":"Крем маскарпоне, пропитка эспрессо и какао Valrhona","price":"78 MDL"}]},"en":{"brand":"ROASTERY & CRUMB","eyebrow":"SMALL-BATCH ROASTERY • 2026","tagline":"Single-origin coffees roasted weekly alongside 72-hour naturally leavened pastries.","city":"CHISINAU • 14 VERONICA MICLE ST.","section":"Barista Board & Tasting Notes","note":"Substitute Oatly Barista oat milk on any espresso beverage at no extra charge.","contact":"@roasterycrumb.md  •  07:30 – 20:00","items":[{"name":"Ethiopia Guji Natural (V60 Pour-Over)","notes":"Notes: jasmine, white peach, bergamot • 2150 MASL","price":"65 MDL"},{"name":"House Blend Flat White","notes":"Notes: milk chocolate, roasted hazelnut, toffee","price":"55 MDL"},{"name":"Colombia Huila Pink Bourbon","notes":"Notes: hibiscus, pink grapefruit, panela cane","price":"70 MDL"},{"name":"AOP Butter & Pistachio Croissant","notes":"72h sourdough lamination with Bronte pistachio cream","price":"68 MDL"},{"name":"Cardamom & Brown Butter Knot","notes":"Braided brioche scented with freshly ground cardamom","price":"54 MDL"},{"name":"Espresso Tiramisu Basque Tart","notes":"Whipped mascarpone, double ristretto & Valrhona cocoa","price":"78 MDL"}]}}},"medica-pure":{"photos":{"cover":"https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=900&q=85","p1":"https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=600&q=80"},"copy":{"ro":{"brand":"CLARA DERMA & SMILE CLINIC","eyebrow":"PROTOCOL CLINIC • GHID TARIFE 2026","tagline":"Diagnostic digital de înaltă precizie, dermatologie laser și estetică minim-invazivă.","city":"CHIȘINĂU • STR. PUSHKIN 47/1","section":"Diagnostic & Proceduri Clinice","note":"Consultația primară include dermatoscopie digitală sau scanare 3D gratuită la inițierea tratamentului.","contact":"claraclinic.md  •  +373 22 884 100","items":[{"code":"DX-01","name":"Consultație Dermatologică + Dermatoscopie","desc":"Evaluare completă a pielii cu analizor digital","price":"650 MDL"},{"code":"LS-04","name":"Rejuvenare Laser Fotona 4D","desc":"Stimulare colagen profund fără perioadă de recuperare","price":"3 800 MDL"},{"code":"HY-02","name":"HydraFacial MD® Medical Grade","desc":"Hidro-dermabraziune, extracție și infuzie antioxidanți","price":"1 350 MDL"},{"code":"DN-07","name":"Igienizare Dentară Swiss AirFlow","desc":"Detartraj ultrasonic, AirFlow Plus și fluorizare","price":"850 MDL"},{"code":"IN-09","name":"Biorevitalizare Profhilo® (2 ml)","desc":"Acid hialuronic pur stabilizat pentru fermitate","price":"4 200 MDL"},{"code":"DN-12","name":"Albire Profesională Philips Zoom","desc":"Deschidere cu până la 8 nuanțe în 60 minute","price":"3 400 MDL"}]},"ru":{"brand":"CLARA DERMA & SMILE CLINIC","eyebrow":"КЛИНИЧЕСКИЙ ПРОТОКОЛ • ПРАЙС 2026","tagline":"Цифровая диагностика высокой точности, лазерная дерматология и эстетика.","city":"КИШИНЁВ • УЛ. ПУШКИНА 47/1","section":"Диагностика и Клинические Процедуры","note":"Первичная консультация включает цифровую дерматоскопию или 3D-сканирование при начале лечения.","contact":"claraclinic.md  •  +373 22 884 100","items":[{"code":"DX-01","name":"Консультация Дерматолога + Дерматоскопия","desc":"Полная диагностика кожи на цифровом анализаторе","price":"650 MDL"},{"code":"LS-04","name":"Лазерное Омоложение Fotona 4D","desc":"Глубокая стимуляция коллагена без реабилитации","price":"3 800 MDL"},{"code":"HY-02","name":"HydraFacial MD® Medical Grade","desc":"Гидродермабразия, очищение и антиоксидантная сыворотка","price":"1 350 MDL"},{"code":"DN-07","name":"Профгигиена Зубов Swiss AirFlow","desc":"Ультразвук, порошок AirFlow Plus и реминерализация","price":"850 MDL"},{"code":"IN-09","name":"Биоревитализация Profhilo® (2 мл)","desc":"Чистая гиалуроновая кислота для лифтинга и упругости","price":"4 200 MDL"},{"code":"DN-12","name":"Отбеливание Philips Zoom WhiteSpeed","desc":"Осветление эмали до 8 тонов за 60 минут","price":"3 400 MDL"}]},"en":{"brand":"CLARA DERMA & SMILE CLINIC","eyebrow":"CLINICAL PROTOCOL • 2026 FEE GUIDE","tagline":"High-precision digital diagnostics, laser dermatology, and minimally invasive aesthetics.","city":"CHISINAU • 47/1 PUSHKIN ST.","section":"Diagnostics & Clinical Procedures","note":"Initial consultation includes complimentary digital dermoscopy or 3D scan when starting care.","contact":"claraclinic.md  •  +373 22 884 100","items":[{"code":"DX-01","name":"Dermatology Consult + Digital Dermoscopy","desc":"Full-spectrum skin mapping and clinical assessment","price":"650 MDL"},{"code":"LS-04","name":"Fotona 4D® Laser Rejuvenation","desc":"Deep collagen remodeling with zero downtime","price":"3 800 MDL"},{"code":"HY-02","name":"HydraFacial MD® Clinical Protocol","desc":"Vortex hydro-peel, extraction & peptide infusion","price":"1 350 MDL"},{"code":"DN-07","name":"Swiss AirFlow Guided Dental Hygiene","desc":"Ultrasonic scaling, AirFlow Plus & enamel care","price":"850 MDL"},{"code":"IN-09","name":"Profhilo® Bio-Remodeling (2 ml)","desc":"Ultra-pure stabilized hyaluronic acid skin booster","price":"4 200 MDL"},{"code":"DN-12","name":"Philips Zoom WhiteSpeed Whitening","desc":"Up to 8 shades brighter in a single 60-min session","price":"3 400 MDL"}]}}},"kinetic-studio":{"photos":{"cover":"https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=900&q=85","p1":"https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&w=600&q=80"},"copy":{"ro":{"brand":"KINETIC REFORMER CLUB","eyebrow":"ABONAMENTE & CLASE • 2026","tagline":"Antrenamente pe aparate Reformer Balanced Body, mobilitate funcțională și clase în grup restrâns.","city":"CHIȘINĂU • STR. ALBISOARA 42","section":"Abonamente & Pachete Ședințe","note":"First-Timer Pack: 3 clase introductive Reformer la 690 MDL (valabil 14 zile).","contact":"kineticclub.md  •  @kinetic.reformer","items":[{"tier":"STARTER PASS","name":"4 Ședințe Reformer / Lună","desc":"Ideal pentru 1 antrenament săptămânal • Valabil 30 zile","price":"1 120 MDL","badge":"280 / clasă"},{"tier":"MOST POPULAR","name":"8 Ședințe Reformer / Lună","desc":"Acces la toate clasele Reformer & Barre • Valabil 35 zile","price":"1 960 MDL","badge":"-12% SAVING"},{"tier":"UNLIMITED FLOW","name":"12 Ședințe Reformer + Mat","desc":"Prioritate la rezervare + 1 analiză corporală InBody","price":"2 640 MDL","badge":"BEST VALUE"},{"tier":"DROP-IN","name":"Ședință Individuală Grup (55m)","desc":"Maxim 6 participanți per clasă pentru atenție dedicată","price":"320 MDL","badge":""},{"tier":"PRIVATE 1:1","name":"Antrenament Personal Reformer","desc":"Program personalizat postură, recuperare sau performanță","price":"650 MDL","badge":"1-ON-1"},{"tier":"DUO SESSION","name":"Ședință Privată în Doi (2 Pers.)","desc":"Antrenament sincronizat cu instructor certificat","price":"900 MDL","badge":"450 / pers"}]},"ru":{"brand":"KINETIC REFORMER CLUB","eyebrow":"АБОНЕМЕНТЫ И КЛАССЫ • 2026","tagline":"Тренировки на реформерах Balanced Body, функциональная мобильность и мини-группы до 6 человек.","city":"КИШИНЁВ • УЛ. АЛБИШОАРА 42","section":"Клубные Карты и Пакеты Занятий","note":"Пробный сет: 3 вводных класса на реформере за 690 MDL (действует 14 дней).","contact":"kineticclub.md  •  @kinetic.reformer","items":[{"tier":"STARTER PASS","name":"4 Занятия Reformer / Месяц","desc":"Оптимально для 1 тренировки в неделю • Срок 30 дней","price":"1 120 MDL","badge":"280 / класс"},{"tier":"MOST POPULAR","name":"8 Занятий Reformer / Месяц","desc":"Доступ на все классы Reformer & Barre • Срок 35 дней","price":"1 960 MDL","badge":"ВЫГОДА -12%"},{"tier":"UNLIMITED FLOW","name":"12 Занятий Reformer + Mat","desc":"Приоритетная запись + анализ тела InBody в подарок","price":"2 640 MDL","badge":"ТОП ВЫБОР"},{"tier":"DROP-IN","name":"Разовое Занятие в Группе (55м)","desc":"Максимум 6 человек в группе для точной техники","price":"320 MDL","badge":""},{"tier":"PRIVATE 1:1","name":"Персональная Тренировка 1:1","desc":"Индивидуальная программа осанки и восстановления","price":"650 MDL","badge":"1-ON-1"},{"tier":"DUO SESSION","name":"Сплит-тренировка для Двоих","desc":"Занятие с сертифицированным тренером для пары","price":"900 MDL","badge":"450 / чел"}]},"en":{"brand":"KINETIC REFORMER CLUB","eyebrow":"MEMBERSHIPS & CLASS PASSES • 2026","tagline":"Balanced Body Reformer training, functional mobility, and intimate 6-person group sessions.","city":"CHISINAU • 42 ALBISOARA ST.","section":"Memberships & Class Packs","note":"First-Timer Intro Pack: 3 Reformer sessions for 690 MDL (valid 14 days).","contact":"kineticclub.md  •  @kinetic.reformer","items":[{"tier":"STARTER PASS","name":"4 Reformer Classes / Month","desc":"Ideal for weekly practice • 30-day validity","price":"1 120 MDL","badge":"280 / class"},{"tier":"MOST POPULAR","name":"8 Reformer Classes / Month","desc":"All Reformer & Barre sessions • 35-day validity","price":"1 960 MDL","badge":"SAVE 12%"},{"tier":"UNLIMITED FLOW","name":"12 Reformer + Mat Classes","desc":"Priority booking + complimentary InBody scan","price":"2 640 MDL","badge":"BEST VALUE"},{"tier":"DROP-IN","name":"Single Group Session (55m)","desc":"Capped at 6 reformers for hands-on cueing","price":"320 MDL","badge":""},{"tier":"PRIVATE 1:1","name":"Private Reformer Coaching","desc":"Bespoke posture, core strength & rehab programming","price":"650 MDL","badge":"1-ON-1"},{"tier":"DUO SESSION","name":"Private Duo Reformer (2 Guests)","desc":"Shared private session with master instructor","price":"900 MDL","badge":"450 / guest"}]}}},"brutalist-press":{"photos":{"cover":"https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=900&q=85","p1":"https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=600&q=80"},"copy":{"ro":{"brand":"IRON & BLADE BARBERS","eyebrow":"PRICE SHEET // EST. 2026","tagline":"Tunsori clasice și moderne, contur cu briciul și ritual prosop fierbinte.","city":"CHIȘINĂU • STR. TIGHINA 55","section":"Servicii & Tarife","note":"FATHER & SON COMBO: Tuns Adult + Tuns Copil la 450 MDL (Luni – Joi).","contact":"ironblade.md  •  +373 60 118 900","items":[{"code":"SRV-01","name":"Tuns & Styling Semnătură","desc":"Consultanță formă, spălat, tuns foarfecă/mașină și finish","price":"300 MDL"},{"code":"SRV-02","name":"Aranjat Barbă & Prosop Fierbinte","desc":"Contur cu briciul, ulei esențial cedru și compresă caldă","price":"220 MDL"},{"code":"SRV-03","name":"Full Ritual: Tuns + Barbă + Black Mask","desc":"Pachetul complet de îngrijire și revitalizare facială","price":"480 MDL"},{"code":"SRV-04","name":"Skin Fade / Taper Precizie","desc":"Tranziție zero shaver și texturare superioară","price":"320 MDL"},{"code":"SRV-05","name":"Camuflaj Fire Albe (Barbă / Păr)","desc":"Nuanțare naturală rapidă în 15 minute fără efect artificial","price":"260 MDL"},{"code":"SRV-06","name":"Tuns Junior (sub 12 ani)","desc":"Tuns modern adaptat și styling lejer","price":"200 MDL"}]},"ru":{"brand":"IRON & BLADE BARBERS","eyebrow":"ПРАЙС-ЛИСТ // EST. 2026","tagline":"Классические и современные стрижки, опасное бритьё и ритуал горячего полотенца.","city":"КИШИНЁВ • УЛ. ТИГИНА 55","section":"Услуги и Тарифы","note":"КОМБО ОТЕЦ + СЫН: Мужская + Детская стрижка за 450 MDL (Пн – Чт).","contact":"ironblade.md  •  +373 60 118 900","items":[{"code":"SRV-01","name":"Фирменная Стрижка и Укладка","desc":"Подбор формы, мытьё головы, стрижка и стайлинг","price":"300 MDL"},{"code":"SRV-02","name":"Моделирование Бороды & Hot Towel","desc":"Контур опасной бритвой, масло кедра и распаривание","price":"220 MDL"},{"code":"SRV-03","name":"Полный Ритуал: Стрижка + Борода","desc":"Комплексный уход и очищающая чёрная маска","price":"480 MDL"},{"code":"SRV-04","name":"Skin Fade / Точный Тейпер","desc":"Плавный переход в ноль шейвером и текстура","price":"320 MDL"},{"code":"SRV-05","name":"Камуфляж Седины (Борода / Голова)","desc":"Естественное тонирование за 15 минут","price":"260 MDL"},{"code":"SRV-06","name":"Детская Стрижка (до 12 лет)","desc":"Актуальная форма и лёгкая укладка","price":"200 MDL"}]},"en":{"brand":"IRON & BLADE BARBERS","eyebrow":"RATE CARD // EST. 2026","tagline":"Precision cuts, straight-razor beard work, and traditional hot-towel rituals.","city":"CHISINAU • 55 TIGHINA ST.","section":"Services & Rate Sheet","note":"FATHER & SON COMBO: Adult Cut + Junior Cut for 450 MDL (Mon – Thu).","contact":"ironblade.md  •  +373 60 118 900","items":[{"code":"SRV-01","name":"Signature Haircut & Style","desc":"Consultation, wash, scissor/clipper cut & matte finish","price":"300 MDL"},{"code":"SRV-02","name":"Beard Sculpt & Hot Towel Shave","desc":"Straight-razor line-up, cedar beard oil & steam towel","price":"220 MDL"},{"code":"SRV-03","name":"The Full Ritual: Cut + Beard + Mask","desc":"Complete grooming overhaul with charcoal facial","price":"480 MDL"},{"code":"SRV-04","name":"Zero Skin Fade / Precision Taper","desc":"Foil-shaver transition and crown texturizing","price":"320 MDL"},{"code":"SRV-05","name":"Grey Blending (Beard or Hair)","desc":"Natural 15-minute tone-down with zero harsh line","price":"260 MDL"},{"code":"SRV-06","name":"Junior Cut (Under 12)","desc":"Tailored cut and lightweight styling","price":"200 MDL"}]}}},"velvet-bistro":{"photos":{"cover":"https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?auto=format&fit=crop&w=900&q=85","p1":"https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80"},"copy":{"ro":{"brand":"CHÂTEAU & VELVET BISTRO","eyebrow":"MENIU DEGUSTARE & VINURI RARE","tagline":"Gastronomie contemporană inspirată de terroir-ul local și selecție de peste 120 etichete de vin.","city":"CHIȘINĂU • STR. 31 AUGUST 1989, NR. 78","section":"Feluri Principale & Wine Pairing","note":"Meniu Degustare în 5 Pași: 1 150 MDL  |  Cu Wine Pairing Sommelier: +590 MDL.","contact":"velvetbistro.md  •  Rezervări: +373 69 882 310","items":[{"course":"ENTRÉE","name":"Carpaccio de Vită Maturată & Trufe","wine":"Pairing: Spumant Brut Nature Alb","price":"245 MDL"},{"course":"POISSON","name":"File de Bibani de Mare & Sos Șampanie","wine":"Pairing: Fetească Albă Barrique","price":"360 MDL"},{"course":"VIANDE","name":"Piept de Rață Afumat & Reducție Vișine","wine":"Pairing: Rară Neagră Reserve 2021","price":"390 MDL"},{"course":"GRILL","name":"Mușchi de Vită Black Angus (250g)","wine":"Pairing: Cabernet Sauvignon & Merlot","price":"520 MDL"},{"course":"RISOTTO","name":"Risotto Acquerello cu Hribi & Parmezan 36m","wine":"Pairing: Chardonnay Sur Lie","price":"280 MDL"},{"course":"DESSERT","name":"Fondant Ciocolată 72% & Înghețată Fistic","wine":"Pairing: Ice Wine Muscat Ottonel","price":"175 MDL"}]},"ru":{"brand":"CHÂTEAU & VELVET BISTRO","eyebrow":"ДЕГУСТАЦИОННОЕ МЕНЮ И ВИННАЯ КАРТА","tagline":"Современная авторская кухня локального терруара и коллекция из 120 вин.","city":"КИШИНЁВ • УЛ. 31 АВГУСТА 1989, 78","section":"Основные Блюда и Винный Пейринг","note":"Дегустационный сет из 5 подач: 1 150 MDL  |  С винным сопровождением: +590 MDL.","contact":"velvetbistro.md  •  Резерв: +373 69 882 310","items":[{"course":"ENTRÉE","name":"Карпаччо из Выдержанной Говядины с Трюфелем","wine":"Пейринг: Игристое Brut Nature","price":"245 MDL"},{"course":"POISSON","name":"Филе Морского Окуня в Соусе Шампань","wine":"Пейринг: Фетяска Албэ Баррик","price":"360 MDL"},{"course":"VIANDE","name":"Утиная Грудка с Вишнёвым Демигласом","wine":"Пейринг: Рара Нягрэ Резерв 2021","price":"390 MDL"},{"course":"GRILL","name":"Филе-Миньон Black Angus (250г)","wine":"Пейринг: Каберне Совиньон и Мерло","price":"520 MDL"},{"course":"RISOTTO","name":"Ризотто с Белыми Грибами и Пармезаном","wine":"Пейринг: Шардоне Sur Lie","price":"280 MDL"},{"course":"DESSERT","name":"Шоколадный Фондан 72% и Фисташка","wine":"Пейринг: Айсвайн Мускат Оттонель","price":"175 MDL"}]},"en":{"brand":"CHÂTEAU & VELVET BISTRO","eyebrow":"TASTING MENU & CELLAR SELECTION","tagline":"Contemporary terroir-driven gastronomy paired with over 120 curated regional & old-world labels.","city":"CHISINAU • 78 31 AUGUST 1989 ST.","section":"Courses & Sommelier Pairings","note":"5-Course Chef’s Tasting Menu: 1 150 MDL  |  With Sommelier Wine Flight: +590 MDL.","contact":"velvetbistro.md  •  Reservations: +373 69 882 310","items":[{"course":"ENTRÉE","name":"Dry-Aged Beef Carpaccio & Black Truffle","wine":"Pairing: Brut Nature Blanc de Blancs","price":"245 MDL"},{"course":"POISSON","name":"Pan-Seared Sea Bass & Champagne Velouté","wine":"Pairing: Oak-Aged Fetească Albă","price":"360 MDL"},{"course":"VIANDE","name":"Smoked Duck Breast & Sour Cherry Jus","wine":"Pairing: Rară Neagră Reserve 2021","price":"390 MDL"},{"course":"GRILL","name":"Black Angus Tenderloin Steak (250g)","wine":"Pairing: Cabernet Sauvignon & Merlot","price":"520 MDL"},{"course":"RISOTTO","name":"Acquerello Porcini & 36-Mo Parmesan Risotto","wine":"Pairing: Chardonnay Sur Lie","price":"280 MDL"},{"course":"DESSERT","name":"72% Dark Chocolate Fondant & Pistachio Gelato","wine":"Pairing: Muscat Ottonel Ice Wine","price":"175 MDL"}]}}},"estate-arch":{"photos":{"cover":"https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=85","p1":"https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=600&q=80","p2":"https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=600&q=80"},"copy":{"ro":{"brand":"MODULOR ARCHITECTS","eyebrow":"ARHITECTURĂ DE INTERIOR • PORTFOLIU & TARIFE","tagline":"Proiectare rezidențială și comercială la cheie, randări fotorealiste și management de șantier.","city":"CHIȘINĂU • STR. MITROPOLIT DIMITRIE CANTEMIR 1","section":"Pachete Proiectare & Portofoliu","note":"Tarifele sunt calculate per m² util; suprafețele peste 150 m² beneficiază de ofertă personalizată.","contact":"modulor-arch.md  •  +373 69 405 990","items":[{"code":"PKG-01","name":"Concept & Planificare Spațială","desc":"Releveu, 3 variante compartimentare, plan mobilare 2D","price":"280 MDL / m²"},{"code":"PKG-02","name":"Proiect Complet + Vizualizări 3D","desc":"Randări 4K, planuri electrice/sanitare și specificații finisaje","price":"540 MDL / m²"},{"code":"PKG-03","name":"Design La Cheie & Supraveghere","desc":"Proiect complet + vizite săptămânale șantier și achiziții","price":"790 MDL / m²"},{"code":"SRV-04","name":"Consultanță Achiziție Imobil","desc":"Evaluare potențial compartimentare înainte de cumpărare","price":"1 500 MDL"}]},"ru":{"brand":"MODULOR ARCHITECTS","eyebrow":"ДИЗАЙН ИНТЕРЬЕРА • ПОРТФОЛИО И ТАРИФЫ","tagline":"Проектирование жилых и коммерческих пространств под ключ, 3D-визуализация и авторский надзор.","city":"КИШИНЁВ • ПР. ДМИТРИЯ КАНТЕМИРА 1","section":"Пакеты Проектирования и Портфолио","note":"Стоимость указана за м² общей площади; для объектов свыше 150 м² действует спецтариф.","contact":"modulor-arch.md  •  +373 69 405 990","items":[{"code":"PKG-01","name":"Концепт и Планировочное Решение","desc":"Обмерный план, 3 варианта зонирования и расстановки мебели","price":"280 MDL / м²"},{"code":"PKG-02","name":"Полный Дизайн-Проект + 3D 4K","desc":"Фотореалистичные визуализации, чертежи электрики и ведомости","price":"540 MDL / м²"},{"code":"PKG-03","name":"Проект Под Ключ + Авторский Надзор","desc":"Полный пакет чертежей, выезды на объект и комплектация","price":"790 MDL / м²"},{"code":"SRV-04","name":"Консультация Перед Покупкой Квартиры","desc":"Оценка потенциала перепланировки до сделки","price":"1 500 MDL"}]},"en":{"brand":"MODULOR ARCHITECTS","eyebrow":"INTERIOR ARCHITECTURE • PORTFOLIO & RATES","tagline":"Turnkey residential & commercial interiors, photorealistic 3D visualization, and site supervision.","city":"CHISINAU • 1 DIMITRIE CANTEMIR BLVD","section":"Design Packages & Selected Works","note":"Fees are calculated per net m²; residences exceeding 150 m² receive a tailored studio proposal.","contact":"modulor-arch.md  •  +373 69 405 990","items":[{"code":"PKG-01","name":"Spatial Concept & Floor Plans","desc":"Site survey, 3 layout iterations & 2D furniture zoning","price":"280 MDL / m²"},{"code":"PKG-02","name":"Full Technical Project + 4K 3D Renders","desc":"Photorealistic visuals, MEP drawings & material schedules","price":"540 MDL / m²"},{"code":"PKG-03","name":"Turnkey Design & Site Supervision","desc":"Complete documentation, weekly site visits & procurement","price":"790 MDL / m²"},{"code":"SRV-04","name":"Pre-Purchase Property Assessment","desc":"Structural & layout feasibility review prior to acquisition","price":"1 500 MDL"}]}}},"chroma-pop":{"photos":{"cover":"https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&w=900&q=85","p1":"https://images.unsplash.com/photo-1632345031435-8727f6897d53?auto=format&fit=crop&w=600&q=80","p2":"https://images.unsplash.com/photo-1519014816548-bf5fe059798b?auto=format&fit=crop&w=600&q=80"},"copy":{"ro":{"brand":"GLOSS & BLOOM NAIL BAR","eyebrow":"MENIU SERVICII & NAIL ART • 2026","tagline":"Manichiură japoneză, construcție gel BIAB și design minimalist cu produse non-toxice.","city":"CHIȘINĂU • STR. COLUMNA 104","section":"Servicii Manichiură, Pedichiură & Lash","note":"BFF Promo: Vino împreună cu o prietenă și primiți -15% la orice serviciu în aceeași zi!","contact":"@glossbloom.md  •  Programări: +373 68 774 220","items":[{"name":"Manichiură Gel BIAB + Culoare","desc":"Întărire arhitecturală cu bază constructoare & cuticulă clean","price":"490 MDL","badge":"BESTSELLER"},{"name":"Manichiură Japoneză P.Shine","desc":"Luciu natural de oglindă cu pastă de ceară de albine & perle","price":"380 MDL","badge":"ORGANIC"},{"name":"Pedichiură Smart & Gel","desc":"Îngrijire delicată cu discuri abrazive și hidratare intensă","price":"560 MDL","badge":""},{"name":"Minimal Nail Art / French Chrome","desc":"Design perlat, aura nails sau micro-french (set complet)","price":"140 MDL","badge":"ADD-ON"},{"name":"Laminare Gene + Keratin Boost","desc":"Curbare naturală și vopsire intensă ce rezistă 6 săptămâni","price":"520 MDL","badge":"POPULAR"},{"name":"Stilizare & Laminare Sprâncene","desc":"Arhitectură cu penseta, vopsire hibrid și fixare keratină","price":"420 MDL","badge":""}]},"ru":{"brand":"GLOSS & BLOOM NAIL BAR","eyebrow":"ПРАЙС НА МАНИКЮР И ДИЗАЙН • 2026","tagline":"Японский эко-маникюр, укрепление гелем BIAB и минималистичный нейл-арт.","city":"КИШИНЁВ • УЛ. КОЛУМНА 104","section":"Маникюр, Педикюр и Архитектура Бровей","note":"Акция BFF: Приходите вдвоём с подругой и получите -15% на все услуги в один день!","contact":"@glossbloom.md  •  Запись: +373 68 774 220","items":[{"name":"Маникюр с Укреплением BIAB","desc":"Выравнивание пластины, чистый комби-маникюр и покрытие","price":"490 MDL","badge":"ХИТ"},{"name":"Японский Эко-Маникюр P.Shine","desc":"Глянцевый блеск с пастой пчелиного воска и жемчугом","price":"380 MDL","badge":"ОРГАНИК"},{"name":"Смарт-Педикюр + Покрытие Гель","desc":"Деликатная обработка дисками и увлажняющий уход","price":"560 MDL","badge":""},{"name":"Дизайн Aura / Chrome / Micro-French","desc":"Жемчужная втирка, градиент или тонкий френч (все ногти)","price":"140 MDL","badge":"ДИЗАЙН"},{"name":"Ламинирование Ресниц + Кератин","desc":"Естественный завиток и окрашивание до 6 недель","price":"520 MDL","badge":"ТОП"},{"name":"Архитектура и Ламинирование Бровей","desc":"Коррекция, гибридное окрашивание и укладка","price":"420 MDL","badge":""}]},"en":{"brand":"GLOSS & BLOOM NAIL BAR","eyebrow":"NAIL & LASH MENU • 2026","tagline":"Japanese glossy manicure, BIAB builder gel overlays, and minimalist non-toxic nail art.","city":"CHISINAU • 104 COLUMNA ST.","section":"Manicure, Pedicure & Lash Studio","note":"BFF Treat: Book back-to-back with a friend and enjoy 15% off both treatments!","contact":"@glossbloom.md  •  Book: +373 68 774 220","items":[{"name":"BIAB Builder Gel Manicure","desc":"Structured strengthening overlay, clean cuticle work & gloss","price":"490 MDL","badge":"BESTSELLER"},{"name":"Japanese P.Shine Buff Manicure","desc":"Mirror-shine natural nail treatment with beeswax & pearl","price":"380 MDL","badge":"NON-TOXIC"},{"name":"Smart Disc Pedicure + Gel","desc":"Gentle exfoliating disc pedicure with deep hydration","price":"560 MDL","badge":""},{"name":"Chrome / Aura / Micro-French Art","desc":"Glazed pearl finish, airbrush aura or crisp micro-french","price":"140 MDL","badge":"NAIL ART"},{"name":"Keratin Lash Lift & Tint","desc":"Natural curl enhancement lasting up to 6 weeks","price":"520 MDL","badge":"POPULAR"},{"name":"Brow Lamination & Hybrid Sculpt","desc":"Precision brow mapping, hybrid tint & keratin set","price":"420 MDL","badge":""}]}}}};
+
+function agencyInteriorId(id){return agencyAliases[id]||((agencyStyles.some(t=>t.id===id))?id:'')}
+function agencyCoverId(id){return agencyCoverMap[agencyCoverAliases[id]||id]||''}
+function agencyTheme(id,p,colors){const style=agencyStyles.find(t=>t.id===id),map=style.palette.slice(0,3).map((v,i)=>'--ag-'+v.slice(1).toLowerCase()+':'+colors[i]);return styleVars(p,colors)+';'+map.join(';')}
+function agencyPlaceholder(b){return 'data:image/svg+xml,'+encodeURIComponent(art(b.cat).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '))}
+function agencyContact(b){const phones=b.contacts?.phones||[],web=safeWeb(b.contacts?.website)||'';return [phones[0]||'',web.replace(/^https?:\/\//,'')].filter(Boolean).map(esc).join(' • ')}
+function agencyLiveData(b,d,items,section){const photos=items.filter(i=>safeWeb(i[6])).map(i=>safeWeb(i[6])),fallback=agencyPlaceholder(b),category=text(categories[b.cat]||categories.other),tagline=contentText(b.headline)||contentText(b.desc)||'',brand=esc(b.name);const rows=items.map((i,n)=>{const key=b.slug+'/'+i[0],name=esc(itemName(i)),desc=esc(contentText(i[9]||{})),sale=discountLabel(i),price='<span class="agency-price" data-item-price="'+esc(key)+'">'+itemPrice(i)+(sale?' <span class="discount-label" data-saving-key="'+esc(key)+'">'+esc(sale)+'</span>':'')+'</span>';return {name:route('/'+key,name,'agency-item-title'),plainName:name,plainPrice:esc(i[3]==null?'':money(i[3])),desc,notes:desc,wine:desc,price,tag:'',dur:'',tier:esc(i[8]||''),course:esc(i[8]||''),badge:esc(sale),code:String(n+1).padStart(2,'0'),actions:'<div class="agency-actions">'+allActions(key)+'</div>',photo:safeWeb(i[6])||fallback}});return {brand,eyebrow:esc(category),tagline:esc(tagline),city:esc(b.city||''),section:esc(section||sectionNames.catalog()),note:esc(contentText(b.content?.about||{})||''),contact:agencyContact(b),year:'',initial:esc(b.name.trim().slice(0,1)),stampTop:esc(category),stampMiddle:'',stampBottom:'',featureLabel:sectionNames.featured(),currency:'MDL',items:rows,photos:{cover:safeWeb(d.coverImage)||safeWeb(b.coverPhoto)||fallback,p1:rows[0]?.photo||photos[0]||safeWeb(d.banner)||fallback,p2:rows[1]?.photo||photos[1]||photos[0]||fallback}}}
+function agencyApplyTheme(html,id){const p=agencyStyles.find(t=>t.id===id);return html.replace(/style="([^"]*)"/g,(_,s)=>'style="'+p.palette.slice(0,3).reduce((v,hex)=>v.replace(new RegExp(hex,'gi'),'var(--ag-'+hex.slice(1).toLowerCase()+','+hex+')'),s)+'"')}
+function agencyCoverRender(b,d,p,id){const data=agencyLiveData(b,d,[],''),html=agencyApplyTheme(agencySpecimens[id].renderCover({photos:data.photos},data),id);return '<span class="cover-v3 agency-frame agency-cover" style="'+agencyTheme(id,p,d.coverColors)+'">'+html+(d.coverLogo?'<img class="agency-logo" src="'+esc(d.coverLogo)+'" alt="">':'')+'</span>'}
+function agencyCatalogueRender(b,items,p,id,section){const d=normalizedDesign(b.design),data=agencyLiveData(b,d,items,section),html=agencyApplyTheme(agencySpecimens[id].renderInterior({photos:data.photos},data),id);return '<div class="agency-frame agency-interior" style="'+agencyTheme(id,p,d.insideColors)+'">'+html+'</div>'}
+function agencyThumb(id,side,p){const s=agencySamples[id],copy=s.copy[lang]||s.copy.ro,d={...copy,year:'2026',initial:copy.brand[0],stampTop:'',stampMiddle:'',stampBottom:'',featureLabel:'',currency:'MDL',items:copy.items.map(i=>({...i,plainName:i.name,plainPrice:i.price,actions:''}))},html=agencySpecimens[id][side==='cover'?'renderCover':'renderInterior']({photos:s.photos},d);return '<span class="agency-frame agency-specimen-preview" style="'+agencyTheme(id,p,p.palette)+'">'+html.replace(/<img /g,'<img loading="lazy" decoding="async" ')+'</span>'}
+
 function selectedSectionItems(b,d,key){const ids=new Set(designItemIds(d[key+'Ids']));return b.items.filter(i=>ids.has(i[0]))}
 function selectedSectionMarkup(b,d,key){const items=selectedSectionItems(b,d,key);if(!items.length)return '';const heading='<div class="sig-section-heading"><h2>'+sectionNames[key]()+'</h2></div>';if(key==='featured')return heading+'<div class="pro-featured-grid">'+items.map((i,n)=>sigItem(b,i,n,'featured-pro')).join('')+'</div>';return heading+'<div class="pro-menu">'+signatureGroups(items).map(g=>'<section class="pro-menu-group"><h3>'+esc(g.label)+'</h3><div>'+g.items.map((i,n)=>sigItem(b,i,n,'menu-pro')).join('')+'</div></section>').join('')+'</div>'}
 function mainCatalogueItems(b,d){if(!d.sections.includes('menu'))return b.items;const ids=new Set(designItemIds(d.menuIds));return b.items.filter(i=>!ids.has(i[0]))}
-function signatureGrid(b,items,p,grouped=true){if(proTemplateIds.includes(p.id)&&items.length)return '<div class="pro-catalog pro-catalog-'+p.id+'">'+items.map((i,n)=>sigItem(b,i,n,p.id)).join('')+'</div>';if(!items.length)return '<p class="sig-empty">'+tr('Nu sunt încă produse sau servicii.','Товаров или услуг пока нет.','No products or services yet.')+'</p>';const render=(rows,mode)=>rows.map((i,n)=>sigItem(b,i,n,mode)).join('');if(["bento","reel","socialfeed","tabshop","searchbook","gazette","quickgrid","alphabet","contactsheet","pages"].includes(p.id))return extraTemplateGrid(b,items,p,grouped,render);if(p.id==='pricelist')return '<div class="pricelist-table"><div class="pricelist-table-head"><span>'+tr('Produs / serviciu','Товар / услуга','Product / service')+'</span><span>'+tr('Preț','Цена','Price')+'</span></div>'+render(items,p.id)+'</div>';if(p.id==='categoryindex'){const groups=grouped?signatureGroups(items):[{key:'',label:'',items}];return '<div class="directory-groups">'+groups.map(g=>'<details class="directory-group" open><summary><span>'+esc(g.label||tr('Produse și servicii','Товары и услуги','Products and services'))+'</span><span class="directory-count">'+g.items.length+'</span><svg class="icon accordion-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="directory-items">'+render(g.items,p.id)+'</div></details>').join('')+'</div>'}if(p.id==='ticket'||p.id==='contrast'){const groups=grouped?signatureGroups(items):[{key:'',label:'',items}];return groups.map(g=>'<section class="sig-group">'+(g.label?'<div class="sig-group-heading"><h3>'+esc(g.label)+'</h3>'+(p.id==='contrast'&&g.key!=='other'?route('/'+b.slug+'/category/'+g.key,tr('Vezi toate','Все','View all'),'sig-group-link'):'')+'</div>':'')+'<div class="signature-products sig-products-'+p.id+'"'+(p.id==='contrast'?' tabindex="0" role="region" aria-label="'+esc(g.label||tr('Produse și servicii','Товары и услуги','Products and services'))+'"':'')+'>'+render(g.items,p.id)+'</div></section>').join('')}return '<div class="signature-products sig-products-'+p.id+'">'+render(items,p.id)+'</div>'}
+function signatureGrid(b,items,p,grouped=true,section){const agencyId=agencyInteriorId(p.id);if(agencyId&&items.length)return agencyCatalogueRender(b,items,p,agencyId,section);if(proTemplateIds.includes(p.id)&&items.length)return '<div class="pro-catalog pro-catalog-'+p.id+'">'+items.map((i,n)=>sigItem(b,i,n,p.id)).join('')+'</div>';if(!items.length)return '<p class="sig-empty">'+tr('Nu sunt încă produse sau servicii.','Товаров или услуг пока нет.','No products or services yet.')+'</p>';const render=(rows,mode)=>rows.map((i,n)=>sigItem(b,i,n,mode)).join('');if(["bento","reel","socialfeed","tabshop","searchbook","gazette","quickgrid","alphabet","contactsheet","pages"].includes(p.id))return extraTemplateGrid(b,items,p,grouped,render);if(p.id==='pricelist')return '<div class="pricelist-table"><div class="pricelist-table-head"><span>'+tr('Produs / serviciu','Товар / услуга','Product / service')+'</span><span>'+tr('Preț','Цена','Price')+'</span></div>'+render(items,p.id)+'</div>';if(p.id==='categoryindex'){const groups=grouped?signatureGroups(items):[{key:'',label:'',items}];return '<div class="directory-groups">'+groups.map(g=>'<details class="directory-group" open><summary><span>'+esc(g.label||tr('Produse și servicii','Товары и услуги','Products and services'))+'</span><span class="directory-count">'+g.items.length+'</span><svg class="icon accordion-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="directory-items">'+render(g.items,p.id)+'</div></details>').join('')+'</div>'}if(p.id==='ticket'||p.id==='contrast'){const groups=grouped?signatureGroups(items):[{key:'',label:'',items}];return groups.map(g=>'<section class="sig-group">'+(g.label?'<div class="sig-group-heading"><h3>'+esc(g.label)+'</h3>'+(p.id==='contrast'&&g.key!=='other'?route('/'+b.slug+'/category/'+g.key,tr('Vezi toate','Все','View all'),'sig-group-link'):'')+'</div>':'')+'<div class="signature-products sig-products-'+p.id+'"'+(p.id==='contrast'?' tabindex="0" role="region" aria-label="'+esc(g.label||tr('Produse și servicii','Товары и услуги','Products and services'))+'"':'')+'>'+render(g.items,p.id)+'</div></section>').join('')}return '<div class="signature-products sig-products-'+p.id+'">'+render(items,p.id)+'</div>'}
 function signatureBrochure(b,previewMode=false){const d=normalizedDesign(b.design),p=preset(d.inside),heading=(l)=>'<div class="sig-section-heading"><h2>'+l+'</h2></div>',about=contentText(b.content?.about||{})||contentText(b.desc),groups=signatureGroups(b.items),sections={
 profile:()=>signatureProfile(b,d,p),
 categories:()=>groups.some(g=>g.key!=='other')?'<nav class="sig-category-nav" aria-label="'+tr('Categorii','Категории','Categories')+'">'+groups.filter(g=>g.key!=='other').map(g=>route('/'+b.slug+'/category/'+g.key,esc(g.label),'sig-category-link')).join('')+'</nav>':'',
 featured:()=>selectedSectionMarkup(b,d,'featured'),
 menu:()=>selectedSectionMarkup(b,d,'menu'),
-catalog:()=>{const items=mainCatalogueItems(b,d);return items.length||!d.sections.includes('menu')?heading(sectionNames.catalog())+signatureGrid(b,items,p):''},
-offers:()=>offerItems(b).length?'<section data-offer-section>'+heading(sectionNames.offers())+signatureGrid(b,offerItems(b),p,false)+'</section>':'',
+catalog:()=>{const items=mainCatalogueItems(b,d);return items.length||!d.sections.includes('menu')?(agencyInteriorId(p.id)&&items.length?'':heading(sectionNames.catalog()))+signatureGrid(b,items,p,true,sectionNames.catalog()):''},
+offers:()=>offerItems(b).length?'<section data-offer-section>'+(agencyInteriorId(p.id)?'':heading(sectionNames.offers()))+signatureGrid(b,offerItems(b),p,false,sectionNames.offers())+'</section>':'',
 about:()=>about?'<section class="sig-about">'+heading(sectionNames.about())+'<p>'+esc(about)+'</p></section>':'',
 gallery:()=>galleryMedia(b).length?heading(sectionNames.gallery())+'<div class="sig-gallery">'+galleryTiles(b)+'</div>':'',
 comparison:()=>comparisons(b).length?heading(sectionNames.comparison())+'<div class="comparison-grid">'+comparisons(b).map(compareTile).join('')+'</div>':''
