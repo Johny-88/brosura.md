@@ -1181,6 +1181,37 @@
 @container(max-width:430px){.agency-interior [class~="grid-cols-2"]{gap:12px}.agency-interior .agency-actions .iconbtn{width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important}.agency-interior .a4-sheet [class~="shrink-0"]{max-width:43%}}
 @container(max-width:290px){.agency-interior [class~="grid-cols-2"]{grid-template-columns:minmax(0,1fr)}}
 
+
+/* Every product photograph belongs to its own item, not an ornamental header or duplicate showcase. */
+.agency-frame .agency-product-photo{display:block;min-width:0;width:100%;aspect-ratio:4/3;overflow:hidden;position:relative;border-radius:inherit;flex-shrink:0}
+.agency-frame .agency-product-photo>img{display:block;width:100%;height:100%;max-width:none;object-fit:cover;border:0;border-radius:0}
+.agency-frame .agency-product-card>.agency-product-photo{margin-bottom:clamp(7px,1.8cqw,15px);border-radius:6px}
+.signature-atelier-noir .agency-product-card>.agency-product-photo{aspect-ratio:1;border-radius:0;border:1px solid color-mix(in srgb,var(--design-accent) 24%,transparent)}
+.signature-nordic-linen .agency-product-card>.agency-product-photo{border-radius:clamp(4px,1.4cqw,12px)}
+.signature-chroma-pop .agency-product-card>.agency-product-photo,.signature-kinetic-studio .agency-product-card>.agency-product-photo{border-radius:clamp(6px,1.6cqw,14px)}
+.agency-frame .a4-sheet .agency-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:clamp(7px,1.5cqw,14px)}
+.agency-frame .a4-sheet .agency-row.agency-has-photo{grid-template-columns:clamp(64px,14cqw,136px) minmax(0,1fr) auto}
+.agency-frame .agency-row>.agency-product-photo{aspect-ratio:4/3;border-radius:5px;max-width:none}
+.signature-brutalist-press .agency-row>.agency-product-photo,.signature-estate-arch .agency-row>.agency-product-photo,.signature-atelier-noir .agency-row>.agency-product-photo{border-radius:0}
+.agency-frame .a4-sheet .agency-row>div:not(.agency-product-photo){min-width:0}
+.agency-frame .a4-sheet .agency-row>:last-child{max-width:none;min-width:0;justify-self:end}
+.agency-frame .a4-sheet .agency-row .agency-price{max-width:100%;overflow-wrap:anywhere}
+.agency-frame .a4-sheet .agency-row .agency-actions{margin-top:6px}
+.agency-specimen-preview .agency-row.agency-has-photo{grid-template-columns:16cqw minmax(0,1fr) auto;gap:1.3cqw}
+.agency-specimen-preview .agency-product-card>.agency-product-photo{margin-bottom:1.5cqw}
+@container(max-width:420px){
+ .agency-interior .a4-sheet .agency-row{grid-template-columns:minmax(0,1fr) auto;align-items:start}
+ .agency-interior .a4-sheet .agency-row.agency-has-photo{grid-template-columns:68px minmax(0,1fr)}
+ .agency-interior .a4-sheet .agency-row.agency-has-photo>.agency-product-photo{grid-row:1/span 2}
+ .agency-interior .a4-sheet .agency-row.agency-has-photo>:last-child{grid-column:2;justify-self:start}
+ .agency-interior .a4-sheet .agency-row.agency-has-photo .agency-price{justify-content:flex-start}
+}
+@container(max-width:290px){
+ .agency-interior .a4-sheet .agency-row{grid-template-columns:minmax(0,1fr)}
+ .agency-interior .a4-sheet .agency-row>:last-child{justify-self:start}
+ .agency-interior .a4-sheet .agency-row.agency-has-photo{grid-template-columns:54px minmax(0,1fr)}
+}
+
 </style><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Playfair+Display:ital,wght@0,600;0,700;1,400&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet"></head><body><header><div class="bar"><a class="brand" data-route="/" href="/">broșura<i>.md</i></a><nav id="nav"></nav></div></header><main id="app"></main><footer id="footer"></footer><div id="modal-root"></div><div id="toast" class="toast hidden" role="status"></div><script>
 'use strict';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let lang=['ro','ru','en'].includes(localStorage.getItem('brosura-lang'))?localStorage.getItem('brosura-lang'):'ro';let theme=localStorage.getItem('brosura-theme')|| (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');const tr=(r,u,e)=>lang==='ro'?r:lang==='ru'?u:e;const text=o=>o[lang]||o.ro;const icon=(n)=>'<svg class="icon '+(n==='search'?'search-glyph':n)+'" viewBox="0 0 24 24" aria-hidden="true">'+({heart:'<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/>',bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"/><path d="M10 21a2 2 0 0 0 4 0"/>',sms:'<rect x="2" y="6" width="19" height="15" rx="2.5" stroke-width="1.65"/><path d="m3 7.5 8.5 6.5L20 7.5" stroke-width="1.65"/><circle cx="18.4" cy="6" r="5.3" style="fill:#b44835;stroke:var(--sms-badge-edge,var(--paper,#fff));stroke-width:1.2"/><path d="M20.4 5.5a2 2 0 0 0-4 0c0 2-1.1 2.2-1.1 3h6.2c0-.8-1.1-1-1.1-3Z" style="fill:#fff;stroke:#fff;stroke-width:.65"/><path d="M17.5 9.65h1.8" style="fill:none;stroke:#fff;stroke-width:1;stroke-linecap:round"/>',user:'<circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/>',eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/>',check:'<path d="m5 12 5 5L20 7"/>'}[n]||'')+'</svg>';
@@ -1640,12 +1671,10 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
               <!-- 2-Column Editorial Gallery Lead -->
               <div class="grid grid-cols-2 gap-[3.2cqw] my-[3cqw]">
                 ${d.items.slice(0,2).map((item,i) => {
-                  const img = i === 0 ? t.photos.p1 : t.photos.p2;
+                  
                   return `
-                    <div class="bg-[#FCFBF9] border border-[#E4DDD2] rounded-[2cqw] p-[2.4cqw] flex flex-col">
-                      <div class="aspect-[4/3] rounded-[1.4cqw] overflow-hidden mb-[2cqw]">
-                        <img src="${img}" alt="" class="sheet-photo w-full h-full object-cover" />
-                      </div>
+                    <div class="bg-[#FCFBF9] border border-[#E4DDD2] rounded-[2cqw] p-[2.4cqw] flex flex-col agency-product-card" data-offer-item="${item.key||''}">
+                      ${item.photoMarkup||''}
                       <div class="flex items-baseline justify-between gap-2">
                         <h4 class="font-cormorant text-[3.3cqw] font-bold leading-tight">${item.name}</h4>
                         <span class="text-[2.5cqw] font-semibold text-[#A47E5C] shrink-0">${item.price}</span>
@@ -1659,7 +1688,7 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
               <!-- 2-Column Minimal Index -->
               <div class="grid grid-cols-2 gap-x-[4cqw] gap-y-[2.2cqw] border-t border-[#DED6C9] pt-[2.8cqw]">
                 ${d.items.slice(2).map(item => `
-                  <div class="border-b border-[#E5DEC9] pb-[1.8cqw]">
+                  <div class="border-b border-[#E5DEC9] pb-[1.8cqw] agency-product-card" data-offer-item="${item.key||''}">${item.photoMarkup||''}
                     <div class="flex items-baseline justify-between gap-2">
                       <span class="font-cormorant text-[3.1cqw] font-bold leading-snug">${item.name}</span>
                       <span class="text-[2.4cqw] font-semibold text-[#A47E5C] shrink-0">${item.price}</span>
@@ -1717,12 +1746,10 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
               <!-- Museum Plinth Visual Showcase -->
               <div class="grid grid-cols-2 gap-[4cqw] my-[3.5cqw]">
                 ${d.items.slice(0,2).map((item,i) => {
-                  const img = i === 0 ? t.photos.p1 : t.photos.p2;
+                  
                   return `
-                    <div class="bg-[#19191C] border border-[#C9A66B]/40 p-[2.6cqw] text-center">
-                      <div class="aspect-square overflow-hidden mb-[2.4cqw] border border-[#C9A66B]/20">
-                        <img src="${img}" alt="" class="sheet-photo w-full h-full object-cover" />
-                      </div>
+                    <div class="bg-[#19191C] border border-[#C9A66B]/40 p-[2.6cqw] text-center agency-product-card" data-offer-item="${item.key||''}">
+                      ${item.photoMarkup||''}
                       ${item.tag?`<span class="text-[1.8cqw] uppercase tracking-[0.22em] text-[#C9A66B]">${item.tag}</span>`:''}
                       <h4 class="font-cormorant text-[3.4cqw] font-semibold mt-1">${item.name}</h4>
                       <p class="text-[2cqw] text-[#9E988D] mt-1 leading-relaxed">${item.desc}</p>${item.actions||''}
@@ -1735,7 +1762,7 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
               <!-- Spacious Price Plinth Rows -->
               <div class="space-y-[2.2cqw]">
                 ${d.items.slice(2).map(item => `
-                  <div class="flex items-baseline justify-between border-b border-[#C9A66B]/20 pb-[1.8cqw] gap-3">
+                  <div class="flex items-baseline justify-between border-b border-[#C9A66B]/20 pb-[1.8cqw] gap-3 agency-row${item.photoMarkup?' agency-has-photo':''}" data-offer-item="${item.key||''}">${item.photoMarkup||''}
                     <div>
                       <span class="font-cormorant text-[3.2cqw] font-semibold text-[#F5F2EB]">${item.name}</span>
                       <p class="text-[2cqw] text-[#9E988D]">${item.desc}</p>${item.actions||''}
@@ -1781,7 +1808,7 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
             <div class="a4-sheet paper-grain p-[6cqw] justify-between" style="background:#EFF3EE;color:#1E2D24;">
               <!-- Header with Apothecary Banner -->
               <div class="flex items-center gap-[3.5cqw] bg-white/80 rounded-[3cqw] p-[2.6cqw] border border-[#5A7D65]/20">
-                <img src="${t.photos.p1}" alt="" class="sheet-photo w-[15cqw] h-[15cqw] rounded-full object-cover shrink-0 border-2 border-[#EFF3EE]" />
+                
                 <div>
                   <span class="text-[1.9cqw] font-bold uppercase tracking-widest text-[#5A7D65]">${d.brand}</span>
                   <h3 class="font-playfair text-[4.8cqw] font-bold leading-tight">${d.section}</h3>
@@ -1791,7 +1818,7 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
               <!-- Structured Duration + Price Ritual Table -->
               <div class="bg-white/90 rounded-[3cqw] p-[3.5cqw] border border-[#5A7D65]/20 my-[3cqw] divide-y divide-[#E4ECE3]">
                 ${d.items.map(item => `
-                  <div class="py-[2.2cqw] first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+                  <div class="py-[2.2cqw] first:pt-0 last:pb-0 flex items-center justify-between gap-3 agency-row${item.photoMarkup?' agency-has-photo':''}" data-offer-item="${item.key||''}">${item.photoMarkup||''}
                     <div class="flex-1">
                       <h4 class="font-playfair text-[3.1cqw] font-bold text-[#1E2D24]">${item.name}</h4>
                       <p class="text-[2cqw] text-[#586D60] mt-0.5">${item.desc}</p>${item.actions||''}
@@ -1852,20 +1879,10 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
                 <span class="px-2.5 py-1 bg-[#C85A32] text-white text-[2cqw] font-bold rounded-md">${d.eyebrow}</span>
               </div>
 
-              <!-- Featured Pastry Banner -->
-              <div class="my-[2.8cqw] bg-white rounded-[2.2cqw] p-[2.4cqw] border border-[#E6DCD0] flex items-center gap-[3cqw]">
-                <img src="${t.photos.p1}" alt="" class="sheet-photo w-[19cqw] h-[14cqw] rounded-[1.5cqw] object-cover shrink-0" />
-                <div>
-                  <span class="text-[1.9cqw] font-mono-code uppercase text-[#C85A32] font-bold">${d.featureLabel||''}</span>
-                  <h4 class="font-playfair text-[3.2cqw] font-bold">${(d.items[0]?.plainName||'')}</h4>
-                  <p class="text-[2cqw] text-[#6B574C] mt-0.5">${(d.items[0]?.notes||'')}</p>
-                </div>
-              </div>
-
               <!-- Typographic Menu Board with Tasting Notes -->
               <div class="space-y-[2.2cqw]">
                 ${d.items.map(item => `
-                  <div class="border-b border-dashed border-[#D6C9B8] pb-[1.8cqw] flex items-baseline justify-between gap-3">
+                  <div class="border-b border-dashed border-[#D6C9B8] pb-[1.8cqw] flex items-baseline justify-between gap-3 agency-row${item.photoMarkup?' agency-has-photo':''}" data-offer-item="${item.key||''}">${item.photoMarkup||''}
                     <div>
                       <h5 class="font-playfair text-[3cqw] font-bold text-[#2B1D16]">${item.name}</h5>
                       <p class="font-mono-code text-[1.9cqw] text-[#7A6154] mt-0.5">${item.notes}</p>${item.actions||''}
@@ -1923,13 +1940,13 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
                   <span class="text-[1.9cqw] font-bold uppercase tracking-wider text-[#0284C7]">${d.brand}</span>
                   <h3 class="text-[4.6cqw] font-extrabold tracking-tight leading-tight">${d.section}</h3>
                 </div>
-                <img src="${t.photos.p1}" alt="" class="w-[11cqw] h-[11cqw] rounded-[2cqw] object-cover border border-[#E2E8F0]" />
+                
               </div>
 
               <!-- Translucent Glass Procedure Table -->
               <div class="bg-white/85 backdrop-blur-md rounded-[2.5cqw] border border-white p-[3cqw] my-[2.8cqw] shadow-sm divide-y divide-[#E2E8F0]">
                 ${d.items.map(item => `
-                  <div class="py-[2.1cqw] first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+                  <div class="py-[2.1cqw] first:pt-0 last:pb-0 flex items-center justify-between gap-3 agency-row${item.photoMarkup?' agency-has-photo':''}" data-offer-item="${item.key||''}">${item.photoMarkup||''}
                     <div class="flex items-start gap-[2cqw]">
                       <span class="font-mono-code text-[1.9cqw] font-bold px-1.5 py-0.5 rounded bg-[#0284C7]/10 text-[#0284C7] mt-0.5">${item.code}</span>
                       <div>
@@ -1989,7 +2006,7 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
                   <span class="text-[1.9cqw] font-mono-code font-bold uppercase text-[#D97706]">${d.brand}</span>
                   <h3 class="font-grotesk text-[4.8cqw] font-bold tracking-tight leading-none mt-0.5">${d.section}</h3>
                 </div>
-                <img src="${t.photos.p1}" alt="" class="w-[12cqw] h-[9cqw] rounded-[1.8cqw] object-cover" />
+                
               </div>
 
               <!-- Membership Tiers Bento Grid -->
@@ -1997,7 +2014,7 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
                 ${d.items.map((item, idx) => {
                   const featured = idx === 1;
                   return `
-                    <div class="rounded-[2.4cqw] p-[2.6cqw] flex flex-col justify-between ${featured ? 'bg-[#18181B] text-white shadow-md' : 'bg-white border border-[#E4E4E0]'}">
+                    <div class="rounded-[2.4cqw] p-[2.6cqw] flex flex-col justify-between ${featured ? 'bg-[#18181B] text-white shadow-md' : 'bg-white border border-[#E4E4E0]'} agency-product-card" data-offer-item="${item.key||''}">${item.photoMarkup||''}
                       <div>
                         <div class="flex items-center justify-between gap-1 mb-1">
                           ${item.tier?`<span class="font-mono-code text-[1.8cqw] font-bold uppercase ${featured ? 'text-[#F59E0B]' : 'text-[#71717A]'}">${item.tier}</span>`:''}
@@ -2053,12 +2070,12 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
                   <span class="font-mono-code text-[2cqw] font-bold text-[#DC2626] uppercase">${d.brand}</span>
                   <h3 class="font-grotesk text-[5.2cqw] font-bold uppercase leading-none mt-1">${d.section}</h3>
                 </div>
-                <img src="${t.photos.p1}" alt="" class="w-[14cqw] h-[10cqw] object-cover border-[2.5px] border-[#0A0A0A] grayscale" />
+                
               </div>
 
               <div class="border-[2.5px] border-[#0A0A0A] bg-white shadow-[5px_5px_0_#0A0A0A] divide-y-[2.5px] divide-[#0A0A0A] my-[3cqw]">
                 ${d.items.map(item => `
-                  <div class="p-[2.2cqw] flex items-center justify-between gap-3">
+                  <div class="p-[2.2cqw] flex items-center justify-between gap-3 agency-row${item.photoMarkup?' agency-has-photo':''}" data-offer-item="${item.key||''}">${item.photoMarkup||''}
                     <div class="flex items-start gap-[2cqw]">
                       <span class="font-mono-code text-[1.9cqw] font-bold bg-[#0A0A0A] text-white px-1.5 py-0.5 mt-0.5">${item.code}</span>
                       <div>
@@ -2115,13 +2132,13 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
                   <span class="text-[1.9cqw] uppercase tracking-[0.25em] text-[#D4A359]">${d.brand}</span>
                   <h3 class="font-cormorant text-[5.2cqw] font-semibold leading-tight mt-0.5">${d.section}</h3>
                 </div>
-                <img src="${t.photos.p1}" alt="" class="w-[15cqw] h-[11cqw] rounded-[1.5cqw] object-cover border border-[#D4A359]/50" />
+                
               </div>
 
               <!-- Fine-Dining Courses & Wine Pairing -->
               <div class="space-y-[2.3cqw] my-[3cqw]">
                 ${d.items.map(item => `
-                  <div class="border-b border-[#D4A359]/20 pb-[1.9cqw] flex items-baseline justify-between gap-3">
+                  <div class="border-b border-[#D4A359]/20 pb-[1.9cqw] flex items-baseline justify-between gap-3 agency-row${item.photoMarkup?' agency-has-photo':''}" data-offer-item="${item.key||''}">${item.photoMarkup||''}
                     <div>
                       <div class="flex items-center gap-2">
                         ${item.course?`<span class="text-[1.8cqw] font-bold tracking-[0.2em] text-[#D4A359]">${item.course}</span>`:''}
@@ -2187,32 +2204,10 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
                 <span class="font-mono-code text-[2cqw] text-[#69645E]">${d.currency||'MDL'}</span>
               </div>
 
-              <!-- 2 Architectural Project Stills -->
-              <div class="grid grid-cols-2 gap-[3cqw] my-[3cqw]">
-                <div class="bg-[#F7F6F2] p-[2cqw] border border-[#D4CFC5]">
-                  <div class="aspect-[16/10] overflow-hidden mb-[1.5cqw]">
-                    <img src="${t.photos.p1}" alt="" class="sheet-photo w-full h-full object-cover" />
-                  </div>
-                  <div class="flex justify-between font-mono-code text-[1.8cqw] text-[#69645E]">
-                    <span>${d.items[0]?.plainName||''}</span>
-                    <span>${d.items[0]?.plainPrice||''}</span>
-                  </div>
-                </div>
-                <div class="bg-[#F7F6F2] p-[2cqw] border border-[#D4CFC5]">
-                  <div class="aspect-[16/10] overflow-hidden mb-[1.5cqw]">
-                    <img src="${t.photos.p2}" alt="" class="sheet-photo w-full h-full object-cover" />
-                  </div>
-                  <div class="flex justify-between font-mono-code text-[1.8cqw] text-[#69645E]">
-                    <span>${d.items[1]?.plainName||''}</span>
-                    <span>${d.items[1]?.plainPrice||''}</span>
-                  </div>
-                </div>
-              </div>
-
               <!-- Package Breakdown Table -->
               <div class="bg-[#F7F6F2] border border-[#D4CFC5] divide-y divide-[#E2DDD3]">
                 ${d.items.map(item => `
-                  <div class="p-[2.3cqw] flex items-center justify-between gap-3">
+                  <div class="p-[2.3cqw] flex items-center justify-between gap-3 agency-row${item.photoMarkup?' agency-has-photo':''}" data-offer-item="${item.key||''}">${item.photoMarkup||''}
                     <div>
                       <div class="flex items-center gap-2">
                         <span class="font-mono-code text-[1.8cqw] font-bold text-[#8C6D46]">${item.code}</span>
@@ -2267,16 +2262,12 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
                   <span class="text-[1.9cqw] font-bold uppercase tracking-widest text-[#F43F5E]">${d.brand}</span>
                   <h3 class="font-grotesk text-[4.6cqw] font-bold tracking-tight leading-tight">${d.section}</h3>
                 </div>
-                <div class="flex -space-x-2">
-                  <img src="${t.photos.p1}" alt="" class="w-[10cqw] h-[10cqw] rounded-full object-cover border-2 border-white shadow" />
-                  <img src="${t.photos.p2}" alt="" class="w-[10cqw] h-[10cqw] rounded-full object-cover border-2 border-white shadow" />
-                </div>
               </div>
 
               <!-- Playful Rounded Card Grid with Promo Badges -->
               <div class="grid grid-cols-2 gap-[2.6cqw] my-[2.8cqw] flex-1">
                 ${d.items.map(item => `
-                  <div class="bg-white/95 rounded-[3cqw] p-[2.6cqw] border border-[#E9D5FF] shadow-sm flex flex-col justify-between">
+                  <div class="bg-white/95 rounded-[3cqw] p-[2.6cqw] border border-[#E9D5FF] shadow-sm flex flex-col justify-between agency-product-card" data-offer-item="${item.key||''}">${item.photoMarkup||''}
                     <div>
                       <div class="flex items-center justify-between gap-1 mb-1">
                         <h4 class="font-grotesk text-[2.9cqw] font-bold text-[#1E1B4B] leading-snug">${item.name}</h4>
@@ -2304,11 +2295,11 @@ function agencyCoverId(id){return agencyCoverMap[agencyCoverAliases[id]||id]||''
 function agencyTheme(id,p,colors){const style=agencyStyles.find(t=>t.id===id),map=style.palette.slice(0,3).map((v,i)=>'--ag-'+v.slice(1).toLowerCase()+':'+colors[i]);return styleVars(p,colors)+';'+map.join(';')}
 function agencyPlaceholder(b){return 'data:image/svg+xml,'+encodeURIComponent(art(b.cat).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '))}
 function agencyContact(b){const phones=b.contacts?.phones||[],web=safeWeb(b.contacts?.website)||'';return [phones[0]||'',web.replace(/^https?:\/\//,'')].filter(Boolean).map(esc).join(' • ')}
-function agencyLiveData(b,d,items,section){const photos=items.filter(i=>safeWeb(i[6])).map(i=>safeWeb(i[6])),fallback=agencyPlaceholder(b),category=text(categories[b.cat]||categories.other),tagline=contentText(b.headline)||contentText(b.desc)||'',brand=esc(b.name);const rows=items.map((i,n)=>{const key=b.slug+'/'+i[0],name=esc(itemName(i)),desc=esc(contentText(i[9]||{})),sale=discountLabel(i),price='<span class="agency-price" data-item-price="'+esc(key)+'">'+itemPrice(i)+(sale?' <span class="discount-label" data-saving-key="'+esc(key)+'">'+esc(sale)+'</span>':'')+'</span>';return {name:route('/'+key,name,'agency-item-title'),plainName:name,plainPrice:esc(i[3]==null?'':money(i[3])),desc,notes:desc,wine:desc,price,tag:'',dur:'',tier:esc(i[8]||''),course:esc(i[8]||''),badge:esc(sale),code:String(n+1).padStart(2,'0'),actions:'<div class="agency-actions">'+allActions(key)+'</div>',photo:safeWeb(i[6])||fallback}});return {brand,eyebrow:esc(category),tagline:esc(tagline),city:esc(b.city||''),section:esc(section||sectionNames.catalog()),note:esc(contentText(b.content?.about||{})||''),contact:agencyContact(b),year:'',initial:esc(b.name.trim().slice(0,1)),stampTop:esc(category),stampMiddle:'',stampBottom:'',featureLabel:sectionNames.featured(),currency:'MDL',items:rows,photos:{cover:safeWeb(d.coverImage)||safeWeb(b.coverPhoto)||fallback,p1:rows[0]?.photo||photos[0]||safeWeb(d.banner)||fallback,p2:rows[1]?.photo||photos[1]||photos[0]||fallback}}}
+function agencyLiveData(b,d,items,section){const photos=items.filter(i=>safeWeb(i[6])).map(i=>safeWeb(i[6])),fallback=agencyPlaceholder(b),category=text(categories[b.cat]||categories.other),tagline=contentText(b.headline)||contentText(b.desc)||'',brand=esc(b.name);const rows=items.map((i,n)=>{const key=b.slug+'/'+i[0],name=esc(itemName(i)),desc=esc(contentText(i[9]||{})),sale=discountLabel(i),price='<span class="agency-price" data-item-price="'+esc(key)+'">'+itemPrice(i)+(sale?' <span class="discount-label" data-saving-key="'+esc(key)+'">'+esc(sale)+'</span>':'')+'</span>';const image=safeWeb(i[6]),photoMarkup=image?route('/'+key,'<img src="'+esc(image)+'" alt="'+name+'" loading="lazy" decoding="async">','agency-product-photo'):'';return {key:esc(key),photoMarkup,name:route('/'+key,name,'agency-item-title'),plainName:name,plainPrice:esc(i[3]==null?'':money(i[3])),desc,notes:desc,wine:desc,price,tag:'',dur:'',tier:esc(i[8]||''),course:esc(i[8]||''),badge:esc(sale),code:String(n+1).padStart(2,'0'),actions:'<div class="agency-actions">'+allActions(key)+'</div>',photo:safeWeb(i[6])||fallback}});return {brand,eyebrow:esc(category),tagline:esc(tagline),city:esc(b.city||''),section:esc(section||sectionNames.catalog()),note:esc(contentText(b.content?.about||{})||''),contact:agencyContact(b),year:'',initial:esc(b.name.trim().slice(0,1)),stampTop:esc(category),stampMiddle:'',stampBottom:'',featureLabel:sectionNames.featured(),currency:'MDL',items:rows,photos:{cover:safeWeb(d.coverImage)||safeWeb(b.coverPhoto)||fallback,p1:rows[0]?.photo||photos[0]||safeWeb(d.banner)||fallback,p2:rows[1]?.photo||photos[1]||photos[0]||fallback}}}
 function agencyApplyTheme(html,id){const p=agencyStyles.find(t=>t.id===id);return html.replace(/style="([^"]*)"/g,(_,s)=>'style="'+p.palette.slice(0,3).reduce((v,hex)=>v.replace(new RegExp(hex,'gi'),'var(--ag-'+hex.slice(1).toLowerCase()+','+hex+')'),s)+'"')}
 function agencyCoverRender(b,d,p,id){const data=agencyLiveData(b,d,[],''),html=agencyApplyTheme(agencySpecimens[id].renderCover({photos:data.photos},data),id);return '<span class="cover-v3 agency-frame agency-cover" style="'+agencyTheme(id,p,d.coverColors)+'">'+html+(d.coverLogo?'<img class="agency-logo" src="'+esc(d.coverLogo)+'" alt="">':'')+'</span>'}
 function agencyCatalogueRender(b,items,p,id,section){const d=normalizedDesign(b.design),data=agencyLiveData(b,d,items,section),html=agencyApplyTheme(agencySpecimens[id].renderInterior({photos:data.photos},data),id);return '<div class="agency-frame agency-interior" style="'+agencyTheme(id,p,d.insideColors)+'">'+html+'</div>'}
-function agencyThumb(id,side,p){const s=agencySamples[id],copy=s.copy[lang]||s.copy.ro,d={...copy,year:'2026',initial:copy.brand[0],stampTop:'',stampMiddle:'',stampBottom:'',featureLabel:'',currency:'MDL',items:copy.items.map(i=>({...i,plainName:i.name,plainPrice:i.price,actions:''}))},html=agencySpecimens[id][side==='cover'?'renderCover':'renderInterior']({photos:s.photos},d);return '<span class="agency-frame agency-specimen-preview" style="'+agencyTheme(id,p,p.palette)+'">'+html.replace(/<img /g,'<img loading="lazy" decoding="async" ')+'</span>'}
+function agencyThumb(id,side,p){const s=agencySamples[id],copy=s.copy[lang]||s.copy.ro,d={...copy,year:'2026',initial:copy.brand[0],stampTop:'',stampMiddle:'',stampBottom:'',featureLabel:'',currency:'MDL',items:copy.items.map((i,n)=>{const img=s.photos['p'+(n+1)];return {...i,key:'sample-'+n,plainName:i.name,plainPrice:i.price,actions:'',photoMarkup:img?'<span class="agency-product-photo"><img src="'+esc(img)+'" alt="'+esc(i.name)+'"></span>':''}})},html=agencySpecimens[id][side==='cover'?'renderCover':'renderInterior']({photos:s.photos},d);return '<span class="agency-frame agency-specimen-preview" style="'+agencyTheme(id,p,p.palette)+'">'+html.replace(/<img /g,'<img loading="lazy" decoding="async" ')+'</span>'}
 
 function selectedSectionItems(b,d,key){const ids=new Set(designItemIds(d[key+'Ids']));return b.items.filter(i=>ids.has(i[0]))}
 function selectedSectionMarkup(b,d,key){const items=selectedSectionItems(b,d,key);if(!items.length)return '';const heading='<div class="sig-section-heading"><h2>'+sectionNames[key]()+'</h2></div>';if(key==='featured')return heading+'<div class="pro-featured-grid">'+items.map((i,n)=>sigItem(b,i,n,'featured-pro')).join('')+'</div>';return heading+'<div class="pro-menu">'+signatureGroups(items).map(g=>'<section class="pro-menu-group"><h3>'+esc(g.label)+'</h3><div>'+g.items.map((i,n)=>sigItem(b,i,n,'menu-pro')).join('')+'</div></section>').join('')+'</div>'}
