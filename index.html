@@ -2360,6 +2360,12 @@ html.has-workspace-action-bar .workspace-action-bar{background:var(--paper)}
 .legacy-preview-stage .signature-premium .premium-item h3{font-size:16px}
 .legacy-preview-stage .signature-premium .premium-item .price{font-size:15px}
 .legacy-preview-stage .signature-premium .premium-item-tools .page-actions{gap:4px}
+.signature-maison-couture .premium-item-feature:nth-child(3n+1).no-photo{grid-template-columns:1fr}
+.signature-premium .premium-item-media .sig-photo-link{display:block;width:100%}
+.signature-premium .premium-item .page-actions .actions{flex-wrap:wrap}
+.signature-premium .premium-hero .premium-profile-tools .profile-popup-buttons{flex-wrap:wrap}
+@container(max-width:480px){.signature-studio-grid .premium-hero-tiles .sig-banner{height:auto;max-height:220px}.signature-studio-grid .premium-item-mosaic:nth-child(3n+1).no-photo{grid-template-columns:1fr}}
+
 
 </style><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Playfair+Display:ital,wght@0,600;0,700;1,400&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet"></head><body><header><div class="bar"><a class="brand" data-route="/" href="/">broșura<i>.md</i></a><nav id="nav"></nav></div></header><main id="app"></main><footer id="footer"></footer><div id="modal-root"></div><div id="toast" class="toast hidden" role="status"></div><script>
 'use strict';
@@ -3038,17 +3044,19 @@ if(document.fonts?.ready)document.fonts.ready.then(queueDiscoveryMasonry);
 queueDiscoveryMasonry();
 
 
-let premiumPinFrame=0,premiumPinObserver=null;
+let premiumPinFrame=0,premiumPinObserver=null,premiumPinObserved=new Set();
 function layoutPremiumPins(){
  const grids=[...document.querySelectorAll('.premium-catalogue-pins')].filter(grid=>!grid.closest('.legacy-preview-stage'));
- if(premiumPinObserver)premiumPinObserver.disconnect();
- if(typeof ResizeObserver!=='undefined')premiumPinObserver=new ResizeObserver(queuePremiumPins);
+ if(!premiumPinObserver&&typeof ResizeObserver!=='undefined')premiumPinObserver=new ResizeObserver(queuePremiumPins);
+ const next=new Set();
  for(const grid of grids){
   if(!grid.clientWidth)continue;
   const gap=10,cards=[...grid.children];
-  for(const card of cards){const h=card.getBoundingClientRect().height;if(h>0){const span='span '+Math.ceil(h+gap);if(card.style.gridRowEnd!==span)card.style.gridRowEnd=span}premiumPinObserver?.observe(card)}
+  for(const card of cards){const h=card.getBoundingClientRect().height;if(h>0){const span='span '+Math.ceil(h+gap);if(card.style.gridRowEnd!==span)card.style.gridRowEnd=span}next.add(card);if(!premiumPinObserved.has(card))premiumPinObserver?.observe(card)}
   grid.classList.add('is-masonry');
  }
+ for(const card of premiumPinObserved)if(!next.has(card))premiumPinObserver?.unobserve(card);
+ premiumPinObserved=next;
 }
 function queuePremiumPins(){if(premiumPinFrame)return;premiumPinFrame=requestAnimationFrame(()=>{premiumPinFrame=0;layoutPremiumPins()})}
 const premiumPinMutationObserver=new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&(n.matches('.premium-catalogue-pins,.premium-item-pins')||n.querySelector('.premium-catalogue-pins')))))queuePremiumPins()});
