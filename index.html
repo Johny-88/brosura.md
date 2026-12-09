@@ -1912,6 +1912,9 @@ html.has-workspace-action-bar .workspace-action-bar{background:var(--paper)}
 /* The catalogue filter is navigation, not reorderable brochure content. */
 .fixed-brochure-filters{min-width:0;max-width:100%}
 .fixed-brochure-filters>.brochure-category-bar{margin-bottom:0}
+/* Keep the filter buttons clear of the scrollbar and catalogue separators in every template. */
+.brochure-category-bar{padding-bottom:14px}
+.fixed-brochure-filters>.brochure-category-bar{margin-bottom:6px}
 
 /* Custom text is a template-aware, independent section; no changes to ordinary catalogues. */
 .brochure-custom-text{min-width:0;max-width:100%;box-sizing:border-box;color:var(--custom-text-fg);background:var(--custom-text-bg);font-family:var(--custom-text-font);text-align:var(--custom-text-align);padding:14px 16px;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.6;border-radius:0}
