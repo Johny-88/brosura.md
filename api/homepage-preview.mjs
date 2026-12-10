@@ -1,7 +1,9 @@
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
-const BASE='https://eyzcrtrnpngixcpdvzlg.supabase.co/rest/v1/rpc/';
-const KEY="sb_publishable_XTlx-4HSw6j2g2Xtl1GBOw_LH_-aPxN";
+import {previewConfig,prepareHtml} from '../lib/preview-environment.mjs';
+const preview=previewConfig();
+const BASE=preview?preview.url+'/rest/v1/rpc/':'https://eyzcrtrnpngixcpdvzlg.supabase.co/rest/v1/rpc/';
+const KEY=preview?preview.key:"sb_publishable_XTlx-4HSw6j2g2Xtl1GBOw_LH_-aPxN";
 const COOKIE='__Host-brosura-preview';
 async function rpc(name,body){
  const r=await fetch(BASE+name,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(8000),cache:'no-store'});
@@ -31,7 +33,7 @@ export default async function handler(req,res){
   if(mode==='home'){
    res.setHeader('Content-Type','text/html; charset=utf-8');
    if(state.paused&&!state.allowed)return res.status(200).send(holding());
-   const html=await readFile(join(process.cwd(),'index.html'),'utf8');
+   const html=prepareHtml(await readFile(join(process.cwd(),'index.html'),'utf8'),preview);
    const initial=state.paused?'preview':'live';
    return res.status(200).send(html.replace('<head>','<head><meta name="brosura-homepage-gate" content="'+initial+'">'));
   }

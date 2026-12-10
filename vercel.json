@@ -45,5 +45,7 @@
     "api/homepage-preview.mjs": {
       "includeFiles": "index.html"
     }
-  }
+  },
+  "buildCommand": "node tests/baseline-contracts.cjs && node --test tests/preview-environment.test.mjs && node scripts/build-static.mjs",
+  "outputDirectory": "dist"
 }

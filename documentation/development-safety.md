@@ -17,3 +17,6 @@ Record the current production deployment and commit before each release. Revert 
 
 ## Release gate
 No critical regressions; privacy/access checks pass; no missing records; expiry and invalidation verified; performance and cost measured; preview verified; rollback documented. Keep homepage pause and noindex until explicit launch approval.
+
+## Isolated architecture preview (2026-12-10)
+Supabase branch `architecture-development` is separate and uses synthetic data only. Vercel preview variables are scoped to the architecture/development Git branch. The build and server homepage use the same fail-closed preview configuration; public links are rewritten to the deployment origin, client connections are restricted by CSP, and actual push delivery is deliberately disabled. Production builds are accepted only on main, and the current production deployment is untouched. Do not merge until browser verification and release review. Older preview deployments predate isolation and MUST NOT be used for writes. Test email flows only with controlled test addresses; check Auth redirect allowlist before OAuth. Database migration parity has one platform-managed event-trigger difference: ensure_rls is not present on the branch; every migration must explicitly enable RLS. Backup restoration must be demonstrated on a separate restricted target before any production migration.
