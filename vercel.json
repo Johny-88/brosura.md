@@ -75,6 +75,6 @@
       "includeFiles": "{index.html,app/**}"
     }
   },
-  "buildCommand": "node tests/baseline-contracts.cjs && node --test tests/preview-environment.test.mjs tests/application-assets.test.mjs tests/public-renderer.test.mjs && node scripts/build-static.mjs",
+  "buildCommand": "node tests/baseline-contracts.cjs && node --test tests/preview-environment.test.mjs tests/application-assets.test.mjs tests/public-renderer.test.mjs tests/public-snapshot-cache.test.mjs && node scripts/build-static.mjs",
   "outputDirectory": "dist"
 }

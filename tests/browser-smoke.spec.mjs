@@ -16,6 +16,7 @@ async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueReq
   if(url.origin===origin){
    if(assets[url.pathname])return route.fulfill({contentType:assets[url.pathname].contentType,body:assets[url.pathname].body});
    if(url.pathname==='/api/homepage-preview')return route.fulfill({json:{paused,allowed:false}});
+   if(url.pathname==='/api/public-page'&&url.searchParams.get('mode')==='data'){catalogueRequests.push(url.href);const slug=url.searchParams.get('route'),b=discoveryBusinesses.find(x=>(x.custom_slug||x.slug)===slug&&x.published&&x.access_status==='active');return route.fulfill({status:b?200:404,json:{businesses:b?[b]:[],items:b?discoveryItems.filter(i=>i.business_id===b.id&&i.published&&!i.moderation_hidden&&!i.deleted_at):[]}})}
    if(req.isNavigationRequest())return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
    return route.abort();
   }
@@ -164,9 +165,8 @@ test('direct brochure loads only its own products, then discovery loads a server
  await page.goto(origin+'/architecture-fixture');
  await expect(page.locator('#app')).toContainText('Produs de test');
  const first=catalogueRequests.map(s=>new URL(s));
- expect(first.filter(u=>u.pathname.endsWith('/businesses')).every(u=>u.searchParams.has('or'))).toBe(true);
- expect(first.filter(u=>u.pathname.endsWith('/items')).length).toBeGreaterThan(0);
- expect(first.filter(u=>u.pathname.endsWith('/items')).every(u=>u.searchParams.get('business_id')==='eq.'+business.id)).toBe(true);
+ expect(first.some(u=>u.pathname==='/api/public-page'&&u.searchParams.get('route')===business.slug&&u.searchParams.get('mode')==='data')).toBe(true);
+ expect(first.some(u=>u.pathname.endsWith('/businesses')||u.pathname.endsWith('/items'))).toBe(false);
  await page.evaluate(()=>go('/'));
  await expect(page.locator('#gallery')).toContainText(business.name);
  await expect.poll(()=>catalogueRequests.some(s=>new URL(s).pathname.endsWith('/rpc/brosura_discovery_page_v1'))).toBe(true);
@@ -236,5 +236,16 @@ test('server rendered public seed hydrates without a duplicate initial catalogue
  expect(catalogueRequests).toEqual([]);
  await page.locator('#language').click();await page.locator('[data-language="en"]').click();
  await expect(page.locator('#app')).toContainText(item.title_en);
+ verify();
+});
+
+test('scoped public revalidation removes a suspended brochure, not stale content',async({page})=>{
+ const mutable=[{...business}],verify=await setup(page,{discoveryBusinesses:mutable});
+ await page.goto(origin+'/architecture-fixture');
+ await expect(page.locator('#app')).toContainText(item.title_ro);
+ mutable[0].access_status='suspended';
+ await page.evaluate(()=>refreshPublicView(true));
+ await expect(page.locator('#app')).toContainText('Broșura nu este disponibilă.');
+ await expect(page.locator('#app')).not.toContainText(item.title_ro);
  verify();
 });

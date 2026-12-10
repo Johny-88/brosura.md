@@ -2,9 +2,11 @@ import {previewConfig} from '../lib/preview-environment.mjs';
 import {buildApplication,readClientSource} from '../lib/application-assets.mjs';
 import {renderPublicPage,injectPublicPage} from '../lib/public-renderer.mjs';
 import {createSnapshotRequest} from '../lib/public-snapshot.mjs';
+import {createPublicSnapshotCache} from '../lib/public-snapshot-cache.mjs';
 const preview=previewConfig(),shell=buildApplication(preview).html;
 const productionKey=preview?null:readClientSource().match(/const AUTH_KEY=["'](sb_publishable_[A-Za-z0-9_-]+)["']/)?.[1];
 const requestSnapshot=createSnapshotRequest(preview||{url:'https://eyzcrtrnpngixcpdvzlg.supabase.co',key:productionKey});
+const cache=createPublicSnapshotCache(requestSnapshot);
 const reserved=new Set(['admin','login','cabinet','business','privacy','transparency','r','api','assets']);
 function errorPage(){return shell.replace('<main id="app"></main>','<main id="app"><h2>Broșura nu poate fi încărcată momentan.</h2><p class="section"><a class="btn secondary" href="/">Înapoi acasă</a></p></main>')}
 export default async function handler(req,res){
@@ -18,9 +20,10 @@ export default async function handler(req,res){
  const path='/'+route,segments=route.split('/'),slug=segments[0],asData=mode==='data';
  const send=(status,html)=>{res.setHeader('Content-Type','text/html; charset=utf-8');return req.method==='HEAD'?res.status(status).end():res.status(status).send(html)};
  if(host==='business.brosura.md'||reserved.has(slug)){if(asData)return res.status(404).json({error:'Not found'});return send(200,shell)}
- if(!/^[a-z0-9-]{1,63}(?:\/[a-z0-9-]{1,512}){0,2}$/.test(route)||asData&&segments.length!==1){if(asData)return res.status(404).json({error:'Not found'});return send(404,injectPublicPage(shell,renderPublicPage(path,[],[],preview),null))}
+ if(!/^[a-z0-9-]{1,63}(?:\/[a-z0-9-]{1,512}){0,2}$/.test(route)||asData&&segments.length!==1){if(asData)return res.status(404).json({error:'Not found'});return send(404,injectPublicPage(shell,renderPublicPage('/not-found',[],[],preview),null))}
  try{
-  const data=await requestSnapshot(slug,null);
+  const {data,cacheStatus}=await cache.load(slug);
+  res.setHeader('X-Brosura-Snapshot',cacheStatus);
   if(data.status==='oversize')throw Error('Oversized public snapshot');
   const businesses=data.status==='full'?[data.business]:[],items=data.status==='full'?data.items:[];
   if(asData)return res.status(data.status==='full'?200:404).json({businesses,items});
