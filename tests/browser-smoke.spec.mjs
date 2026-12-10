@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {buildApplication} from '../lib/application-assets.mjs';
+import {renderPublicPage,injectPublicPage} from '../lib/public-renderer.mjs';
 import {previewConfig} from '../lib/preview-environment.mjs';
 const env={VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'architecture/development',VERCEL_URL:'fixture-preview.vercel.app',BROSURA_TEST_SUPABASE_URL:'https://qynruylnpbfahlswarbe.supabase.co',BROSURA_TEST_SUPABASE_KEY:'sb_publishable_fixture_not_a_real_key'};
 const origin='https://'+env.VERCEL_URL, backend=env.BROSURA_TEST_SUPABASE_URL;
@@ -210,5 +211,30 @@ test('discovery loads additional pages and keeps loaded depth on back navigation
  await page.locator('[data-filter="beauty"]').click();
  await expect(page.locator('.brochure-discovery-grid .brochure-card')).toHaveCount(1);
  await expect(page.locator('.brochure-discovery-grid')).toContainText('Page fixture 25');
+ verify();
+});
+
+test('SSR brochure content is present before any JavaScript or API request',async({browser})=>{
+ const context=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});
+ try{
+  const page=await context.newPage();
+  const path='/architecture-fixture',rendered=renderPublicPage(path,[business],[item],previewConfig(env));
+  await context.route('**/*',route=>{const u=new URL(route.request().url());if(u.origin===origin&&assets[u.pathname])return route.fulfill({contentType:assets[u.pathname].contentType,body:assets[u.pathname].body});if(u.origin===origin&&u.pathname===path)return route.fulfill({body:injectPublicPage(html,rendered,{path,businesses:[business],items:[item]}),contentType:'text/html; charset=utf-8'});return route.abort()});
+  await page.goto(origin+path);
+  await expect(page.locator('#app')).toContainText(business.name);
+  await expect(page.locator('#app')).toContainText(item.title_ro);
+ }finally{await context.close()}
+});
+test('server rendered public seed hydrates without a duplicate initial catalogue fetch',async({page})=>{
+ const catalogueRequests=[];const verify=await setup(page,{catalogueRequests});
+ const path='/architecture-fixture',rendered=renderPublicPage(path,[business],[item],previewConfig(env));
+ await page.route(origin+path,route=>route.fulfill({contentType:'text/html; charset=utf-8',body:injectPublicPage(html,rendered,{path,businesses:[business],items:[item]})}));
+ await page.goto(origin+path);
+ await expect(page.locator('#app')).toContainText(item.title_ro);
+ await expect(page.locator('#language')).toBeVisible();
+ await expect(page.locator('#brosura-public-seed')).toHaveCount(0);
+ expect(catalogueRequests).toEqual([]);
+ await page.locator('#language').click();await page.locator('[data-language="en"]').click();
+ await expect(page.locator('#app')).toContainText(item.title_en);
  verify();
 });

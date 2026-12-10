@@ -36,3 +36,7 @@ console.log('PASS live staged business-scoped item request',scoped.ms+'ms');
 const discovery=await request('/rest/v1/rpc/brosura_discovery_page_v1',{method:'POST',body:JSON.stringify({p_after:null,p_limit:24,p_category:'all',p_words:['architecture-missing-'+randomUUID()],p_labels:{other:'Other'}})});
 assert.equal(discovery.status,200);assert.equal(discovery.body.total,0);assert.deepEqual(discovery.body.businesses,[]);assert.equal(discovery.body.has_more,false);
 console.log('PASS live staged discovery RPC and search',discovery.ms+'ms');
+
+const snapshot=await request('/rest/v1/rpc/brosura_public_snapshot_v1',{method:'POST',body:JSON.stringify({p_slug:'architecture-missing-'+randomUUID(),p_revision:null})});
+assert.equal(snapshot.status,200);assert.deepEqual(snapshot.body,{status:'missing'});
+console.log('PASS live staged public snapshot RPC and invisible route',snapshot.ms+'ms');

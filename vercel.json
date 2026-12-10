@@ -13,6 +13,10 @@
       "destination": "/api/homepage-preview?mode=home"
     },
     {
+      "source": "/:route((?!app-shell\\.html|sw\\.js|api/|assets/|admin(?:/|$)|login(?:/|$)|cabinet(?:/|$)|business(?:/|$)|privacy(?:/|$)|transparency(?:/|$)|r(?:/|$)).+)",
+      "destination": "/api/public-page?route=:route"
+    },
+    {
       "source": "/((?!app-shell\\.html|sw\\.js|api/|assets/).*)",
       "destination": "/app-shell.html"
     }
@@ -66,8 +70,11 @@
   "functions": {
     "api/homepage-preview.mjs": {
       "includeFiles": "{index.html,app/**}"
+    },
+    "api/public-page.mjs": {
+      "includeFiles": "{index.html,app/**}"
     }
   },
-  "buildCommand": "node tests/baseline-contracts.cjs && node --test tests/preview-environment.test.mjs tests/application-assets.test.mjs && node scripts/build-static.mjs",
+  "buildCommand": "node tests/baseline-contracts.cjs && node --test tests/preview-environment.test.mjs tests/application-assets.test.mjs tests/public-renderer.test.mjs && node scripts/build-static.mjs",
   "outputDirectory": "dist"
 }

@@ -1,0 +1,38 @@
+import {previewConfig} from '../lib/preview-environment.mjs';
+import {buildApplication,readClientSource} from '../lib/application-assets.mjs';
+import {renderPublicPage,injectPublicPage} from '../lib/public-renderer.mjs';
+import {createSnapshotRequest} from '../lib/public-snapshot.mjs';
+const preview=previewConfig(),shell=buildApplication(preview).html;
+const productionKey=preview?null:readClientSource().match(/const AUTH_KEY=["'](sb_publishable_[A-Za-z0-9_-]+)["']/)?.[1];
+const requestSnapshot=createSnapshotRequest(preview||{url:'https://eyzcrtrnpngixcpdvzlg.supabase.co',key:productionKey});
+const reserved=new Set(['admin','login','cabinet','business','privacy','transparency','r','api','assets']);
+function errorPage(){return shell.replace('<main id="app"></main>','<main id="app"><h2>Broșura nu poate fi încărcată momentan.</h2><p class="section"><a class="btn secondary" href="/">Înapoi acasă</a></p></main>')}
+export default async function handler(req,res){
+ res.setHeader('Cache-Control','private, no-store, max-age=0');
+ res.setHeader('X-Robots-Tag','noindex, nofollow');res.setHeader('X-Content-Type-Options','nosniff');
+ res.setHeader('Content-Security-Policy',"script-src 'self'; script-src-attr 'none'; object-src 'none'; base-uri 'none'");
+ if(!['GET','HEAD'].includes(req.method)){res.setHeader('Allow','GET, HEAD');return res.status(405).end()}
+ const u=new URL(req.url,'https://brosura.md'),raw=req.query?.route??u.searchParams.get('route'),mode=req.query?.mode??u.searchParams.get('mode');
+ const host=(req.headers.host||'').split(':')[0].toLowerCase();
+ const route=typeof raw==='string'?raw.replace(/^\//,'').replace(/\/$/,''):'';
+ const path='/'+route,segments=route.split('/'),slug=segments[0],asData=mode==='data';
+ const send=(status,html)=>{res.setHeader('Content-Type','text/html; charset=utf-8');return req.method==='HEAD'?res.status(status).end():res.status(status).send(html)};
+ if(host==='business.brosura.md'||reserved.has(slug)){if(asData)return res.status(404).json({error:'Not found'});return send(200,shell)}
+ if(!/^[a-z0-9-]{1,63}(?:\/[a-z0-9-]{1,512}){0,2}$/.test(route)||asData&&segments.length!==1){if(asData)return res.status(404).json({error:'Not found'});return send(404,injectPublicPage(shell,renderPublicPage(path,[],[],preview),null))}
+ try{
+  const data=await requestSnapshot(slug,null);
+  if(data.status==='oversize')throw Error('Oversized public snapshot');
+  const businesses=data.status==='full'?[data.business]:[],items=data.status==='full'?data.items:[];
+  if(asData)return res.status(data.status==='full'?200:404).json({businesses,items});
+  const rendered=renderPublicPage(path,businesses,items,preview);
+  // Missing item responses never expose sibling product data in the seed.
+  const seed={path,businesses:rendered.found?businesses:[],items:rendered.found?items:[]};
+  res.setHeader('X-Brosura-Render','server');
+  return send(rendered.found?200:404,injectPublicPage(shell,rendered,seed));
+ }catch(e){
+  console.error('Public page unavailable',e?.name||'Error');
+  res.setHeader('Retry-After','30');
+  if(asData)return res.status(503).json({error:'Public brochure unavailable'});
+  return send(503,errorPage());
+ }
+}
