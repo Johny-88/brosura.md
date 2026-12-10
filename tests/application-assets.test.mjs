@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {gzipSync,brotliCompressSync,constants as zlibConstants} from 'node:zlib';
 import {buildApplication,readInlineSource} from '../lib/application-assets.mjs';
 import {prepareHtml,previewConfig} from '../lib/preview-environment.mjs';
 const source=readInlineSource();
@@ -41,4 +42,22 @@ test('static assets are immutable and excluded from shell rewrites; HTML remains
  assert(cfg.rewrites.at(-1).source.includes('assets/'));
  assert(cfg.headers.some(r=>r.source==='/assets/:file'&&r.headers.some(h=>h.key==='Cache-Control'&&h.value.includes('immutable'))));
  assert(cfg.headers.some(r=>r.source.includes('?!assets/')&&r.headers.some(h=>h.key==='Cache-Control'&&h.value.includes('no-store'))));
+});
+
+test('delivery size budgets prevent accidental growth of the shared application',()=>{
+ // Baseline after Stage 7 and the draft publication/exit-warning changes:
+ // ~714 kB client JS and ~419 kB CSS. Limits are deliberately explicit
+ // with modest headroom. These are size budgets, not Core Web Vitals SLOs.
+ const limits={html:5000,js:780000,css:465000};
+ for(const [label,config] of [['production',null],['isolated preview',preview]]){
+  const {html,assets}=buildApplication(config);
+  const parts=[['html',html],...Object.entries(assets).map(([path,asset])=>[path.endsWith('.js')?'js':'css',asset.body])];
+  for(const [kind,body] of parts){
+   const bytes=Buffer.byteLength(body);
+   const gzip=gzipSync(body).length;
+   const brotli=brotliCompressSync(body,{params:{[zlibConstants.BROTLI_PARAM_QUALITY]:5}}).length;
+   console.log('Delivery bytes',label,kind,JSON.stringify({bytes,gzip,brotli,budget:limits[kind]}));
+   assert(bytes<=limits[kind],label+' '+kind+' exceeds delivery budget: '+bytes+' > '+limits[kind]);
+  }
+ }
 });
