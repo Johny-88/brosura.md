@@ -9,8 +9,12 @@
       "destination": "/api/homepage-preview?mode=home"
     },
     {
-      "source": "/((?!index.html|sw\\.js|api/).*)",
-      "destination": "/index.html"
+      "source": "/index.html",
+      "destination": "/api/homepage-preview?mode=home"
+    },
+    {
+      "source": "/((?!app-shell\\.html|sw\\.js|api/).*)",
+      "destination": "/app-shell.html"
     }
   ],
   "headers": [
