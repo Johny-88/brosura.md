@@ -22,3 +22,10 @@ jobs:
           name: architecture-browser-report
           path: playwright-report/
           retention-days: 30
+  staging-api-smoke:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/architecture/development'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: node tests/staging-api-smoke.mjs
