@@ -1,0 +1,19 @@
+# Development safety and migration gates
+
+## Source baseline
+The pre-upgrade source is preserved by `backup/pre-architecture-2026-12-10`. The production baseline is commit `59e474732cd97061e0fa0c6ad9217d81a38d752a`. Work on `architecture/development`; never merge or promote without release approval. A branch is mutable; retain the exact SHA and do not update the backup branch.
+
+## Offline checks
+Run `node tests/baseline-contracts.cjs` from the repository root. The checks make no network calls and do not execute application scripts. They are temporary source-level contracts, not browser tests or proof of security. Replace implementation-specific assertions with equivalent behavior tests during the migration. Also run `node --check api/homepage-preview.mjs` and `node --check sw.js` locally.
+
+## Isolation gate
+Until the development app is configured to use only a separate test database or local mocks, do not execute application write flows in a preview deployment. Use synthetic users, businesses and content; never copy credentials, tokens, contact information or customer records into the repository. Configure test notification delivery to a stub; never send real SMS or push notifications. Verify the test database identity and outbound notification configuration before write tests. Do not share preview links. No production migrations, domain changes, indexing changes, or paid infrastructure changes without the agreed release and budget gates.
+
+## Regression inventory
+Cover consumer/business/admin authentication and role checks; publication, suspension, custom URL aliases and missing resources; product/service CRUD, categories, notes, filters, reorder and visibility; brochure/cover templates, galleries and before/after, contact and social links, announcements; favourites and follows; inbox/push/SMS infrastructure and campaign routing, permissions, tier enforcement and statistics; three languages and both themes; mobile layouts, browser back and scroll restoration; homepage pause, private preview, expiry and invalidation. Add representative screenshots and seeded end-to-end tests before changing template code.
+
+## Rollback
+Record the current production deployment and commit before each release. Revert code through a reviewed revert or restore the known good production deployment via Vercel, after checking database compatibility. Prefer additive migrations; do not assume a code rollback reverses database changes. Verify backup availability, retention, restoration to an isolated destination and recovery of database, auth, storage and edge-function dependencies before any production migration. Never test restoration against production.
+
+## Release gate
+No critical regressions; privacy/access checks pass; no missing records; expiry and invalidation verified; performance and cost measured; preview verified; rollback documented. Keep homepage pause and noindex until explicit launch approval.
