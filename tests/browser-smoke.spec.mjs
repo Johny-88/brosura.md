@@ -1,9 +1,9 @@
 import {test,expect} from '@playwright/test';
-import {readFileSync} from 'node:fs';
-import {prepareHtml,previewConfig} from '../lib/preview-environment.mjs';
+import {buildApplication} from '../lib/application-assets.mjs';
+import {previewConfig} from '../lib/preview-environment.mjs';
 const env={VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'architecture/development',VERCEL_URL:'fixture-preview.vercel.app',BROSURA_TEST_SUPABASE_URL:'https://qynruylnpbfahlswarbe.supabase.co',BROSURA_TEST_SUPABASE_KEY:'sb_publishable_fixture_not_a_real_key'};
 const origin='https://'+env.VERCEL_URL, backend=env.BROSURA_TEST_SUPABASE_URL;
-const html=prepareHtml(readFileSync(new URL('../index.html',import.meta.url),'utf8'),previewConfig(env));
+const {html,assets}=buildApplication(previewConfig(env));
 const business={id:'77000000-0000-4000-8000-000000000011',slug:'architecture-fixture',name:'Architecture Fixture Shop',category_key:'other',city:'Chișinău',published:true,access_status:'active',design:{},contact_details:{},brochure_content:{},description_ro:'Descriere de test',description_en:'Fixture description',slug_aliases:[]};
 const item={id:'77000000-0000-4000-8000-000000000021',business_id:business.id,kind:'product',category:'',title_ro:'Produs de test',title_en:'Fixture product',title_ru:'Тестовый товар',price:100,offer_price:80,offer_ends_at:'2099-01-01T00:00:00Z',published:true,moderation_hidden:false,deleted_at:null,sort_position:0,created_at:'2026-01-01T00:00:00Z'};
 async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueRequests=[],discoveryBusinesses=[business],discoveryItems=[item]}={}){
@@ -13,6 +13,7 @@ async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueReq
   const req=route.request(),url=new URL(req.url());
   if(['brosura.md','business.brosura.md','brosuramd.vercel.app','eyzcrtrnpngixcpdvzlg.supabase.co'].includes(url.hostname)){productionRequests.push(url.hostname);return route.abort();}
   if(url.origin===origin){
+   if(assets[url.pathname])return route.fulfill({contentType:assets[url.pathname].contentType,body:assets[url.pathname].body});
    if(url.pathname==='/api/homepage-preview')return route.fulfill({json:{paused,allowed:false}});
    if(req.isNavigationRequest())return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
    return route.abort();

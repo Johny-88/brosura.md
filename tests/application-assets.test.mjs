@@ -1,0 +1,44 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {buildApplication,readInlineSource} from '../lib/application-assets.mjs';
+import {prepareHtml,previewConfig} from '../lib/preview-environment.mjs';
+const source=readInlineSource();
+const env={VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'architecture/development',VERCEL_URL:'fixture-preview.vercel.app',BROSURA_TEST_SUPABASE_URL:'https://qynruylnpbfahlswarbe.supabase.co',BROSURA_TEST_SUPABASE_KEY:'sb_publishable_fixture_not_a_real_key'};
+const preview=previewConfig(env);
+test('external asset round trip exactly preserves the prepared legacy application',()=>{
+ for(const config of [null,preview]){
+  const {html,assets}=buildApplication(config);
+  let roundTrip=html;
+  for(const [path,a] of Object.entries(assets)){
+   assert.match(path,/^\/assets\/app-[a-f0-9]{32}\.(css|js)$/);
+   if(path.endsWith('.css'))roundTrip=roundTrip.replace('<link rel="stylesheet" href="'+path+'">',()=>'<style>'+a.body+'</style>');
+   else roundTrip=roundTrip.replace('<script src="'+path+'"></script>',()=>'<script>'+a.body+'</script>');
+  }
+  assert.equal(roundTrip,prepareHtml(source,config));
+  assert(Buffer.byteLength(html)<5000);
+ }
+});
+test('preview assets fail closed and isolate production configuration',()=>{
+ const a=buildApplication(preview);
+ const all=a.html+Object.values(a.assets).map(x=>x.body).join('');
+ assert(!all.includes('eyzcrtrnpngixcpdvzlg'));
+ assert(!all.includes('https://brosura.md'));
+ assert(!all.includes('https://business.brosura.md'));
+ assert(all.includes(preview.url));assert(all.includes(preview.key));
+ assert(all.includes('function pushSupported(){return false&&'));
+ assert.notDeepEqual(Object.keys(a.assets),Object.keys(buildApplication(null).assets));
+});
+test('identical bytes have identical asset names; a client change invalidates only its URL',()=>{
+ const a=buildApplication(preview),b=buildApplication(preview),c=buildApplication(preview,source.replace('</script>','\n// asset revision\n</script>'));
+ assert.deepEqual(a,b);
+ const cssPath=x=>Object.keys(x.assets).find(p=>p.endsWith('.css'));
+ const jsPath=x=>Object.keys(x.assets).find(p=>p.endsWith('.js'));
+ assert.equal(cssPath(a),cssPath(c));assert.notEqual(jsPath(a),jsPath(c));
+});
+test('static assets are immutable and excluded from shell rewrites; HTML remains private',()=>{
+ const cfg=JSON.parse(readFileSync(new URL('../vercel.json',import.meta.url),'utf8'));
+ assert(cfg.rewrites.at(-1).source.includes('assets/'));
+ assert(cfg.headers.some(r=>r.source==='/assets/:file'&&r.headers.some(h=>h.key==='Cache-Control'&&h.value.includes('immutable'))));
+ assert(cfg.headers.some(r=>r.source.includes('?!assets/')&&r.headers.some(h=>h.key==='Cache-Control'&&h.value.includes('no-store'))));
+});

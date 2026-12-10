@@ -13,7 +13,7 @@
       "destination": "/api/homepage-preview?mode=home"
     },
     {
-      "source": "/((?!app-shell\\.html|sw\\.js|api/).*)",
+      "source": "/((?!app-shell\\.html|sw\\.js|api/|assets/).*)",
       "destination": "/app-shell.html"
     }
   ],
@@ -28,6 +28,24 @@
         {
           "key": "X-Content-Type-Options",
           "value": "nosniff"
+        }
+      ]
+    },
+    {
+      "source": "/((?!assets/).*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store, max-age=0"
+        }
+      ]
+    },
+    {
+      "source": "/assets/:file",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
         }
       ]
     },
@@ -47,9 +65,9 @@
   ],
   "functions": {
     "api/homepage-preview.mjs": {
-      "includeFiles": "index.html"
+      "includeFiles": "{index.html,app/**}"
     }
   },
-  "buildCommand": "node tests/baseline-contracts.cjs && node --test tests/preview-environment.test.mjs && node scripts/build-static.mjs",
+  "buildCommand": "node tests/baseline-contracts.cjs && node --test tests/preview-environment.test.mjs tests/application-assets.test.mjs && node scripts/build-static.mjs",
   "outputDirectory": "dist"
 }

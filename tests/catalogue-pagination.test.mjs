@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const html=readFileSync(new URL('../app/client.js',import.meta.url),'utf8');
 const start=html.indexOf('async function publicCataloguePages('),end=html.indexOf('async function refreshPublicCatalog(',start);
 assert(start>=0&&end>start);
 const ctx=vm.createContext({businessColumns:'id,slug,custom_slug,slug_aliases'});
