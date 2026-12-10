@@ -6,7 +6,7 @@ const origin='https://'+env.VERCEL_URL, backend=env.BROSURA_TEST_SUPABASE_URL;
 const html=prepareHtml(readFileSync(new URL('../index.html',import.meta.url),'utf8'),previewConfig(env));
 const business={id:'77000000-0000-4000-8000-000000000011',slug:'architecture-fixture',name:'Architecture Fixture Shop',category_key:'other',city:'Chișinău',published:true,access_status:'active',design:{},contact_details:{},brochure_content:{},description_ro:'Descriere de test',description_en:'Fixture description',slug_aliases:[]};
 const item={id:'77000000-0000-4000-8000-000000000021',business_id:business.id,kind:'product',category:'',title_ro:'Produs de test',title_en:'Fixture product',title_ru:'Тестовый товар',price:100,offer_price:80,offer_ends_at:'2099-01-01T00:00:00Z',published:true,moderation_hidden:false,deleted_at:null,sort_position:0,created_at:'2026-01-01T00:00:00Z'};
-async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueRequests=[]}={}){
+async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueRequests=[],discoveryBusinesses=[business],discoveryItems=[item]}={}){
  const productionRequests=[];const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  await page.context().route('**/*',async route=>{
@@ -23,12 +23,12 @@ async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueReq
    if(url.pathname.endsWith('/authorize')){authRequests.push(url.href);return route.fulfill({status:200,headers,contentType:'text/plain',body:'Mocked OAuth endpoint'});}
    if(url.pathname.endsWith('/token')){authRequests.push(url.href);return route.fulfill({status:400,headers,json:{error_code:'invalid_credentials',msg:'Invalid login credentials'}});}
    if(url.pathname.endsWith('/rpc/brosura_discovery_page_v1')){
-    const body=req.postDataJSON(),all=body.p_category==='all'||body.p_category===business.category_key?[business]:[];
-    const filtered=all.filter(b=>body.p_words.every(w=>[b.name,b.description_ro,b.description_en,item.title_ro,item.title_en].join(' ').toLowerCase().includes(w)));
-    const data=filtered.filter(b=>!body.p_after||b.id>body.p_after).slice(0,body.p_limit);
-    catalogueRequests.push(url.href);return route.fulfill({status:200,headers,json:{total:filtered.length,categories:[business.category_key],businesses:data,has_more:false}});
+    const body=req.postDataJSON(),all=discoveryBusinesses.filter(b=>body.p_category==='all'||body.p_category===b.category_key);
+    const filtered=all.filter(b=>body.p_words.every(w=>[b.name,b.description_ro,b.description_en,...discoveryItems.filter(i=>i.business_id===b.id).flatMap(i=>[i.title_ro,i.title_en])].join(' ').toLowerCase().includes(w))).sort((a,b)=>a.id.localeCompare(b.id));
+    const remaining=filtered.filter(b=>!body.p_after||b.id>body.p_after),data=remaining.slice(0,body.p_limit);
+    catalogueRequests.push(url.href);return route.fulfill({status:200,headers,json:{total:filtered.length,categories:[...new Set(discoveryBusinesses.map(b=>b.category_key))],businesses:data,has_more:remaining.length>data.length}});
    }
-   let data=url.pathname.endsWith('/businesses')?[business]:url.pathname.endsWith('/items')?[item]:url.pathname.endsWith('/settings')?{external:{google:oauth,facebook:oauth}}:[];
+   let data=url.pathname.endsWith('/businesses')?discoveryBusinesses:url.pathname.endsWith('/items')?discoveryItems:url.pathname.endsWith('/settings')?{external:{google:oauth,facebook:oauth}}:[];
    if(url.pathname.endsWith('/businesses')||url.pathname.endsWith('/items'))catalogueRequests.push(url.href);
    if(url.pathname.endsWith('/businesses')&&url.searchParams.has('or'))data=data.filter(row=>{const s=url.searchParams.get('or').match(/slug\.eq\.([a-z0-9-]+)/)?.[1];return row.slug===s||row.custom_slug===s||row.slug_aliases?.includes(s)});
    if(url.pathname.endsWith('/items')&&url.searchParams.has('business_id')){const v=url.searchParams.get('business_id');data=data.filter(row=>v.startsWith('eq.')?row.business_id===v.slice(3):v.startsWith('in.(')&&v.slice(4,-1).split(',').includes(row.business_id));}
@@ -189,5 +189,25 @@ test('discovery search is server scoped and clears without losing brochure card'
  await expect(page.locator('#gallery')).toContainText(business.name);
  expect(catalogueRequests.length).toBeGreaterThan(initial);
  expect(catalogueRequests.filter(s=>new URL(s).pathname.endsWith('/items')).every(s=>new URL(s).searchParams.get('business_id')?.startsWith('in.('))).toBe(true);
+ verify();
+});
+
+test('discovery loads additional pages and keeps loaded depth on back navigation',async({page})=>{
+ const catalogueRequests=[];const moreBusinesses=Array.from({length:26},(_,i)=>({...business,id:'77000000-0000-4000-8000-'+String(i+100).padStart(12,'0'),slug:'page-fixture-'+i,name:'Page fixture '+i,category_key:i===25?'beauty':'other'}));
+ const moreItems=moreBusinesses.map((b,i)=>({...item,id:'77000000-0000-4000-8001-'+String(i+100).padStart(12,'0'),business_id:b.id}));
+ const verify=await setup(page,{catalogueRequests,discoveryBusinesses:moreBusinesses,discoveryItems:moreItems});
+ await page.goto(origin+'/');
+ await expect(page.locator('.brochure-discovery-grid .brochure-card')).toHaveCount(24);
+ await expect(page.locator('.gallery-title .count')).toContainText('26');
+ await page.locator('[data-action="discovery-more"]').click();
+ await expect(page.locator('.brochure-discovery-grid .brochure-card')).toHaveCount(26);
+ await expect(page.locator('[data-action="discovery-more"]')).toHaveCount(0);
+ await page.locator('.brochure-card').last().locator('a').first().click();
+ await expect(page.locator('#app')).toContainText('Page fixture 25');
+ await page.evaluate(()=>history.back());
+ await expect(page.locator('.brochure-discovery-grid .brochure-card')).toHaveCount(26);
+ await page.locator('[data-filter="beauty"]').click();
+ await expect(page.locator('.brochure-discovery-grid .brochure-card')).toHaveCount(1);
+ await expect(page.locator('.brochure-discovery-grid')).toContainText('Page fixture 25');
  verify();
 });

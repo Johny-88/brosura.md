@@ -32,3 +32,7 @@ console.log('PASS live staged route-filter syntax and missing brochure',target.m
 const scoped=await request('/rest/v1/items?select=id,business_id&published=eq.true&deleted_at=is.null&moderation_hidden=eq.false&order=id.asc&limit=250&business_id=eq.'+randomUUID());
 assert.equal(scoped.status,200);assert.deepEqual(scoped.body,[]);
 console.log('PASS live staged business-scoped item request',scoped.ms+'ms');
+
+const discovery=await request('/rest/v1/rpc/brosura_discovery_page_v1',{method:'POST',body:JSON.stringify({p_after:null,p_limit:24,p_category:'all',p_words:['architecture-missing-'+randomUUID()],p_labels:{other:'Other'}})});
+assert.equal(discovery.status,200);assert.equal(discovery.body.total,0);assert.deepEqual(discovery.body.businesses,[]);assert.equal(discovery.body.has_more,false);
+console.log('PASS live staged discovery RPC and search',discovery.ms+'ms');
