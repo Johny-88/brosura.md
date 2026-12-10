@@ -1,6 +1,18 @@
 {
   "rewrites": [
     {
+      "source": "/robots.txt",
+      "destination": "/api/sitemap?part=robots"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap?part=index"
+    },
+    {
+      "source": "/sitemap-:part.xml",
+      "destination": "/api/sitemap?part=:part"
+    },
+    {
       "source": "/:code([0-9]{16})",
       "destination": "/api/homepage-preview?mode=redeem&code=:code"
     },
@@ -73,8 +85,11 @@
     },
     "api/public-page.mjs": {
       "includeFiles": "{index.html,app/**}"
+    },
+    "api/sitemap.mjs": {
+      "includeFiles": "{index.html,app/**}"
     }
   },
-  "buildCommand": "node tests/baseline-contracts.cjs && node --test tests/preview-environment.test.mjs tests/application-assets.test.mjs tests/public-renderer.test.mjs tests/public-snapshot-cache.test.mjs && node scripts/build-static.mjs",
+  "buildCommand": "node tests/baseline-contracts.cjs && node --test tests/preview-environment.test.mjs tests/application-assets.test.mjs tests/public-renderer.test.mjs tests/public-snapshot-cache.test.mjs tests/public-seo.test.mjs && node scripts/build-static.mjs",
   "outputDirectory": "dist"
 }

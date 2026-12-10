@@ -2,6 +2,7 @@ import {previewConfig} from '../lib/preview-environment.mjs';
 import {buildApplication,readClientSource} from '../lib/application-assets.mjs';
 import {renderPublicPage,injectPublicPage} from '../lib/public-renderer.mjs';
 import {createSnapshotRequest} from '../lib/public-snapshot.mjs';
+import {publicSeo,injectSeo} from '../lib/public-seo.mjs';
 import {createPublicSnapshotCache} from '../lib/public-snapshot-cache.mjs';
 const preview=previewConfig(),shell=buildApplication(preview).html;
 const productionKey=preview?null:readClientSource().match(/const AUTH_KEY=["'](sb_publishable_[A-Za-z0-9_-]+)["']/)?.[1];
@@ -31,7 +32,9 @@ export default async function handler(req,res){
   // Missing item responses never expose sibling product data in the seed.
   const seed={path,businesses:rendered.found?businesses:[],items:rendered.found?items:[]};
   res.setHeader('X-Brosura-Render','server');
-  return send(rendered.found?200:404,injectPublicPage(shell,rendered,seed));
+  const document=injectPublicPage(shell,rendered,seed);
+  const seo=publicSeo({origin:preview?.origin||'https://brosura.md',path,business:businesses[0],items,rendered});
+  return send(rendered.found?200:404,injectSeo(document,seo));
  }catch(e){
   console.error('Public page unavailable',e?.name||'Error');
   res.setHeader('Retry-After','30');

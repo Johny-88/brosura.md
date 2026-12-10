@@ -40,3 +40,6 @@ console.log('PASS live staged discovery RPC and search',discovery.ms+'ms');
 const snapshot=await request('/rest/v1/rpc/brosura_public_snapshot_v1',{method:'POST',body:JSON.stringify({p_slug:'architecture-missing-'+randomUUID(),p_revision:null})});
 assert.equal(snapshot.status,200);assert.deepEqual(snapshot.body,{status:'missing'});
 console.log('PASS live staged public snapshot RPC and invisible route',snapshot.ms+'ms');
+
+const sitemap=await request('/rest/v1/rpc/brosura_sitemap_v1',{method:'POST',body:JSON.stringify({p_kind:'index',p_prefix:null,p_page:1})});
+assert.equal(sitemap.status,200);assert(Array.isArray(sitemap.body));console.log('PASS live staging sitemap inventory',sitemap.ms+'ms');

@@ -1,4 +1,5 @@
 import {previewConfig} from '../lib/preview-environment.mjs';
+import {homeSeo,injectSeo} from '../lib/public-seo.mjs';
 import {buildApplication} from '../lib/application-assets.mjs';
 const preview=previewConfig();
 const BASE=preview?preview.url+'/rest/v1/rpc/':'https://eyzcrtrnpngixcpdvzlg.supabase.co/rest/v1/rpc/';
@@ -32,7 +33,7 @@ export default async function handler(req,res){
   if(mode==='home'){
    res.setHeader('Content-Type','text/html; charset=utf-8');
    if(state.paused&&!state.allowed)return res.status(200).send(holding());
-   const html=buildApplication(preview).html;
+   const html=state.paused||host==='business.brosura.md'?buildApplication(preview).html:injectSeo(buildApplication(preview).html,homeSeo(preview?.origin||'https://brosura.md'));
    const initial=state.paused?'preview':'live';
    return res.status(200).send(html.replace('<head>','<head><meta name="brosura-homepage-gate" content="'+initial+'">'));
   }
