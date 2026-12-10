@@ -6,7 +6,7 @@ const origin='https://'+env.VERCEL_URL, backend=env.BROSURA_TEST_SUPABASE_URL;
 const html=prepareHtml(readFileSync(new URL('../index.html',import.meta.url),'utf8'),previewConfig(env));
 const business={id:'77000000-0000-4000-8000-000000000011',slug:'architecture-fixture',name:'Architecture Fixture Shop',category_key:'other',city:'Chișinău',published:true,access_status:'active',design:{},contact_details:{},brochure_content:{},description_ro:'Descriere de test',description_en:'Fixture description',slug_aliases:[]};
 const item={id:'77000000-0000-4000-8000-000000000021',business_id:business.id,kind:'product',category:'',title_ro:'Produs de test',title_en:'Fixture product',title_ru:'Тестовый товар',price:100,offer_price:80,offer_ends_at:'2099-01-01T00:00:00Z',published:true,moderation_hidden:false,deleted_at:null,sort_position:0,created_at:'2026-01-01T00:00:00Z'};
-async function setup(page,{paused=false}={}){
+async function setup(page,{paused=false,oauth=false,authRequests=[]}={}){
  const productionRequests=[];const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  await page.context().route('**/*',async route=>{
@@ -20,7 +20,9 @@ async function setup(page,{paused=false}={}){
   if(url.origin===backend){
    const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET, POST, PATCH, DELETE, OPTIONS'};
    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
-   let data=url.pathname.endsWith('/businesses')?[business]:url.pathname.endsWith('/items')?[item]:url.pathname.endsWith('/settings')?{external:{google:false,facebook:false}}:[];
+   if(url.pathname.endsWith('/authorize')){authRequests.push(url.href);return route.fulfill({status:200,headers,contentType:'text/plain',body:'Mocked OAuth endpoint'});}
+   if(url.pathname.endsWith('/token')){authRequests.push(url.href);return route.fulfill({status:400,headers,json:{error_code:'invalid_credentials',msg:'Invalid login credentials'}});}
+   let data=url.pathname.endsWith('/businesses')?[business]:url.pathname.endsWith('/items')?[item]:url.pathname.endsWith('/settings')?{external:{google:oauth,facebook:oauth}}:[];
    return route.fulfill({status:200,headers,json:data});
   }
   return route.abort();
@@ -79,5 +81,68 @@ test('missing brochure renders unavailable state',async({page})=>{
  const verify=await setup(page);
  await page.goto(origin+'/missing-fixture');
  await expect(page.locator('#app')).toContainText('Broșura nu este disponibilă.');
+ verify();
+});
+
+test('mocked sign-in failure remains on isolated backend',async({page})=>{
+ const authRequests=[];const verify=await setup(page,{authRequests});
+ await page.goto(origin+'/cabinet');
+ await page.locator('#auth-form input[name="email"]').fill('fixture@example.invalid');
+ await page.locator('#auth-form input[name="password"]').fill('SyntheticTestOnly123!');
+ await page.locator('#auth-form button').click();
+ await expect(page.locator('#auth-form [role="status"]')).toContainText('Email sau parolă incorectă');
+ expect(authRequests).toEqual([backend+'/auth/v1/token?grant_type=password']);
+ verify();
+});
+for(const [route,callback] of [['/cabinet','/login'],['/business/cabinet','/business/cabinet'],['/admin','/admin']]){
+ test('OAuth callback remains in preview: '+route,async({page})=>{
+  const authRequests=[];const verify=await setup(page,{oauth:true,authRequests});
+  await page.goto(origin+route);
+  const button=page.locator('[data-action="oauth"][data-key="google"]');
+  await expect(button).toBeEnabled();
+  await button.click();
+  await expect.poll(()=>authRequests.length).toBe(1);
+  const requested=new URL(authRequests[0]);
+  expect(requested.origin).toBe(backend);
+  expect(requested.searchParams.get('redirect_to')).toBe(origin+callback);
+  verify();
+ });
+}
+for(const [name,width,height] of [['mobile',390,844],['desktop',1440,900]]){
+ test('responsive visual baseline '+name,async({page},testInfo)=>{
+  await page.setViewportSize({width,height});
+  const verify=await setup(page);
+  for(const [label,route] of [['catalogue','/'],['brochure','/architecture-fixture'],['item','/architecture-fixture/'+item.id],['consumer-login','/cabinet'],['business-login','/business/cabinet']]){
+   await page.goto(origin+route);
+   await expect(page.locator('#app')).toBeVisible();
+   if(label==='catalogue')await expect(page.locator('#gallery')).toContainText(business.name);
+   else if(label==='brochure')await expect(page.locator('#app')).toContainText(business.name);
+   else if(label==='item')await expect(page.locator('#app')).toContainText('Produs de test');
+   else await expect(page.locator('#auth-form')).toBeVisible();
+   await page.evaluate(()=>document.fonts.ready);
+   const dimensions=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
+   expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.viewport+2);
+   await testInfo.attach(name+'-'+label,{body:await page.screenshot({animations:'disabled',fullPage:true}),contentType:'image/png'});
+  }
+  verify();
+ });
+}
+test('mocked mobile CPU laboratory baseline (not field Core Web Vitals)',async({page},testInfo)=>{
+ const verify=await setup(page);
+ const cdp=await page.context().newCDPSession(page);
+ await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
+ await page.addInitScript(()=>{
+  window.lab={lcp:null,cls:0};
+  try{new PerformanceObserver(l=>{for(const e of l.getEntries())window.lab.lcp=e.startTime}).observe({type:'largest-contentful-paint',buffered:true})}catch{}
+  try{new PerformanceObserver(l=>{for(const e of l.getEntries())if(!e.hadRecentInput)window.lab.cls+=e.value}).observe({type:'layout-shift',buffered:true})}catch{}
+ });
+ await page.goto(origin+'/');
+ await expect(page.locator('#gallery')).toContainText(business.name);
+ await page.waitForTimeout(1000);
+ const metrics=await page.evaluate(()=>({ ...window.lab,domContentLoaded:performance.getEntriesByType('navigation')[0]?.domContentLoadedEventEnd,viewport:innerWidth}));
+ expect(metrics.viewport).toBe(390);
+ expect(metrics.domContentLoaded).toBeGreaterThan(0);
+ console.log('MOCKED_MOBILE_LAB',JSON.stringify(metrics));
+ await testInfo.attach('mocked-mobile-lab.json',{body:JSON.stringify(metrics,null,2),contentType:'application/json'});
  verify();
 });
