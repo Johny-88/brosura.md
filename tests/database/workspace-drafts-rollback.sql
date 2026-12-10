@@ -49,5 +49,44 @@ do $$declare v jsonb;begin
  if v->'business'->>'name'<>'Second draft' or (v->'items'->0->>'price')::numeric<>125 or v->'business'->'design'->>'inside'<>'bloom' then raise exception 'Republish failed';end if;
 end$$;
 reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','77000000-0000-4000-8000-000000000071',true);
+do $$declare v jsonb;begin
+ v:=public.brosura_workspace_v1('77000000-0000-4000-8000-000000000073','new_item','{"patch":{"kind":"service","title_ro":"New service","title_ru":"New service","price":50,"published":true}}');
+ insert into workspace_test values ((v->>'id')::uuid);
+ perform public.brosura_workspace_v1('77000000-0000-4000-8000-000000000073','reorder',jsonb_build_object('ids',(select jsonb_agg(id order by id) from workspace_test)));
+ perform public.brosura_workspace_v1('77000000-0000-4000-8000-000000000073','item',jsonb_build_object('id',(select id from public.items where business_id='77000000-0000-4000-8000-000000000073' and title_ro='Draft product'),'patch',jsonb_build_object('published',false,'deleted_at',now())));
+end$$;
+reset role;
+set local role anon;
+do $$declare v jsonb;begin
+ v:=public.brosura_public_snapshot_v1('workspace-fixture-renamed');
+ if jsonb_array_length(v->'items')<>1 or v->'items'->0->>'title_ro'<>'Draft product' then raise exception 'Pending delete/new service changed public contents';end if;
+ if has_table_privilege('anon','public.brosura_workspace_drafts','select') then raise exception 'Anonymous draft access';end if;
+end$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','77000000-0000-4000-8000-000000000071',true);
+select public.brosura_workspace_v1('77000000-0000-4000-8000-000000000073','publish','{"design":{"inside":"bloom"}}');
+reset role;
+set local role anon;
+do $$declare v jsonb;begin
+ v:=public.brosura_public_snapshot_v1('workspace-fixture-renamed');
+ if jsonb_array_length(v->'items')<>1 or v->'items'->0->>'title_ro'<>'New service' then raise exception 'Draft delete/add publication failed';end if;
+end$$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','77000000-0000-4000-8000-000000000071',true);
+do $$begin
+ perform public.brosura_workspace_v1('77000000-0000-4000-8000-000000000073','business','{"custom_slug":"workspace-fixture-b","name":"Conflict pending"}');
+ begin perform public.brosura_workspace_v1('77000000-0000-4000-8000-000000000073','publish','{"design":{}}');raise exception 'Conflicting URL accepted';exception when unique_violation then null;end;
+end$$;
+reset role;
+set local role anon;
+do $$declare v jsonb;begin
+ v:=public.brosura_public_snapshot_v1('workspace-fixture-renamed');
+ if v->'business'->>'name'<>'Second draft' or jsonb_array_length(v->'items')<>1 then raise exception 'Partial publish after conflict';end if;
+end$$;
+reset role;
 rollback;
-select 'PASS: draft creation and reload, cross-owner isolation, first publication, unchanged live version before republish, and atomic republish' as result;
+select 'PASS: first publish, republish, private draft, isolation, pending add/delete/reorder, failed URL conflict atomicity; rollback' as result;
