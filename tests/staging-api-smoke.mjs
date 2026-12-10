@@ -24,3 +24,11 @@ assert([400,401].includes(invalid.status),'Expected invalid login rejection; sta
 assert.equal(invalid.body.error_code??invalid.body.code??invalid.body.error,'invalid_credentials');
 assert(!invalid.body.access_token);
 console.log('PASS live invalid-login rejection; no session issued',invalid.ms+'ms');
+
+const missingSlug='architecture-missing-'+randomUUID();
+const target=await request('/rest/v1/businesses?select=id,slug,custom_slug,slug_aliases&published=eq.true&access_status=eq.active&order=id.asc&limit=250&or='+encodeURIComponent('(slug.eq.'+missingSlug+',custom_slug.eq.'+missingSlug+',slug_aliases.cs.{'+missingSlug+'})'));
+assert.equal(target.status,200);assert.deepEqual(target.body,[]);
+console.log('PASS live staged route-filter syntax and missing brochure',target.ms+'ms');
+const scoped=await request('/rest/v1/items?select=id,business_id&published=eq.true&deleted_at=is.null&moderation_hidden=eq.false&order=id.asc&limit=250&business_id=eq.'+randomUUID());
+assert.equal(scoped.status,200);assert.deepEqual(scoped.body,[]);
+console.log('PASS live staged business-scoped item request',scoped.ms+'ms');
