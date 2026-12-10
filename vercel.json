@@ -1,7 +1,15 @@
 {
   "rewrites": [
     {
-      "source": "/((?!index.html|sw\\.js).*)",
+      "source": "/:code([0-9]{16})",
+      "destination": "/api/homepage-preview?mode=redeem&code=:code"
+    },
+    {
+      "source": "/",
+      "destination": "/api/homepage-preview?mode=home"
+    },
+    {
+      "source": "/((?!index.html|sw\\.js|api/).*)",
       "destination": "/index.html"
     }
   ],
@@ -32,5 +40,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/homepage-preview.mjs": {
+      "includeFiles": "index.html"
+    }
+  }
 }
