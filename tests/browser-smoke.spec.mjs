@@ -6,7 +6,7 @@ const origin='https://'+env.VERCEL_URL, backend=env.BROSURA_TEST_SUPABASE_URL;
 const html=prepareHtml(readFileSync(new URL('../index.html',import.meta.url),'utf8'),previewConfig(env));
 const business={id:'77000000-0000-4000-8000-000000000011',slug:'architecture-fixture',name:'Architecture Fixture Shop',category_key:'other',city:'Chișinău',published:true,access_status:'active',design:{},contact_details:{},brochure_content:{},description_ro:'Descriere de test',description_en:'Fixture description',slug_aliases:[]};
 const item={id:'77000000-0000-4000-8000-000000000021',business_id:business.id,kind:'product',category:'',title_ro:'Produs de test',title_en:'Fixture product',title_ru:'Тестовый товар',price:100,offer_price:80,offer_ends_at:'2099-01-01T00:00:00Z',published:true,moderation_hidden:false,deleted_at:null,sort_position:0,created_at:'2026-01-01T00:00:00Z'};
-async function setup(page,{paused=false,oauth=false,authRequests=[]}={}){
+async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueRequests=[]}={}){
  const productionRequests=[];const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  await page.context().route('**/*',async route=>{
@@ -23,6 +23,9 @@ async function setup(page,{paused=false,oauth=false,authRequests=[]}={}){
    if(url.pathname.endsWith('/authorize')){authRequests.push(url.href);return route.fulfill({status:200,headers,contentType:'text/plain',body:'Mocked OAuth endpoint'});}
    if(url.pathname.endsWith('/token')){authRequests.push(url.href);return route.fulfill({status:400,headers,json:{error_code:'invalid_credentials',msg:'Invalid login credentials'}});}
    let data=url.pathname.endsWith('/businesses')?[business]:url.pathname.endsWith('/items')?[item]:url.pathname.endsWith('/settings')?{external:{google:oauth,facebook:oauth}}:[];
+   if(url.pathname.endsWith('/businesses')||url.pathname.endsWith('/items'))catalogueRequests.push(url.href);
+   if(url.pathname.endsWith('/businesses')&&url.searchParams.has('or'))data=data.filter(row=>{const s=url.searchParams.get('or').match(/slug\.eq\.([a-z0-9-]+)/)?.[1];return row.slug===s||row.custom_slug===s||row.slug_aliases?.includes(s)});
+   if(url.pathname.endsWith('/items')&&url.searchParams.has('business_id'))data=data.filter(row=>row.business_id===url.searchParams.get('business_id').slice(3));
    if(Array.isArray(data)&&url.searchParams.get('id')?.startsWith('gt.'))data=data.filter(row=>row.id>url.searchParams.get('id').slice(3));
    return route.fulfill({status:200,headers,json:data});
   }
@@ -145,5 +148,26 @@ test('mocked mobile CPU laboratory baseline (not field Core Web Vitals)',async({
  expect(metrics.domContentLoaded).toBeGreaterThan(0);
  console.log('MOCKED_MOBILE_LAB',JSON.stringify(metrics));
  await testInfo.attach('mocked-mobile-lab.json',{body:JSON.stringify(metrics,null,2),contentType:'application/json'});
+ verify();
+});
+
+test('direct brochure loads only its own products, then discovery loads full catalogue',async({page})=>{
+ const catalogueRequests=[];const verify=await setup(page,{catalogueRequests});
+ await page.goto(origin+'/architecture-fixture');
+ await expect(page.locator('#app')).toContainText('Produs de test');
+ const first=catalogueRequests.map(s=>new URL(s));
+ expect(first.filter(u=>u.pathname.endsWith('/businesses')).every(u=>u.searchParams.has('or'))).toBe(true);
+ expect(first.filter(u=>u.pathname.endsWith('/items')).length).toBeGreaterThan(0);
+ expect(first.filter(u=>u.pathname.endsWith('/items')).every(u=>u.searchParams.get('business_id')==='eq.'+business.id)).toBe(true);
+ await page.evaluate(()=>go('/'));
+ await expect(page.locator('#gallery')).toContainText(business.name);
+ await expect.poll(()=>catalogueRequests.some(s=>{const u=new URL(s);return u.pathname.endsWith('/items')&&!u.searchParams.has('business_id')})).toBe(true);
+ verify();
+});
+test('unknown direct brochure does not request unrelated products',async({page})=>{
+ const catalogueRequests=[];const verify=await setup(page,{catalogueRequests});
+ await page.goto(origin+'/unknown-fixture');
+ await expect(page.locator('#app')).toContainText('Broșura nu este disponibilă.');
+ expect(catalogueRequests.some(s=>new URL(s).pathname.endsWith('/items'))).toBe(false);
  verify();
 });
