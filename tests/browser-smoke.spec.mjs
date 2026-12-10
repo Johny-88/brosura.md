@@ -22,10 +22,16 @@ async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueReq
    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
    if(url.pathname.endsWith('/authorize')){authRequests.push(url.href);return route.fulfill({status:200,headers,contentType:'text/plain',body:'Mocked OAuth endpoint'});}
    if(url.pathname.endsWith('/token')){authRequests.push(url.href);return route.fulfill({status:400,headers,json:{error_code:'invalid_credentials',msg:'Invalid login credentials'}});}
+   if(url.pathname.endsWith('/rpc/brosura_discovery_page_v1')){
+    const body=req.postDataJSON(),all=body.p_category==='all'||body.p_category===business.category_key?[business]:[];
+    const filtered=all.filter(b=>body.p_words.every(w=>[b.name,b.description_ro,b.description_en,item.title_ro,item.title_en].join(' ').toLowerCase().includes(w)));
+    const data=filtered.filter(b=>!body.p_after||b.id>body.p_after).slice(0,body.p_limit);
+    catalogueRequests.push(url.href);return route.fulfill({status:200,headers,json:{total:filtered.length,categories:[business.category_key],businesses:data,has_more:false}});
+   }
    let data=url.pathname.endsWith('/businesses')?[business]:url.pathname.endsWith('/items')?[item]:url.pathname.endsWith('/settings')?{external:{google:oauth,facebook:oauth}}:[];
    if(url.pathname.endsWith('/businesses')||url.pathname.endsWith('/items'))catalogueRequests.push(url.href);
    if(url.pathname.endsWith('/businesses')&&url.searchParams.has('or'))data=data.filter(row=>{const s=url.searchParams.get('or').match(/slug\.eq\.([a-z0-9-]+)/)?.[1];return row.slug===s||row.custom_slug===s||row.slug_aliases?.includes(s)});
-   if(url.pathname.endsWith('/items')&&url.searchParams.has('business_id'))data=data.filter(row=>row.business_id===url.searchParams.get('business_id').slice(3));
+   if(url.pathname.endsWith('/items')&&url.searchParams.has('business_id')){const v=url.searchParams.get('business_id');data=data.filter(row=>v.startsWith('eq.')?row.business_id===v.slice(3):v.startsWith('in.(')&&v.slice(4,-1).split(',').includes(row.business_id));}
    if(Array.isArray(data)&&url.searchParams.get('id')?.startsWith('gt.'))data=data.filter(row=>row.id>url.searchParams.get('id').slice(3));
    return route.fulfill({status:200,headers,json:data});
   }
@@ -151,7 +157,7 @@ test('mocked mobile CPU laboratory baseline (not field Core Web Vitals)',async({
  verify();
 });
 
-test('direct brochure loads only its own products, then discovery loads full catalogue',async({page})=>{
+test('direct brochure loads only its own products, then discovery loads a server page',async({page})=>{
  const catalogueRequests=[];const verify=await setup(page,{catalogueRequests});
  await page.goto(origin+'/architecture-fixture');
  await expect(page.locator('#app')).toContainText('Produs de test');
@@ -161,7 +167,7 @@ test('direct brochure loads only its own products, then discovery loads full cat
  expect(first.filter(u=>u.pathname.endsWith('/items')).every(u=>u.searchParams.get('business_id')==='eq.'+business.id)).toBe(true);
  await page.evaluate(()=>go('/'));
  await expect(page.locator('#gallery')).toContainText(business.name);
- await expect.poll(()=>catalogueRequests.some(s=>{const u=new URL(s);return u.pathname.endsWith('/items')&&!u.searchParams.has('business_id')})).toBe(true);
+ await expect.poll(()=>catalogueRequests.some(s=>new URL(s).pathname.endsWith('/rpc/brosura_discovery_page_v1'))).toBe(true);
  verify();
 });
 test('unknown direct brochure does not request unrelated products',async({page})=>{
@@ -169,5 +175,19 @@ test('unknown direct brochure does not request unrelated products',async({page})
  await page.goto(origin+'/unknown-fixture');
  await expect(page.locator('#app')).toContainText('Broșura nu este disponibilă.');
  expect(catalogueRequests.some(s=>new URL(s).pathname.endsWith('/items'))).toBe(false);
+ verify();
+});
+
+test('discovery search is server scoped and clears without losing brochure card',async({page})=>{
+ const catalogueRequests=[];const verify=await setup(page,{catalogueRequests});
+ await page.goto(origin+'/');
+ await expect(page.locator('#gallery')).toContainText(business.name);
+ const initial=catalogueRequests.length;
+ await page.locator('#search').fill('missingterm');
+ await expect(page.locator('#gallery')).toContainText('Nu am găsit broșuri.');
+ await page.locator('[data-action="home-search-clear"]').click();
+ await expect(page.locator('#gallery')).toContainText(business.name);
+ expect(catalogueRequests.length).toBeGreaterThan(initial);
+ expect(catalogueRequests.filter(s=>new URL(s).pathname.endsWith('/items')).every(s=>new URL(s).searchParams.get('business_id')?.startsWith('in.('))).toBe(true);
  verify();
 });
