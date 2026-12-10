@@ -2536,7 +2536,7 @@ button[data-action="template-inspect"] .template-thumbnail-slot,button[data-acti
 }
 @media(max-width:360px){.preview-personalisation-fields .media-editor-card{grid-template-columns:56px minmax(0,1fr);gap:8px;padding:8px}.preview-personalisation-fields .media-editor-preview,.preview-personalisation-fields .media-editor-preview .uploaded-thumb{width:56px;height:56px}}
 
-.biz-workspace.design-workspace{padding-bottom:20px}
+.biz-workspace/* Design uses the same sticky workspace action bar as other brochure tabs. */
 .current-design-section{margin:16px 0 22px}
 .current-design-section>h3{margin:0 0 10px}
 .biz-workspace .current-design-card{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:16px;width:100%;max-width:520px;padding:12px;border:1px solid var(--accent);border-radius:12px;background:var(--paper);text-align:left}

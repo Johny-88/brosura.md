@@ -7,7 +7,7 @@ const origin='https://'+env.VERCEL_URL, backend=env.BROSURA_TEST_SUPABASE_URL;
 const {html,assets}=buildApplication(previewConfig(env));
 const business={id:'77000000-0000-4000-8000-000000000011',slug:'architecture-fixture',name:'Architecture Fixture Shop',category_key:'other',city:'Chișinău',published:true,access_status:'active',design:{},contact_details:{},brochure_content:{},description_ro:'Descriere de test',description_en:'Fixture description',slug_aliases:[]};
 const item={id:'77000000-0000-4000-8000-000000000021',business_id:business.id,kind:'product',category:'',title_ro:'Produs de test',title_en:'Fixture product',title_ru:'Тестовый товар',price:100,offer_price:80,offer_ends_at:'2099-01-01T00:00:00Z',published:true,moderation_hidden:false,deleted_at:null,sort_position:0,created_at:'2026-01-01T00:00:00Z'};
-async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueRequests=[],discoveryBusinesses=[business],discoveryItems=[item],authenticatedRole=null,savedSelections=[],sessionRequests=[]}={}){
+async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueRequests=[],discoveryBusinesses=[business],discoveryItems=[item],authenticatedRole=null,savedSelections=[],sessionRequests=[],ownerWorkspace=null}={}){
  const productionRequests=[];const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  await page.context().route('**/*',async route=>{
@@ -30,6 +30,18 @@ async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueReq
    if(url.pathname.endsWith('/rpc/is_brochure_admin')){sessionRequests.push('admin-role');return route.fulfill({headers,json:authenticatedRole==='admin'})}
    if(url.pathname.endsWith('/rpc/get_visitor_interests'))return route.fulfill({headers,json:['accessories','accounting','agriculture']});
    if(url.pathname.endsWith('/saved_selections')){sessionRequests.push('selections:'+req.method());return route.fulfill({headers,json:savedSelections})}
+   if(ownerWorkspace&&url.pathname.endsWith('/rpc/brosura_workspace_v1')){
+    const {p_action,p_data}=req.postDataJSON();ownerWorkspace.actions.push(p_action);
+    if(p_action==='get')return route.fulfill({headers,json:{business:{...ownerWorkspace.business,...ownerWorkspace.pending},items:ownerWorkspace.items,published_slug:ownerWorkspace.business.slug,pending:Object.keys(ownerWorkspace.pending).length>0}});
+    if(p_action==='business'){Object.assign(ownerWorkspace.pending,p_data);return route.fulfill({headers,json:{...ownerWorkspace.business,...ownerWorkspace.pending}})}
+    if(p_action==='publish'){if(ownerWorkspace.failPublish)return route.fulfill({status:403,headers,json:{code:'42501'}});Object.assign(ownerWorkspace.business,ownerWorkspace.pending,{published:true,design:p_data.design});ownerWorkspace.pending={};return route.fulfill({headers,json:{published:true,slug:ownerWorkspace.business.slug,skipped:0}})}
+    return route.fulfill({status:400,headers,json:{message:'Unexpected workspace action'}});
+   }
+   if(ownerWorkspace&&url.pathname.endsWith('/brochure_design_drafts')){
+    if(req.method()==='POST'){ownerWorkspace.design=req.postDataJSON().design;ownerWorkspace.actions.push('design-save')}
+    return route.fulfill({headers,json:ownerWorkspace.design?[{design:ownerWorkspace.design}]:[]});
+   }
+   if(ownerWorkspace&&url.pathname.endsWith('/rpc/business_billing'))return route.fulfill({headers,json:{effective_plan:'standard',can_campaign:false,access_status:'active'}});
    if(url.pathname.endsWith('/rpc/admin_dashboard'))return route.fulfill({status:503,headers,json:{message:'Synthetic admin data unavailable'}});
    if(url.pathname.endsWith('/rpc/brosura_discovery_page_v2')){
     const body=req.postDataJSON(),all=discoveryBusinesses.filter(b=>body.p_category==='all'||body.p_category===b.category_key);
@@ -284,5 +296,53 @@ test('mocked administrator membership opens admin shell even if data service is 
  await mockSignIn(page,'/admin');
  await expect(page.locator('.admin-dashboard')).toBeVisible();
  expect(requests).toContain('admin-role');
+ verify();
+});
+
+test('owner brochure tabs and explicit publish keep saves private; failed publish never confirms',async({page})=>{
+ const ownerWorkspace={business:{...business,published:false},pending:{},items:[item],actions:[],design:null,failPublish:true};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
+ await mockSignIn(page,'/business/cabinet');
+ await expect(page.locator('#biz-details')).toBeVisible();
+ await expect(page.locator('.workspace-main-nav button')).toHaveText(['Broșura mea','Statistici','Audiență','Campanii promoționale']);
+ await page.locator('#biz-details input[name="name"]').fill('Draft business name');
+ await page.locator('#biz-details button[type="submit"]').click();
+ await expect(page.locator('#biz-details input[name="name"]')).toHaveValue('Draft business name');
+ await expect.poll(()=>ownerWorkspace.actions.includes('business')).toBe(true);
+ expect(ownerWorkspace.business.name).toBe(business.name);
+ expect(ownerWorkspace.business.published).toBe(false);
+ for(const tab of ['images','products','sections','design','details']){
+   await page.locator('.workspace-sub-nav [data-key="'+tab+'"]').click();
+   await expect(page.locator('.workspace-action-bar button')).toHaveText(['Previzualizare','Publică']);
+ }
+ await page.locator('.workspace-action-bar [data-action="biz-publish-workspace"]').click();
+ await expect.poll(()=>ownerWorkspace.actions.filter(a=>a==='publish').length).toBe(1);
+ await expect(page.locator('#brochure-published-title')).toHaveCount(0);
+ expect(ownerWorkspace.business.published).toBe(false);
+ ownerWorkspace.failPublish=false;
+ await page.locator('.workspace-action-bar [data-action="biz-publish-workspace"]').click();
+ await expect(page.locator('#brochure-published-title')).toHaveText('Broșura ta a fost publicată!');
+ expect(ownerWorkspace.business.published).toBe(true);
+ expect(ownerWorkspace.business.name).toBe('Draft business name');
+ await page.locator('#modal-root button[data-action="close"]').click();
+ await expect(page.locator('#brochure-published-title')).toHaveCount(0);
+ verify();
+});
+test('owner template Apply is draft-only, Design sticky preview uses business details',async({page})=>{
+ const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
+ await mockSignIn(page,'/business/cabinet');
+ await expect(page.locator('#biz-details')).toBeVisible();
+ await page.locator('.workspace-sub-nav [data-key="design"]').click();
+ await page.locator('.workspace-action-bar [data-action="biz-preview-workspace"]').click();
+ await expect(page.locator('.brochure-preview-overlay')).toBeVisible();
+ await expect(page.locator('[data-action="template-preview-mode"][data-key="business"]')).toHaveAttribute('aria-pressed','true');
+ await page.locator('.preview-close').click();
+ await expect(page.locator('.brochure-preview-overlay')).toHaveCount(0);
+ await page.locator('.preset-grid [data-action="template-inspect"]').first().click();
+ await page.locator('[data-action="template-preview-apply"]').click();
+ await expect.poll(()=>ownerWorkspace.actions.includes('design-save')).toBe(true);
+ expect(ownerWorkspace.actions).not.toContain('publish');
+ expect(ownerWorkspace.business.design).toEqual(business.design);
  verify();
 });
