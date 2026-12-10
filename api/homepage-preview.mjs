@@ -30,7 +30,10 @@ export default async function handler(req,res){
   if(typeof state?.paused!=='boolean'||typeof state?.allowed!=='boolean')throw Error('Invalid preview state');
   if(mode==='home'){
    res.setHeader('Content-Type','text/html; charset=utf-8');
-   return res.status(200).send(state.paused&&!state.allowed?holding():await readFile(join(process.cwd(),'index.html'),'utf8'));
+   if(state.paused&&!state.allowed)return res.status(200).send(holding());
+   const html=await readFile(join(process.cwd(),'index.html'),'utf8');
+   const initial=state.paused?'preview':'live';
+   return res.status(200).send(html.replace('<head>','<head><meta name="brosura-homepage-gate" content="'+initial+'">'));
   }
   return res.status(200).json(state);
  }catch{
