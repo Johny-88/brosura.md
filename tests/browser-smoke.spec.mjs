@@ -7,7 +7,7 @@ const origin='https://'+env.VERCEL_URL, backend=env.BROSURA_TEST_SUPABASE_URL;
 const {html,assets}=buildApplication(previewConfig(env));
 const business={id:'77000000-0000-4000-8000-000000000011',slug:'architecture-fixture',name:'Architecture Fixture Shop',category_key:'other',city:'Chișinău',published:true,access_status:'active',design:{},contact_details:{},brochure_content:{},description_ro:'Descriere de test',description_en:'Fixture description',slug_aliases:[]};
 const item={id:'77000000-0000-4000-8000-000000000021',business_id:business.id,kind:'product',category:'',title_ro:'Produs de test',title_en:'Fixture product',title_ru:'Тестовый товар',price:100,offer_price:80,offer_ends_at:'2099-01-01T00:00:00Z',published:true,moderation_hidden:false,deleted_at:null,sort_position:0,created_at:'2026-01-01T00:00:00Z'};
-async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueRequests=[],discoveryBusinesses=[business],discoveryItems=[item]}={}){
+async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueRequests=[],discoveryBusinesses=[business],discoveryItems=[item],authenticatedRole=null,savedSelections=[],sessionRequests=[]}={}){
  const productionRequests=[];const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  await page.context().route('**/*',async route=>{
@@ -24,7 +24,13 @@ async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueReq
    const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET, POST, PATCH, DELETE, OPTIONS'};
    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
    if(url.pathname.endsWith('/authorize')){authRequests.push(url.href);return route.fulfill({status:200,headers,contentType:'text/plain',body:'Mocked OAuth endpoint'});}
-   if(url.pathname.endsWith('/token')){authRequests.push(url.href);return route.fulfill({status:400,headers,json:{error_code:'invalid_credentials',msg:'Invalid login credentials'}});}
+   if(url.pathname.endsWith('/token')){authRequests.push(url.href);if(authenticatedRole){const user={id:'77000000-0000-4000-8000-000000000099',email:'fixture@example.invalid',user_metadata:{}};return route.fulfill({status:200,headers,json:{access_token:'mock-fixture-session-not-a-real-token',refresh_token:'mock-fixture-refresh',expires_in:3600,user}})}return route.fulfill({status:400,headers,json:{error_code:'invalid_credentials',msg:'Invalid login credentials'}});}
+   if(authenticatedRole&&url.pathname.endsWith('/auth/v1/user'))return route.fulfill({headers,json:{id:'77000000-0000-4000-8000-000000000099',email:'fixture@example.invalid',user_metadata:{}}});
+   if(authenticatedRole&&url.pathname.endsWith('/logout')){sessionRequests.push('logout');return route.fulfill({status:204,headers,body:''})}
+   if(url.pathname.endsWith('/rpc/is_brochure_admin')){sessionRequests.push('admin-role');return route.fulfill({headers,json:authenticatedRole==='admin'})}
+   if(url.pathname.endsWith('/rpc/get_visitor_interests'))return route.fulfill({headers,json:['accessories','accounting','agriculture']});
+   if(url.pathname.endsWith('/saved_selections')){sessionRequests.push('selections:'+req.method());return route.fulfill({headers,json:savedSelections})}
+   if(url.pathname.endsWith('/rpc/admin_dashboard'))return route.fulfill({status:503,headers,json:{message:'Synthetic admin data unavailable'}});
    if(url.pathname.endsWith('/rpc/brosura_discovery_page_v1')){
     const body=req.postDataJSON(),all=discoveryBusinesses.filter(b=>body.p_category==='all'||body.p_category===b.category_key);
     const filtered=all.filter(b=>body.p_words.every(w=>[b.name,b.description_ro,b.description_en,...discoveryItems.filter(i=>i.business_id===b.id).flatMap(i=>[i.title_ro,i.title_en])].join(' ').toLowerCase().includes(w))).sort((a,b)=>a.id.localeCompare(b.id));
@@ -247,5 +253,36 @@ test('scoped public revalidation removes a suspended brochure, not stale content
  await page.evaluate(()=>refreshPublicView(true));
  await expect(page.locator('#app')).toContainText('Broșura nu este disponibilă.');
  await expect(page.locator('#app')).not.toContainText(item.title_ro);
+ verify();
+});
+
+async function mockSignIn(page,route){
+ await page.goto(origin+route);
+ await page.locator('#auth-form input[name="email"]').fill('fixture@example.invalid');
+ await page.locator('#auth-form input[name="password"]').fill('SyntheticTestOnly123!');
+ await page.locator('#auth-form button').click();
+}
+test('mocked successful consumer sign-in restores saved favourites',async({page})=>{
+ const requests=[],verify=await setup(page,{authenticatedRole:'consumer',savedSelections:[{target_key:business.slug,kind:'favorite'}],sessionRequests:requests});
+ await mockSignIn(page,'/cabinet');
+ await expect(page.locator('.visitor-cabinet')).toBeVisible();
+ await page.locator('.visitor-cabinet-nav a[href="/cabinet/favorites"]').click();
+ await expect(page.locator('.cabinet-selection-card')).toContainText(business.name);
+ expect(requests).toContain('admin-role');expect(requests).toContain('selections:GET');
+ verify();
+});
+test('mocked ordinary account cannot access administrator workspace',async({page})=>{
+ const requests=[],verify=await setup(page,{authenticatedRole:'consumer',sessionRequests:requests});
+ await mockSignIn(page,'/admin');
+ await expect(page.locator('#app')).toContainText('Acces restricționat');
+ await expect(page.locator('.admin-dashboard')).toHaveCount(0);
+ expect(requests).toContain('admin-role');
+ verify();
+});
+test('mocked administrator membership opens admin shell even if data service is unavailable',async({page})=>{
+ const requests=[],verify=await setup(page,{authenticatedRole:'admin',sessionRequests:requests});
+ await mockSignIn(page,'/admin');
+ await expect(page.locator('.admin-dashboard')).toBeVisible();
+ expect(requests).toContain('admin-role');
  verify();
 });
