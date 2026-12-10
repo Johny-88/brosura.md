@@ -23,6 +23,7 @@ async function setup(page,{paused=false,oauth=false,authRequests=[]}={}){
    if(url.pathname.endsWith('/authorize')){authRequests.push(url.href);return route.fulfill({status:200,headers,contentType:'text/plain',body:'Mocked OAuth endpoint'});}
    if(url.pathname.endsWith('/token')){authRequests.push(url.href);return route.fulfill({status:400,headers,json:{error_code:'invalid_credentials',msg:'Invalid login credentials'}});}
    let data=url.pathname.endsWith('/businesses')?[business]:url.pathname.endsWith('/items')?[item]:url.pathname.endsWith('/settings')?{external:{google:oauth,facebook:oauth}}:[];
+   if(Array.isArray(data)&&url.searchParams.get('id')?.startsWith('gt.'))data=data.filter(row=>row.id>url.searchParams.get('id').slice(3));
    return route.fulfill({status:200,headers,json:data});
   }
   return route.abort();
