@@ -306,7 +306,7 @@ test('owner brochure tabs and explicit publish keep saves private; failed publis
  await expect(page.locator('#biz-details')).toBeVisible();
  await expect(page.locator('.workspace-main-nav button')).toHaveText(['Broșura mea','Statistici','Audiență','Campanii promoționale']);
  await page.locator('#biz-details input[name="name"]').fill('Draft business name');
- await page.locator('#biz-details button[type="submit"]').click();
+ await page.locator('#biz-details').getByRole('button',{name:'Salvează',exact:true}).click();
  await expect(page.locator('#biz-details input[name="name"]')).toHaveValue('Draft business name');
  await expect.poll(()=>ownerWorkspace.actions.includes('business')).toBe(true);
  expect(ownerWorkspace.business.name).toBe(business.name);
