@@ -20,7 +20,7 @@ function discoveryIsCurrent(){return discoveryState.key===discoveryKey()}
 function updateDiscoveryGallery(){if(path()!=='/'||!usePagedDiscovery())return;const x=scrollX,y=scrollY;if($('#home-filters'))$('#home-filters').innerHTML=homeFilters();if($('#gallery'))$('#gallery').innerHTML=gallery();window.scrollTo({left:x,top:y,behavior:'instant'});if(discoveryRestorePageId&&discoveryRestorePageId===publicPageHistoryId&&discoveryIsCurrent()&&!discoveryState.loading&&discoveryState.updatedAt&&$('#gallery')){discoveryRestorePageId=null;restorePublicPageScroll()}}
 async function requestDiscoveryPage(category,words,after){
  const labels=Object.fromEntries(Object.entries(categories).map(([k,v])=>[k,Object.values(v).join(' ')]));
- const response=await designApi('rpc/brosura_discovery_page_v1','POST','',{p_after:after,p_limit:discoveryPageSize,p_category:category,p_words:words,p_labels:labels},false,'return=representation',12000);
+ const response=await designApi('rpc/brosura_discovery_page_v2','POST','',{p_after:after,p_limit:discoveryPageSize,p_category:category,p_words:words,p_labels:labels},false,'return=representation',12000);
  if(!response||!Array.isArray(response.businesses)||!Array.isArray(response.categories)||!Number.isSafeInteger(response.total)||response.total<0||typeof response.has_more!=='boolean'||response.businesses.length>discoveryPageSize)throw Error('Invalid discovery response');
  const ids=response.businesses.map(b=>b.id);let prior=after||'';
  for(const id of ids){if(typeof id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)||id<=prior)throw Error('Invalid discovery cursor');prior=id}

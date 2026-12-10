@@ -31,7 +31,7 @@ async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueReq
    if(url.pathname.endsWith('/rpc/get_visitor_interests'))return route.fulfill({headers,json:['accessories','accounting','agriculture']});
    if(url.pathname.endsWith('/saved_selections')){sessionRequests.push('selections:'+req.method());return route.fulfill({headers,json:savedSelections})}
    if(url.pathname.endsWith('/rpc/admin_dashboard'))return route.fulfill({status:503,headers,json:{message:'Synthetic admin data unavailable'}});
-   if(url.pathname.endsWith('/rpc/brosura_discovery_page_v1')){
+   if(url.pathname.endsWith('/rpc/brosura_discovery_page_v2')){
     const body=req.postDataJSON(),all=discoveryBusinesses.filter(b=>body.p_category==='all'||body.p_category===b.category_key);
     const filtered=all.filter(b=>body.p_words.every(w=>[b.name,b.description_ro,b.description_en,...discoveryItems.filter(i=>i.business_id===b.id).flatMap(i=>[i.title_ro,i.title_en])].join(' ').toLowerCase().includes(w))).sort((a,b)=>a.id.localeCompare(b.id));
     const remaining=filtered.filter(b=>!body.p_after||b.id>body.p_after),data=remaining.slice(0,body.p_limit);
@@ -175,7 +175,7 @@ test('direct brochure loads only its own products, then discovery loads a server
  expect(first.some(u=>u.pathname.endsWith('/businesses')||u.pathname.endsWith('/items'))).toBe(false);
  await page.evaluate(()=>go('/'));
  await expect(page.locator('#gallery')).toContainText(business.name);
- await expect.poll(()=>catalogueRequests.some(s=>new URL(s).pathname.endsWith('/rpc/brosura_discovery_page_v1'))).toBe(true);
+ await expect.poll(()=>catalogueRequests.some(s=>new URL(s).pathname.endsWith('/rpc/brosura_discovery_page_v2'))).toBe(true);
  verify();
 });
 test('unknown direct brochure does not request unrelated products',async({page})=>{
