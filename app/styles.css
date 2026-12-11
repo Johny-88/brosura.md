@@ -2646,14 +2646,14 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .signature-silk-and-stone .premium-hero-float{padding-bottom:12px}
 
 /* One compact header toolbar; item/detail controls are unchanged. */
-.brochure-header-tools{--brochure-tool-size:32px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) 1px repeat(4,minmax(0,1fr));gap:3px;align-items:center;width:211px;max-width:100%;min-width:0;flex:0 1 auto;box-sizing:border-box}
-.brochure-header-tools.has-address{grid-template-columns:repeat(3,minmax(0,1fr)) 1px repeat(4,minmax(0,1fr));width:246px}
+.brochure-header-tools{--brochure-tool-size:32px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) 11px repeat(4,minmax(0,1fr));gap:3px;align-items:center;width:221px;max-width:100%;min-width:0;flex:0 1 auto;box-sizing:border-box}
+.brochure-header-tools.has-address{grid-template-columns:repeat(3,minmax(0,1fr)) 11px repeat(4,minmax(0,1fr));width:256px}
 .brochure-header-tools > :is(.profile-popup-btn,.iconbtn){display:grid!important;place-items:center;box-sizing:border-box;width:100%!important;height:auto!important;aspect-ratio:1;min-width:0!important;min-height:0!important;max-width:var(--brochure-tool-size)!important;max-height:var(--brochure-tool-size)!important;padding:0!important;margin:0!important;gap:0;line-height:1;border:1px solid var(--design-accent,var(--line));background:var(--design-paper,var(--white));color:var(--design-paper-ink,inherit);flex:none!important}
 .brochure-header-tools > .profile-popup-btn{border-radius:7px!important}
 .brochure-header-tools > .iconbtn{border-radius:50%!important}
 .brochure-header-tools > .iconbtn.on{background:var(--design-ink,var(--accent))!important;color:var(--design-bg,var(--white))!important;border-color:var(--design-ink,var(--accent))!important}
-.brochure-header-tools > button > .icon{width:54%;height:54%;max-width:17px;max-height:17px;stroke-width:1.7;flex:none}
-.brochure-header-tools > .brochure-tools-divider{display:block;align-self:stretch;width:1px;background:var(--design-accent,var(--line));opacity:.75;pointer-events:none}
+.brochure-header-tools > button > .icon{display:block;width:18px!important;height:18px!important;min-width:18px;min-height:18px;max-width:none!important;max-height:none!important;stroke-width:1.7;flex:none}
+.brochure-header-tools > .brochure-tools-divider{display:block;align-self:stretch;justify-self:center;width:1px;background:var(--design-accent,var(--line));opacity:.75;pointer-events:none}
 .brochure-header-tools .selection-check{width:11px;height:11px;bottom:-1px;right:-1px}
 .brochure-header-tools .selection-check .icon{width:7px;height:7px}
 .profile-card .profile-actions:has(.brochure-header-tools){padding:0!important;margin-top:10px;width:100%}
@@ -2668,3 +2668,15 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 /* Give centered grid tool wrappers a definite available width (avoid intrinsic percentage collapse). */
 .signature-interior :is(.boutique-tools,.menu-hero-tools,.digital-profile-actions-v2){width:100%;min-width:0;grid-template-columns:minmax(0,1fr)}
 .signature-interior :is(.premium-pin-heading,.premium-frame-inner,.premium-hero-center,.premium-hero-arch) .premium-profile-tools{justify-self:stretch;min-width:0}
+
+/* Center the complete toolbar and keep equal visual weight across all seven SVGs. */
+.brochure-header-tools{margin-inline:auto;justify-self:center}
+.signature-interior .gallerywall-tools:has(.brochure-header-tools){display:grid;grid-template-columns:minmax(0,1fr)}
+.signature-interior .gallerywall-tools > .brochure-header-tools{grid-column:1/-1}
+
+/* A single toolbar must not enlarge an implicit grid track on narrow screens. */
+.signature-interior :is(.accordion-hero,.pricelist-hero,.alphabet-hero,.portfolio-intro,.poster-intro,.dealbook-intro,.tabshop-intro,.premium-social-body,.premium-portrait-copy,.premium-split-copy,.premium-prism-copy,.premium-float-copy,.premium-cinema-caption,.premium-book-picture){grid-template-columns:minmax(0,1fr);min-width:0}
+.signature-interior .sig-hero > .brochure-header-tools{grid-column:1/-1}
+
+/* All header containers with a direct toolbar use a shrinkable single grid track. Flex containers are unaffected. */
+.signature-interior :has(> .brochure-header-tools){grid-template-columns:minmax(0,1fr);min-width:0}
