@@ -417,7 +417,7 @@ test('all matched brochure templates render published products and services at m
  const service={...item,id:'77000000-0000-4000-8000-000000000022',kind:'service',title_ro:'Serviciu de test',title_en:'Fixture service',price:50,offer_price:null,offer_ends_at:null};
  const reports=[];
  for(const [inside,cover] of pairs){
-  const b={...business,design:{inside,cover,sections:['profile','products','services']}};
+  const b={...business,contact_details:{addressPublic:true,address:'12 Example Street, Chișinău, Moldova'},design:{inside,cover,sections:['profile','products','services']}};
   const r=renderPublicPage('/architecture-fixture',[b],[item,service],previewConfig(env));
   expect(r.found,inside).toBe(true);
   expect(r.html,inside).toContain(item.title_ro);
@@ -429,13 +429,18 @@ test('all matched brochure templates render published products and services at m
  for(const width of [390,1440]){
   await page.setViewportSize({width,height:844});
   for(const [inside,cover] of pairs){
-   const b={...business,design:{inside,cover,sections:['profile','products','services']}};
+   const b={...business,contact_details:{addressPublic:true,address:'12 Example Street, Chișinău, Moldova'},design:{inside,cover,sections:['profile','products','services']}};
    const r=renderPublicPage('/architecture-fixture',[b],[item,service],previewConfig(env));
    const dimensions=await page.evaluate(markup=>{
     const app=document.querySelector('#app');app.classList.add('public-brochure-page');app.innerHTML=markup;
-    return {viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth};
+    const shortcuts=[...app.querySelectorAll('.profile-popup-btn')];const headers=[...app.querySelectorAll('header.sig-hero')];
+    const gap=headers.flatMap(h=>{const buttons=[...h.querySelectorAll('.profile-popup-btn,.sig-actions button')];return buttons.length&&parseFloat(getComputedStyle(h).borderBottomWidth)>0?[h.getBoundingClientRect().bottom-Math.max(...buttons.map(b=>b.getBoundingClientRect().bottom))]:[]});
+    return {viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,shortcuts:shortcuts.map(b=>({kind:b.dataset.kind,label:b.getAttribute('aria-label'),text:b.textContent.trim(),width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height,radius:parseFloat(getComputedStyle(b).borderTopLeftRadius)})),gap};
    },r.html);
    expect(dimensions.scroll,inside+' at '+width).toBeLessThanOrEqual(dimensions.viewport+2);
+   expect(dimensions.shortcuts.map(b=>b.kind),inside).toEqual(['contacts','hours','address']);
+   for(const b of dimensions.shortcuts){expect(b.label,inside).toBeTruthy();expect(b.text,inside).toBe('');expect(b.width,inside).toBeGreaterThanOrEqual(39);expect(b.width,inside).toBeLessThanOrEqual(41);expect(b.height,inside).toBeGreaterThanOrEqual(39);expect(b.radius,inside).toBeLessThan(16)}
+   for(const g of dimensions.gap)expect(g,inside+' divider at '+width).toBeGreaterThanOrEqual(10);
   }
  }
  console.log('STAGE11_TEMPLATE_MATRIX',JSON.stringify({pairs:pairs.length,widths:[390,1440],reports}));
@@ -526,4 +531,17 @@ test('large local video is encoded before upload with progress and playable outp
  await page.locator('#video-encoding-fixture').click();
  const result=await page.evaluate(()=>window.encodingResult);
  expect(result.input).toBeGreaterThan(20*1024*1024);expect(result.output).toBeLessThan(2*1024*1024);expect(result.output).toBeGreaterThan(0);expect(['video/mp4','video/webm']).toContain(result.type);expect(result.width).toBe(960);expect(result.height).toBe(540);expect(result.phases.some(p=>p[0]==='compress')).toBeTruthy();expect(result.phases.at(-1)).toEqual(['ready',100]);const {writeFileSync}=await import('node:fs');const audioDir=mkdtempSync(join(tmpdir(),'brosura-video-audio-'));try{const path=join(audioDir,'encoded.'+(result.type==='video/mp4'?'mp4':'webm'));writeFileSync(path,Buffer.from(result.encoded));const audio=execFileSync('ffprobe',['-v','error','-select_streams','a','-show_entries','stream=codec_name','-of','csv=p=0',path],{encoding:'utf8'}).trim();expect(audio.length).toBeGreaterThan(0);const {spawnSync}=await import('node:child_process');const volume=spawnSync('ffmpeg',['-hide_banner','-i',path,'-vn','-af','volumedetect','-f','null','-'],{encoding:'utf8'});expect(volume.status).toBe(0);const peak=Number(volume.stderr.match(/max_volume: (-?[\d.]+) dB/)?.[1]);expect(peak).toBeGreaterThan(-45)}finally{rmSync(audioDir,{recursive:true,force:true})}verify();}finally{rmSync(dir,{recursive:true,force:true})}
+});
+
+
+test('catalog and section row labels scroll; only the explicit handle starts reordering',async({page})=>{
+ const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
+ await page.setViewportSize({width:390,height:844});await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
+ for(const [tab,label,handle] of [['products','.catalog-editor-row .biz-item-label','.catalog-editor-row [data-section-drag]'],['sections','.design-section:has([data-section-drag]) > span:first-child','.design-section [data-section-drag]']]){
+  await page.locator('.workspace-sub-nav [data-key="'+tab+'"]').click();await expect(page.locator(label).first()).toBeVisible();
+  const result=await page.evaluate(({label,handle})=>{const l=document.querySelector(label),h=document.querySelector(handle);const down=el=>el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:97,pointerType:'touch',isPrimary:true,button:0,clientY:200}));down(l);const ignored=!document.body.classList.contains('section-drag-active');down(h.querySelector('path')||h);const started=document.body.classList.contains('section-drag-active');document.dispatchEvent(new PointerEvent('pointercancel',{bubbles:true,pointerId:97,pointerType:'touch'}));return {ignored,started,labelTouch:getComputedStyle(l).touchAction,handleTouch:getComputedStyle(h).touchAction,cleaned:!document.body.classList.contains('section-drag-active')}},{label,handle});
+  expect(result.ignored,tab).toBe(true);expect(result.started,tab).toBe(true);expect(result.labelTouch,tab).not.toBe('none');expect(result.handleTouch,tab).toBe('none');expect(result.cleaned,tab).toBe(true);
+ }
+ verify();
 });
