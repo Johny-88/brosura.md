@@ -17,7 +17,7 @@ test('static CSS unchanged and management code split into separately hashed lazy
    assert.match(path,/^\/assets\/app-[a-f0-9]{32}\.js$/);
    assert(!a.html.includes(path));assert(core.includes(path));assert(a.assets[path].body.length>1000);
   }
-  assert(!core.includes('function adminDashboard('));assert(!core.includes('function campaignHub('));
+  assert(!core.includes('function adminDashboard('));assert(!core.includes('function campaignHub('));assert(!core.includes('function optimizeUploadVideo('));assert(a.assets[a.chunkPaths.media].body.includes('function optimizeUploadVideo('));
   assert(a.assets[a.chunkPaths.admin].body.includes('function adminDashboard('));
   assert(a.assets[a.chunkPaths.business].body.includes('function campaignHub('));
   assert(Buffer.byteLength(core)<650000);assert(Buffer.byteLength(a.html)<5000);
@@ -51,10 +51,10 @@ test('delivery size budgets prevent accidental growth of the shared application'
  // Baseline after Stage 7 and the draft publication/exit-warning changes:
  // ~714 kB client JS and ~419 kB CSS. Limits are deliberately explicit
  // with modest headroom. These are size budgets, not Core Web Vitals SLOs.
- const limits={html:5000,js:650000,css:465000,admin:100000,business:110000};
+ const limits={html:5000,js:650000,css:465000,admin:100000,business:110000,media:16000};
  for(const [label,config] of [['production',null],['isolated preview',preview]]){
   const {html,assets,corePath:appCore,chunkPaths}=buildApplication(config);
-  const parts=[['html',html],...Object.entries(assets).map(([path,asset])=>[path===appCore?'js':path===chunkPaths.admin?'admin':path===chunkPaths.business?'business':'css',asset.body])];
+  const parts=[['html',html],...Object.entries(assets).map(([path,asset])=>[path===appCore?'js':path===chunkPaths.admin?'admin':path===chunkPaths.business?'business':path===chunkPaths.media?'media':'css',asset.body])];
   for(const [kind,body] of parts){
    const bytes=Buffer.byteLength(body);
    const gzip=gzipSync(body).length;
