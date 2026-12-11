@@ -37,6 +37,7 @@ async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueReq
     if(p_action==='publish'){if(ownerWorkspace.failPublish)return route.fulfill({status:403,headers,json:{code:'42501'}});Object.assign(ownerWorkspace.business,ownerWorkspace.pending,{published:true,design:p_data.design});ownerWorkspace.pending={};return route.fulfill({headers,json:{published:true,slug:ownerWorkspace.business.slug,skipped:0}})}
     return route.fulfill({status:400,headers,json:{message:'Unexpected workspace action'}});
    }
+   if(ownerWorkspace&&url.pathname.endsWith('/brosura_workspace_drafts'))return route.fulfill({headers,json:[{business_patch:ownerWorkspace.pending,item_patches:{}}]});
    if(ownerWorkspace&&url.pathname.endsWith('/brochure_design_drafts')){
     if(req.method()==='POST'){ownerWorkspace.design=req.postDataJSON().design;ownerWorkspace.actions.push('design-save')}
     return route.fulfill({headers,json:ownerWorkspace.design?[{design:ownerWorkspace.design}]:[]});
@@ -381,6 +382,9 @@ test('leaving without publishing keeps the saved draft and does not publish',asy
  await mockSignIn(page,'/business/cabinet');
  await expect(page.locator('#biz-details input[name="name"]')).toHaveValue('Saved pending name');
  await page.locator('.workspace-signout').click();
+ await expect(page.locator('[data-workspace-exit-changes]')).toContainText('Saved pending name');
+ await expect(page.locator('[data-workspace-exit="leave"]')).toHaveText('Ieși oricum');
+ const buttons=await page.locator('.workspace-exit-actions button').evaluateAll(els=>els.map(e=>({top:e.getBoundingClientRect().top,height:e.getBoundingClientRect().height})));expect(new Set(buttons.map(b=>b.top)).size).toBe(1);expect(new Set(buttons.map(b=>b.height)).size).toBe(1);
  await page.locator('[data-workspace-exit="leave"]').click();
  await expect(page).toHaveURL(origin+'/business');
  expect(ownerWorkspace.business.name).toBe(business.name);
