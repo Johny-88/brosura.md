@@ -16,16 +16,16 @@ select set_config('request.jwt.claim.sub','77000000-0000-4000-8000-000000000001'
 do $$declare n int;j jsonb;begin
  if public.is_brochure_admin() then raise exception 'Owner has admin privileges';end if;
  if (select count(*) from public.businesses)<>1 or (select count(*) from public.items)<>1 or exists(select 1 from public.brochure_design_drafts) then raise exception 'Cross-owner private read';end if;
- update public.businesses set name='Owner updated' where id='77000000-0000-4000-8000-000000000011';get diagnostics n=row_count;if n<>1 then raise exception 'Owner update failed';end if;
- update public.items set price=125 where id='77000000-0000-4000-8000-000000000021';get diagnostics n=row_count;if n<>1 then raise exception 'Owner product update failed';end if;
+ update public.businesses set name='Owner updated' where id='77000000-0000-4000-8000-000000000011';get diagnostics n=row_count;if n<>0 then raise exception 'Direct owner update unexpectedly allowed';end if; perform public.brosura_workspace_v1('77000000-0000-4000-8000-000000000011','business','{"name":"Owner updated"}');
+ update public.items set price=125 where id='77000000-0000-4000-8000-000000000021';get diagnostics n=row_count;if n<>0 then raise exception 'Direct owner product update unexpectedly allowed';end if; perform public.brosura_workspace_v1('77000000-0000-4000-8000-000000000011','item','{"id":"77000000-0000-4000-8000-000000000021","patch":{"price":125}}'); perform public.brosura_workspace_v1('77000000-0000-4000-8000-000000000011','publish','{"design":{}}');
  update public.items set price=1 where id='77000000-0000-4000-8000-000000000022';get diagnostics n=row_count;if n<>0 then raise exception 'Cross-owner update allowed';end if;
- insert into public.brochure_design_drafts(business_id,design) values ('77000000-0000-4000-8000-000000000011','{"inside":"editorial"}');
+ insert into public.brochure_design_drafts(business_id,design) values ('77000000-0000-4000-8000-000000000011','{"inside":"editorial"}') on conflict(business_id) do update set design=excluded.design;
  begin insert into public.brochure_design_drafts(business_id,design) values ('77000000-0000-4000-8000-000000000012','{}') on conflict(business_id) do update set design=excluded.design;raise exception 'Cross-owner design write allowed';exception when insufficient_privilege then null;end;
  j:=public.business_billing('get','77000000-0000-4000-8000-000000000011','{}');
  if j->>'effective_plan'<>'standard' or (j->>'can_campaign')::boolean is distinct from false or jsonb_typeof(j->'ledger')<>'array' then raise exception 'Base tier entitlement mismatch %',j;end if;
  begin perform public.business_billing('get','77000000-0000-4000-8000-000000000012','{}');raise exception 'Cross-owner billing read allowed';exception when insufficient_privilege then null;end;
  begin perform public.business_billing('plan','77000000-0000-4000-8000-000000000011','{"plan":"plus","reason":"fixture"}');raise exception 'Self upgrade allowed';exception when insufficient_privilege then null;end;
- begin update public.businesses set access_status='suspended' where id='77000000-0000-4000-8000-000000000011';raise exception 'Owner status change allowed';exception when insufficient_privilege then null;end;
+ begin update public.businesses set access_status='suspended' where id='77000000-0000-4000-8000-000000000011';get diagnostics n=row_count;if n<>0 then raise exception 'Owner status change allowed';end if;exception when insufficient_privilege then null;end;
 end$$;
 select set_config('request.jwt.claim.sub','77000000-0000-4000-8000-000000000003',true);
 do $$declare n int;begin

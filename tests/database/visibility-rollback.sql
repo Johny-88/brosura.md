@@ -25,7 +25,7 @@ select set_config('request.jwt.claim.sub','77000000-0000-4000-8000-000000000001'
 do $$declare n integer;begin
 if auth.uid() is distinct from '77000000-0000-4000-8000-000000000001'::uuid then raise exception 'Test identity not set';end if;
 if (select count(*) from public.businesses where slug='architecture-fixture-draft')<>0 then raise exception 'Cross-owner read allowed';end if;
-update public.businesses set name='Architecture fixture updated' where id='77000000-0000-4000-8000-000000000011';get diagnostics n=row_count;if n<>1 then raise exception 'Owner edit failed';end if;
+update public.businesses set name='Architecture fixture updated' where id='77000000-0000-4000-8000-000000000011';get diagnostics n=row_count;if n<>0 then raise exception 'Direct owner edit unexpectedly allowed';end if; perform public.brosura_workspace_v1('77000000-0000-4000-8000-000000000011','business','{"name":"Architecture fixture updated"}'); perform public.brosura_workspace_v1('77000000-0000-4000-8000-000000000011','publish','{"design":{}}');
 update public.businesses set name='Forbidden edit' where id='77000000-0000-4000-8000-000000000012';get diagnostics n=row_count;if n<>0 then raise exception 'Cross-owner edit allowed';end if;
 end$$;
 reset role;

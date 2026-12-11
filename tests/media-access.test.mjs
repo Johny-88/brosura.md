@@ -25,3 +25,15 @@ test('media session is same-origin, short-lived, HttpOnly; clears without retain
  r=resMock();await handler(req,r.res);assert.equal(r.res.statusCode,204);assert.match(r.headers['set-cookie'],/Path=\/api\/media; Max-Age=300; Secure; HttpOnly; SameSite=Strict/);
  r=resMock();await handler({...req,headers:{host:req.headers.host,origin}},r.res);assert.equal(r.res.statusCode,204);assert.match(r.headers['set-cookie'],/Max-Age=0/);
 });
+
+test('video reader validates ranges and keeps publication checks',async()=>{
+ const videoKey=key.replace('.png','.mp4'),calls=[];
+ assert.equal(mediaKey(mediaDisplayUrl(raw.replace('.png','.mp4'),origin,backend),origin,backend),videoKey);
+ const handler=createMediaHandler({url:backend,key:'public-key',preview:true,fetcher:async(u,o)=>{
+  calls.push(o.headers);if(u.includes('brosura_media_visible'))return Response.json(true);
+  return new Response(new Uint8Array([1,2]),{status:206,headers:{'Content-Type':'video/mp4','Content-Length':'2','Content-Range':'bytes 0-1/10'}});
+ }});
+ const req={url:'/api/media?key='+encodeURIComponent(videoKey),method:'GET',headers:{range:'bytes=0-1'}};
+ let r=resMock();await handler(req,r.res);assert.equal(r.res.statusCode,206);assert.equal(r.headers['content-range'],'bytes 0-1/10');assert.equal(calls.at(-1).Range,'bytes=0-1');
+ r=resMock();await handler({...req,headers:{range:'bytes=0-1,5-9'}},r.res);assert.equal(r.res.statusCode,416);
+});
