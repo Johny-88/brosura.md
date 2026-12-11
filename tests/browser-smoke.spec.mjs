@@ -426,7 +426,7 @@ test('all matched brochure templates render published products and services at m
  }
  // Exercise actual template markup in a browser; no real accounts or network.
  // Visual dimensions only; not a pixel-by-pixel comparison or interactive E2E test.
- for(const width of [390,1440]){
+ for(const width of [320,390,1440]){
   await page.setViewportSize({width,height:844});
   for(const [inside,cover] of pairs){
    const b={...business,contact_details:{addressPublic:true,address:'12 Example Street, Chișinău, Moldova'},design:{inside,cover,sections:['profile','products','services']}};
@@ -434,16 +434,17 @@ test('all matched brochure templates render published products and services at m
    const dimensions=await page.evaluate(markup=>{
     const app=document.querySelector('#app');app.classList.add('public-brochure-page');app.innerHTML=markup;
     const shortcuts=[...app.querySelectorAll('.profile-popup-btn')];const headers=[...app.querySelectorAll('header.sig-hero')];
-    const gap=headers.flatMap(h=>{const buttons=[...h.querySelectorAll('.profile-popup-btn,.sig-actions button')];return buttons.length&&parseFloat(getComputedStyle(h).borderBottomWidth)>0?[h.getBoundingClientRect().bottom-Math.max(...buttons.map(b=>b.getBoundingClientRect().bottom))]:[]});
-    return {viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,shortcuts:shortcuts.map(b=>({kind:b.dataset.kind,label:b.getAttribute('aria-label'),text:b.textContent.trim(),width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height,radius:parseFloat(getComputedStyle(b).borderTopLeftRadius)})),gap};
+    const gap=headers.flatMap(h=>{const buttons=[...h.querySelectorAll('.brochure-header-tools button')];return buttons.length&&parseFloat(getComputedStyle(h).borderBottomWidth)>0?[h.getBoundingClientRect().bottom-Math.max(...buttons.map(b=>b.getBoundingClientRect().bottom))]:[]});
+    const toolbar=app.querySelector('.brochure-header-tools');const toolButtons=[...toolbar.querySelectorAll('button')],rects=toolButtons.map(b=>b.getBoundingClientRect()),divider=toolbar.querySelector('.brochure-tools-divider').getBoundingClientRect();return {toolbarCount:app.querySelectorAll('.brochure-header-tools').length,actions:toolButtons.map(b=>b.dataset.kind||b.dataset.action),sameRow:rects.every(r=>Math.abs(r.top-rects[0].top)<1),toolWidths:rects.map(r=>r.width),divider:{width:divider.width,height:divider.height,between:divider.left>=rects[2].right&&divider.right<=rects[3].left},toolHeight:rects[0].height,viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,shortcuts:shortcuts.map(b=>({kind:b.dataset.kind,label:b.getAttribute('aria-label'),text:b.textContent.trim(),width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height,radius:parseFloat(getComputedStyle(b).borderTopLeftRadius)})),gap};
    },r.html);
    expect(dimensions.scroll,inside+' at '+width).toBeLessThanOrEqual(dimensions.viewport+2);
    expect(dimensions.shortcuts.map(b=>b.kind),inside).toEqual(['contacts','hours','address']);
-   for(const b of dimensions.shortcuts){expect(b.label,inside).toBeTruthy();expect(b.text,inside).toBe('');expect(b.width,inside).toBeGreaterThanOrEqual(39);expect(b.width,inside).toBeLessThanOrEqual(41);expect(b.height,inside).toBeGreaterThanOrEqual(39);expect(b.radius,inside).toBeLessThan(16)}
+   for(const b of dimensions.shortcuts){expect(b.label,inside).toBeTruthy();expect(b.text,inside).toBe('');expect(b.width,inside).toBeGreaterThanOrEqual(20);expect(b.width,inside).toBeLessThanOrEqual(33);expect(Math.abs(b.height-b.width),inside).toBeLessThan(1);expect(b.radius,inside).toBeLessThan(16)}
+   expect(dimensions.toolbarCount,inside).toBe(1);expect(dimensions.actions,inside).toEqual(['contacts','hours','address','favorites','webFollows','alerts','share']);expect(dimensions.sameRow,inside).toBe(true);expect(dimensions.divider.between,inside).toBe(true);expect(dimensions.divider.width,inside).toBe(1);expect(Math.abs(dimensions.divider.height-dimensions.toolHeight),inside).toBeLessThan(1);expect(Math.max(...dimensions.toolWidths)-Math.min(...dimensions.toolWidths),inside).toBeLessThan(1);
    for(const g of dimensions.gap)expect(g,inside+' divider at '+width).toBeGreaterThanOrEqual(10);
   }
  }
- console.log('STAGE11_TEMPLATE_MATRIX',JSON.stringify({pairs:pairs.length,widths:[390,1440],reports}));
+ console.log('STAGE11_TEMPLATE_MATRIX',JSON.stringify({pairs:pairs.length,widths:[320,390,1440],reports}));
  await testInfo.attach('stage11-template-matrix.json',{body:JSON.stringify(reports,null,2),contentType:'application/json'});
  verify();
 });
