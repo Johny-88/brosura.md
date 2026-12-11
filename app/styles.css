@@ -2680,3 +2680,10 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 
 /* All header containers with a direct toolbar use a shrinkable single grid track. Flex containers are unaffected. */
 .signature-interior :has(> .brochure-header-tools){grid-template-columns:minmax(0,1fr);min-width:0}
+
+/* Template selection cards: header-first artwork and only the template name below it. */
+.preset-grid .preset-choice{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0}
+.preset-grid .preset-choice > small,.current-design-card > small{display:block;min-height:0;margin:8px 3px 3px;font-size:13px;line-height:1.3;font-weight:700;overflow-wrap:anywhere}
+.template-thumbnail-slot .legacy-preview-stage{top:0;left:0;bottom:auto;transform-origin:top left}
+.biz-workspace .current-design-card{display:flex;flex-direction:column;align-items:stretch;gap:0;width:100%;max-width:180px;padding:7px}
+.legacy-preview-stage .brochure-header-tools > [data-legacy-control] > .icon{display:block;width:18px!important;height:18px!important;min-width:18px;min-height:18px;max-width:none!important;max-height:none!important;flex:none}

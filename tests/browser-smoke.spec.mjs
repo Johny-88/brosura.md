@@ -557,3 +557,14 @@ test('real Social Club demo preview has seven equally sized centered glyphs and 
  const d=await toolbar.evaluate(el=>{const r=el.getBoundingClientRect(),parent=el.parentElement.getBoundingClientRect(),s=getComputedStyle(el.parentElement),buttons=[...el.querySelectorAll('button')],rects=buttons.map(b=>b.getBoundingClientRect()),line=el.querySelector('.brochure-tools-divider').getBoundingClientRect();return {center:Math.abs(r.left+r.width/2-parent.left-parent.width/2-(parseFloat(s.paddingLeft)-parseFloat(s.paddingRight))/2),glyphs:buttons.map(b=>b.querySelector(':scope > .icon').getBoundingClientRect().width),gap1:line.left-rects[2].right,gap2:rects[3].left-line.right}});
  expect(d.center).toBeLessThan(2);expect(d.gap1).toBeGreaterThanOrEqual(15);expect(d.gap2).toBeGreaterThanOrEqual(15);for(const w of d.glyphs)expect(w).toBeCloseTo(18,0);verify();
 });
+
+
+test('template cards show only names and all interior thumbnails begin at the actual profile',async({page})=>{
+ const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
+ await page.setViewportSize({width:390,height:844});await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();await page.locator('.workspace-sub-nav [data-key="design"]').click();await page.locator('[data-action="design-side"][data-key="inside"]').click();
+ const result=await page.evaluate(()=>{const root=document.createElement('div');return availableTemplatePresets('inside').map(p=>{root.innerHTML=templateThumbnailHTML('inside',p.id);const stage=root.querySelector('.legacy-preview-stage'),first=stage?.querySelector('.signature-interior')?.firstElementChild;return {id:p.id,profile:first?.classList.contains('sig-section-profile')===true,brand:!!first?.querySelector('.sig-brand'),toolbar:!!first?.querySelector('.brochure-header-tools')}})});
+ expect(result.length).toBeGreaterThan(50);for(const r of result){expect(r.profile,r.id).toBe(true);expect(r.brand,r.id).toBe(true);expect(r.toolbar,r.id).toBe(true)}
+ for(const side of ['inside','cover']){await page.locator('[data-action="design-side"][data-key="'+side+'"]').click();const cards=await page.locator('.preset-grid .preset-choice').evaluateAll(nodes=>nodes.map(n=>({children:[...n.children].map(x=>x.classList.contains('template-thumbnail-slot')?'thumbnail':x.tagName.toLowerCase()),name:n.querySelector(':scope > small')?.textContent.trim()})));expect(cards.length).toBeGreaterThan(40);for(const c of cards){expect(c.children).toEqual(['thumbnail','small']);expect(c.name).toBeTruthy()}}
+ verify();
+});
