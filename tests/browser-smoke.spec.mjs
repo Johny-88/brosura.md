@@ -513,3 +513,18 @@ test('client retains truthful LocalBusiness structured data after hydration',asy
  await expect.poll(async()=>page.locator('script[type="application/ld+json"][data-brosura-seo]').evaluateAll((nodes,address)=>nodes.some(n=>JSON.parse(n.textContent)['@graph'].some(e=>e['@type']==='Restaurant'&&e.address?.streetAddress===address&&e.openingHoursSpecification?.length===1)),local.contact_details.address)).toBe(true);
  verify();
 });
+
+
+test('large local video is encoded before upload with progress and playable output',async({page})=>{
+ const {execFileSync}=await import('node:child_process');const {mkdtempSync,readFileSync,rmSync}=await import('node:fs');const {tmpdir}=await import('node:os');const {join}=await import('node:path');
+ const dir=mkdtempSync(join(tmpdir(),'brosura-video-'));let bytes;
+ try{const path=join(dir,'phone.mp4');execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','color=c=blue:s=960x540:r=15','-f','lavfi','-i','sine=frequency=440:sample_rate=44100','-t','1.2','-c:v','libx264','-preset','ultrafast','-crf','30','-c:a','aac','-b:a','32k','-movflags','+faststart','-y',path]);bytes=Array.from(readFileSync(path))}finally{rmSync(dir,{recursive:true,force:true})}
+ const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
+ await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
+ await page.locator('.workspace-sub-nav [data-key="sections"]').click();await expect(page.locator('input[name="videos"]')).toHaveAttribute('accept',/video\/quicktime/);
+ await page.evaluate(bytes=>{const button=document.createElement('button');button.id='video-encoding-fixture';button.textContent='Encode test';document.body.append(button);button.addEventListener('click',()=>{window.encodingResult=(async()=>{const audio=startVideoAudio();try{const pad=new Uint8Array(24*1024*1024);const d=new DataView(pad.buffer);d.setUint32(0,pad.length);pad.set([102,114,101,101],4);const file=new File([new Uint8Array(bytes),pad],'phone.mp4',{type:'video/mp4'}),phases=[];const blob=await optimizeUploadVideo(file,audio,(phase,pct)=>phases.push([phase,pct]));const v=makeLocalVideo(blob);try{await videoReady(v.video,'loadeddata');return {input:file.size,output:blob.size,type:blob.type,width:v.video.videoWidth,height:v.video.videoHeight,phases}}finally{v.dispose()}}finally{await audio?.context.close()}})()},{once:true})},bytes);
+ await page.locator('#video-encoding-fixture').click();
+ const result=await page.evaluate(()=>window.encodingResult);
+ expect(result.input).toBeGreaterThan(20*1024*1024);expect(result.output).toBeLessThan(2*1024*1024);expect(result.output).toBeGreaterThan(0);expect(['video/mp4','video/webm']).toContain(result.type);expect(result.width).toBe(960);expect(result.height).toBe(540);expect(result.phases.some(p=>p[0]==='compress')).toBeTruthy();expect(result.phases.at(-1)).toEqual(['ready',100]);verify();
+});
