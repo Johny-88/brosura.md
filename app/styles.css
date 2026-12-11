@@ -1944,7 +1944,7 @@ html.has-workspace-action-bar .workspace-action-bar{background:var(--paper)}
 .biz-workspace .statistics-metric>b,.biz-workspace .channel-tabs.audience-sub-nav>button>b{font-size:clamp(21px,5vw,28px);max-width:100%;overflow-wrap:anywhere}
 @media(max-width:380px){.biz-workspace .statistics-metrics,.biz-workspace .channel-tabs.audience-sub-nav{gap:5px}.biz-workspace .statistics-metric,.biz-workspace .channel-tabs.audience-sub-nav>button{padding:9px 3px}}
 
-.billing-plan-label{display:inline-block;font-size:12px;font-weight:700;padding:4px 9px;border:1px solid var(--line);border-radius:999px;color:var(--ink);background:var(--paper)}
+.billing-plan-label{display:inline-flex;align-items:baseline;gap:4px;font:550 12px/1.4 var(--dash-font,Inter,Arial,sans-serif);color:var(--muted);white-space:nowrap}.billing-plan-label strong{font-weight:650;color:var(--accent)}
 .billing-plan-banner,.billing-wallet,.admin-billing-card{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--paper);margin:12px 0}
 .billing-plan-banner p,.billing-wallet p{font-size:13px;line-height:1.5;margin:4px 0}
 .billing-plan-locked{border-color:var(--accent)}
@@ -2618,3 +2618,12 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .notification-subscribe-modal .notification-promotion-paused[hidden]{display:none}
 .notification-subscribe-modal .notification-promotion-paused p{font-size:13px;margin:0 0 8px}
 .notification-subscribe-modal .notification-subscribe-done{width:100%}
+
+/* Compact business identity: typography rather than a one-off plan pill. */
+.biz-workspace .workspace-heading{padding:0;margin:0 0 16px;gap:12px;align-items:center}
+.biz-workspace .workspace-heading-identity{flex:1 1 240px;min-width:0}
+.biz-workspace .workspace-title-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;min-width:0}
+.biz-workspace .workspace-title-row h1{margin:0;font-family:var(--dash-font,Inter,Arial,sans-serif);font-size:clamp(26px,3.5vw,36px);line-height:1.2;min-width:0;overflow-wrap:anywhere}
+.biz-workspace .workspace-publication{margin:7px 0 0;line-height:1.4}
+.biz-workspace .workspace-heading .biz-head-actions .btn{border-radius:var(--dash-inner-radius,11px)}
+@media(max-width:760px){.biz-workspace .workspace-heading{gap:10px;margin-bottom:14px}.biz-workspace .workspace-heading-identity{flex-basis:100%}.biz-workspace .workspace-title-row{gap:4px 10px}.biz-workspace .workspace-heading .biz-head-actions{gap:8px}}
