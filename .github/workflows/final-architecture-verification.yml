@@ -22,3 +22,13 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Read-only mobile lab
         run: node tests/production-mobile-baseline.mjs
+  production-disposable-auth:
+    if: github.head_ref == 'release/final-architecture-gate'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Disposable real production auth and isolation
+        run: node tests/production-disposable-auth.mjs
