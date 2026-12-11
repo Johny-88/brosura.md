@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const src=readFileSync(new URL('../app/client/business-editor.js',import.meta.url),'utf8');
+const body=src.slice(src.indexOf('function workspaceDiffLabels()'),src.indexOf('function workspaceExitDialog('));
+const run=new Function("const tr=(ro,ru,en)=>en,lang='en',normalizedDesign=d=>d,esc=String;"+body+";return {workspaceSavedChanges,workspaceDiffEqual,workspaceChangeList}");
+test('Changes compare actual values, ignore equal fields and show changed item prices and text',()=>{const f=run();const r=f.workspaceSavedChanges({name:'Old name',city:'Same',published:true,design:{logo:'',banner:''}},{business_patch:{name:'New name',city:'Same'},item_patches:{i:{price:12,title_en:'New title'}}},[{id:'i',title_en:'Old title',price:10,published:true}],{logo:'',banner:''});assert.equal(r.length,3);assert.ok(r.some(x=>x.before==='Old name'&&x.after==='New name'));assert.ok(r.some(x=>x.before==='10'&&x.after==='12'));assert.ok(r.some(x=>x.before==='Old title'&&x.after==='New title'));assert.equal(f.workspaceDiffEqual({a:1,b:2},{b:2,a:1}),true)});
+test('Media changes are summarized and removed items identified',()=>{const f=run();const r=f.workspaceSavedChanges({logo_url:'old',published:true,design:{logo:'',banner:''}},{business_patch:{logo_url:'new'},item_patches:{i:{deleted_at:'2026-12-11'}}},[{id:'i',title_en:'Remove me',published:true}],{logo:'',banner:''});assert.ok(r.every(x=>x.summary));assert.ok(r.some(x=>x.label.includes('Remove me')));assert.ok(!f.workspaceChangeList(r).includes('old'))});
