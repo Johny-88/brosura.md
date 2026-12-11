@@ -2603,3 +2603,18 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .biz-workspace .unified-audience-tabs.channel-tabs.audience-sub-nav>button>.dashboard-metric-caption{grid-column:2;grid-row:1;font-size:12px;line-height:1.25;overflow-wrap:normal}
 .biz-workspace .unified-audience-tabs.channel-tabs.audience-sub-nav>button>b{grid-column:2;grid-row:2;font-size:25px;line-height:1.1}
 @media(max-width:360px){.biz-workspace .campaign-round-nav,.biz-workspace .channel-tabs.audience-sub-nav.unified-audience-tabs{gap:7px}.biz-workspace .unified-audience-tabs.channel-tabs.audience-sub-nav>button{padding:8px;grid-template-columns:26px minmax(0,1fr);gap:4px 6px}.biz-workspace .unified-audience-tabs.channel-tabs.audience-sub-nav>button>.dashboard-metric-icon{width:26px;height:26px}.biz-workspace .unified-audience-tabs.channel-tabs.audience-sub-nav>button>.dashboard-metric-caption{font-size:11px}}
+
+/* Subscription confirmation: optional device push activation, no SMS consent changes. */
+.notification-subscribe-modal .notification-subscribe-target{display:block;overflow-wrap:anywhere;color:var(--accent)}
+.notification-subscribe-modal .notification-push-offer{border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));background:color-mix(in srgb,var(--accent) 5%,var(--paper));border-radius:12px;padding:14px;margin:14px 0}
+.notification-subscribe-modal .notification-push-offer h3{font-size:17px;line-height:1.25;margin:0 0 6px;color:var(--accent)}
+.notification-subscribe-modal .notification-push-offer p{font-size:13px;line-height:1.45;margin:0 0 12px}
+.notification-subscribe-modal .notification-push-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid var(--line)}
+.notification-subscribe-modal .notification-push-row>div{min-width:0}
+.notification-subscribe-modal .notification-push-row strong{display:block;font-size:14px;line-height:1.35}
+.notification-subscribe-modal .notification-push-row small{display:block;font-size:11px;line-height:1.35;color:var(--muted);margin-top:4px}
+.notification-subscribe-modal .notification-push-offer .notification-push-status{margin:9px 0 0;font-size:12px;color:var(--muted)}
+.notification-subscribe-modal .notification-promotion-paused{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0 0 12px}
+.notification-subscribe-modal .notification-promotion-paused[hidden]{display:none}
+.notification-subscribe-modal .notification-promotion-paused p{font-size:13px;margin:0 0 8px}
+.notification-subscribe-modal .notification-subscribe-done{width:100%}
