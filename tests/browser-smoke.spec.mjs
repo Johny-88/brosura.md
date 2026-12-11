@@ -362,7 +362,7 @@ test('exit warning distinguishes unsaved and saved drafts; failed publication st
  await page.locator('#biz-details').getByRole('button',{name:'Salvează',exact:true}).click();
  await expect.poll(()=>ownerWorkspace.pending.name).toBe('Unpublished exit test');
  await page.locator('.workspace-signout').click();
- await expect(page.locator('#modal-root')).toContainText('Modificările salvate rămân în schiță');
+ await expect(page.locator('#modal-root')).toContainText('Salvate în schiță');
  await page.locator('[data-workspace-exit="publish"]').click();
  await expect.poll(()=>ownerWorkspace.actions.filter(a=>a==='publish').length).toBe(1);
  await expect(page.locator('#brochure-published-title')).toHaveCount(0);
