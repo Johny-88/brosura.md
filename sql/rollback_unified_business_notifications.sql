@@ -1,0 +1,119 @@
+-- Restore prior production function definitions; no recipient or campaign rows deleted.
+CREATE OR REPLACE FUNCTION private.business_notice(p_action text, p_business_id uuid, p_data jsonb DEFAULT '{}'::jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare b public.businesses%rowtype; cfg private.notification_control%rowtype; c private.notification_campaigns%rowtype; channel text:=p_data->>'channel'; scope text:=p_data->>'scope'; target text:=coalesce(p_data->>'target',''); title text:=trim(coalesce(p_data->>'title','')); body text:=trim(coalesce(p_data->>'body','')); link text; total int; eligible int; cid uuid; req uuid;
+begin
+ select * into b from public.businesses where id=p_business_id and owner_id=auth.uid() and access_status='active';
+ if not found or auth.uid() is null then raise exception 'Not permitted' using errcode='42501';end if;
+ if p_action in ('send','authorize_push') and not private.business_can_campaign(b.id) then raise exception 'Business Plus required' using errcode='42501';end if; select * into cfg from private.notification_control where id;
+ if p_action='get' then return jsonb_build_object('enabled',cfg.business_enabled and b.published,'brochure_published',b.published,'business_campaigns_enabled',cfg.business_enabled,'testing_mode',cfg.business_testing_mode,'next_available_by_channel',jsonb_build_object('sms',private.business_campaign_next(b.id,'sms'),'push',private.business_campaign_next(b.id,'push'),'web',private.business_campaign_next(b.id,'web')),'web_subscribers',(select count(*) from private.business_notice_candidates(b.id,'business','','web')),'push_subscribers',(select count(*) from private.business_notice_candidates(b.id,'business','','push')),'campaigns',(select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc),'[]'::jsonb) from (select c0.id,c0.delivery_channel,c0.scope,c0.target,c0.title,c0.body,c0.status,c0.created_at,c0.sent_at,(select count(*) from private.notification_recipients r where r.campaign_id=c0.id) recipients,(select count(*) from private.notification_recipients r where r.campaign_id=c0.id and r.read_at is not null) reads,(select count(*) from private.notification_recipients r where r.campaign_id=c0.id and r.push_opened_at is not null) push_opens,(select count(*) from private.notification_recipients r where r.campaign_id=c0.id and r.clicked_at is not null) clicks,(select count(*) from private.notification_recipients r where r.campaign_id=c0.id and r.read_at is not null and r.clicked_at is null and (c0.delivery_channel<>'push' or r.direct_push_opened_at is null)) ignored,(select count(*) from private.notification_recipients r where r.campaign_id=c0.id and (r.clicked_at is not null or (c0.delivery_channel='push' and r.direct_push_opened_at is not null))) opened,(select count(*) from private.device_push_jobs j where j.campaign_id=c0.id and j.status='accepted') push_accepted,(select count(*) from private.device_push_jobs j where j.campaign_id=c0.id and j.status='failed') push_failed,(select count(*) from private.device_push_jobs j where j.campaign_id=c0.id and j.status='claimed') push_processing,case when c0.delivery_channel='push' then private.business_push_pending(c0.id) else 0 end push_pending from private.notification_campaigns c0 where c0.business_id=b.id and c0.business_deleted_at is null order by c0.created_at desc limit 100)x));
+ elsif p_action='authorize_push' then
+  return jsonb_build_object('ok',exists(select 1 from private.notification_campaigns x where x.id=(p_data->>'id')::uuid and x.business_id=b.id and x.delivery_channel='push' and x.status='sent' and x.expires_at>now()) and cfg.business_enabled and b.published);
+ elsif p_action='delete' then
+ if channel='sms' then
+  update public.campaigns x set business_deleted_at=now(),status=case when x.status='draft' then 'cancelled' else x.status end,updated_at=now()
+  where x.id=(p_data->>'id')::uuid and x.business_id=b.id and x.status in ('draft','cancelled','sent','failed') and x.business_deleted_at is null;
+ elsif channel in ('web','push') then
+  update private.notification_campaigns x set business_deleted_at=now(),status='withdrawn'
+  where x.id=(p_data->>'id')::uuid and x.business_id=b.id and x.delivery_channel=channel and x.business_deleted_at is null;
+ else raise exception 'Invalid channel';end if;
+ return jsonb_build_object('ok',found);
+ elsif p_action='withdraw' then
+  update private.notification_campaigns x set status='withdrawn' where x.id=(p_data->>'id')::uuid and x.business_id=b.id and x.status='sent';return jsonb_build_object('ok',found);
+ elsif p_action not in ('reach','send') then raise exception 'Invalid action'; end if;
+ if channel is null or channel not in ('web','push') or scope is null or scope not in ('business','item','category') then raise exception 'Invalid audience';end if;
+ if scope='business' then target:=b.id::text;link:=coalesce(b.custom_slug,b.slug);
+ elsif scope='item' then if not exists(select 1 from public.items i where i.business_id=b.id and i.id::text=target and i.published and not i.moderation_hidden and i.deleted_at is null) then raise exception 'Invalid item';end if;link:=coalesce(b.custom_slug,b.slug)||'/'||target;
+ else if not exists(select 1 from public.items i where i.business_id=b.id and i.category=target and i.published and not i.moderation_hidden and i.deleted_at is null and nullif(i.category,'') is not null) then raise exception 'Invalid category';end if;link:=coalesce(b.custom_slug,b.slug);end if;
+ if p_action='send' then
+  select * into cfg from private.notification_control where id for update;
+  if not cfg.business_enabled or not b.published then raise exception 'Notifications paused';end if;
+  req:=(p_data->>'request_id')::uuid;
+  if req is null then raise exception 'Missing request';end if;
+  select * into c from private.notification_campaigns where id=req;
+  if found then if c.business_id=b.id and c.created_by=auth.uid() and c.delivery_channel=channel then return jsonb_build_object('id',c.id,'recipients',(select count(*) from private.notification_recipients where campaign_id=c.id));else raise exception 'Invalid request';end if;end if;
+  if length(title) not between 1 and 100 or length(body) not between 1 and 600 then raise exception 'Invalid message';end if;
+ end if;
+ select count(*),count(*) filter(where cfg.business_testing_mode or (select count(*) from private.notification_recipients r join private.notification_campaigns x on x.id=r.campaign_id where r.user_id=a.uid and x.notice_type='promotion' and r.delivered_at>now()-interval '24 hours')<cfg.daily_limit) into total,eligible from private.business_notice_candidates(b.id,scope,target,channel) a;
+ if p_action='reach' then return jsonb_build_object('matched',total,'eligible',eligible,'enabled',cfg.business_enabled and b.published and coalesce(private.business_campaign_next(b.id,channel)<=now(),true),'next_available_at',private.business_campaign_next(b.id,channel),'testing_mode',cfg.business_testing_mode);end if;
+ if eligible=0 or (p_data->>'expected_count')::int is distinct from eligible then raise exception 'Audience changed or empty';end if;
+ insert into private.notification_campaigns(id,name,title,body,scope,target,source,link,ttl_days,created_by,notice_type,business_id,delivery_channel,status,sent_at,expires_at) values(req,title,title,body,scope,target,'web',link,14,auth.uid(),'promotion',b.id,channel,'sent',now(),now()+interval '14 days') returning id into cid;
+ insert into private.notification_recipients(campaign_id,user_id) select cid,a.uid from private.business_notice_candidates(b.id,scope,target,channel) a where cfg.business_testing_mode or (select count(*) from private.notification_recipients r join private.notification_campaigns x on x.id=r.campaign_id where r.user_id=a.uid and x.notice_type='promotion' and r.delivered_at>now()-interval '24 hours')<cfg.daily_limit;
+ get diagnostics total=row_count;if total<>eligible then raise exception 'Audience changed';end if;
+ return jsonb_build_object('id',cid,'recipients',total);
+end $function$;
+
+CREATE OR REPLACE FUNCTION private.admin_dashboard(p_action text, p_data jsonb DEFAULT '{}'::jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare result jsonb; channel text:=coalesce(p_data->>'channel','all'); search text:=left(trim(coalesce(p_data->>'search','')),120); off integer:=greatest(0,coalesce((p_data->>'offset')::int,0)); days integer:=coalesce((p_data->>'days')::int,30);
+begin
+ perform private.notification_admin_check();
+ if p_action='business_settings' then
+  if jsonb_typeof(p_data->'enabled') is distinct from 'boolean' then raise exception 'Invalid setting';end if;
+  update private.notification_control set business_enabled=(p_data->>'enabled')::boolean,updated_at=now() where id;
+  return jsonb_build_object('ok',true);
+ end if;
+ if p_action not in ('overview','users') or channel not in ('all','regular','web','push','sms','favorites','business') or days not in (7,30,90,0) then raise exception 'Invalid filter';end if;
+ with accounts as materialized (
+  select u.id,u.email,coalesce(nullif(p.display_name,''),nullif(u.raw_user_meta_data->>'full_name',''),nullif(u.raw_user_meta_data->>'name',''),'') name,
+  u.created_at,u.last_sign_in_at,p.language,coalesce(pref.enabled,true) regular,
+  exists(select 1 from public.businesses b where b.owner_id=u.id) business,
+  coalesce((select count(*) from private.device_push_subscriptions d where d.user_id=u.id),0) devices,
+  coalesce((select count(*) from public.saved_selections s where s.user_id=u.id and s.kind='web'),0) web,
+  coalesce((select count(*) from public.subscriptions s where s.user_id=u.id and s.revoked_at is null and s.consent_version='sms-explicit-v2'),0) sms,
+  coalesce((select count(*) from public.saved_selections s where s.user_id=u.id and s.kind='favorite'),0) favorites,
+  private.mask_registered_phone(coalesce(nullif(u.raw_user_meta_data->>'contact_phone',''),nullif(u.phone,''))) masked_phone,
+  coalesce(vi.category_keys,'{}'::text[]) interests
+  from auth.users u left join public.profiles p on p.id=u.id left join private.visitor_inbox_preferences pref on pref.user_id=u.id left join private.visitor_interests vi on vi.user_id=u.id
+  where u.deleted_at is null and not coalesce(u.is_anonymous,false)
+ ), filtered as (
+  select * from accounts a where (channel='all' or channel='regular' and regular or channel='web' and web>0 and regular or channel='push' and devices>0 or channel='sms' and sms>0 or channel='favorites' and favorites>0 or channel='business' and business)
+  and (search='' or strpos(lower(coalesce(email,'')),lower(search))>0 or strpos(lower(name),lower(search))>0)
+ )
+ select case when p_action='users' then jsonb_build_object('total',(select count(*) from filtered),'rows',(select coalesce(jsonb_agg(to_jsonb(x)-'id' order by x.created_at desc,x.id),'[]'::jsonb) from (select * from filtered order by created_at desc,id offset off limit 40)x))
+ else jsonb_build_object(
+ 'as_of',now(),
+ 'accounts',jsonb_build_object('total',count(*),'new_today',count(*) filter(where created_at>=date_trunc('day',now())),'new_7',count(*) filter(where created_at>=now()-interval '7 days'),'new_30',count(*) filter(where created_at>=now()-interval '30 days'),'signed_in_30',count(*) filter(where last_sign_in_at>=now()-interval '30 days'),'regular',count(*) filter(where regular),'web',count(*) filter(where web>0 and regular),'push',count(*) filter(where devices>0),'push_devices',coalesce(sum(devices),0),'push_marketing',count(*) filter(where devices>0 and regular),'sms',count(*) filter(where sms>0),'sms_selections',coalesce(sum(sms),0),'favorites_people',count(*) filter(where favorites>0),'favorites',coalesce(sum(favorites),0),'business_owners',count(*) filter(where business)),
+ 'languages',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from (select coalesce(language,'—') language,count(*) total from accounts group by 1 order by 2 desc)x),
+ 'interests',(select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from (select k category,count(*) total from accounts a cross join lateral unnest(a.interests) k group by k order by 2 desc limit 50)x),
+ 'businesses',(select jsonb_build_object('total',count(*),'published',count(*) filter(where published and access_status='active'),'suspended',count(*) filter(where access_status='suspended'),'unpublished',count(*) filter(where not published and access_status='active'),'pending',count(*) filter(where access_status='pending'),'new_7',count(*) filter(where created_at>=now()-interval '7 days')) from public.businesses),
+ 'items',(select jsonb_build_object('total',count(*),'published',count(*) filter(where i.published and not i.moderation_hidden and b.published and b.access_status='active'),'hidden',count(*) filter(where i.moderation_hidden),'offers',count(*) filter(where i.published and not i.moderation_hidden and b.published and b.access_status='active' and i.offer_price<i.price and (i.offer_ends_at is null or i.offer_ends_at>now())),'products',count(*) filter(where i.kind='product'),'services',count(*) filter(where i.kind='service')) from public.items i join public.businesses b on b.id=i.business_id where i.deleted_at is null),
+ 'traffic',(select jsonb_build_object('views',coalesce(sum(views),0),'shares',coalesce(sum(shares),0),'brochure_views',coalesce(sum(views) filter(where scope='brochure'),0),'item_views',coalesce(sum(views) filter(where scope='item'),0),'category_views',coalesce(sum(views) filter(where scope='category'),0)) from private.brochure_daily_statistics where days=0 or day>=(now() at time zone 'UTC')::date-(days-1)),
+ 'daily',(select coalesce(jsonb_agg(to_jsonb(x) order by x.day),'[]'::jsonb) from (select day,sum(views) views,sum(shares) shares from private.brochure_daily_statistics where day>=(now() at time zone 'UTC')::date-29 group by day)x),
+ 'business_rank',(select coalesce(jsonb_agg(to_jsonb(x) order by x.views desc,x.name),'[]'::jsonb) from (select b.name,b.slug,b.category_key,b.published,b.access_status,coalesce(t.views,0) views,coalesce(t.shares,0) shares,coalesce(a.web,0) web,coalesce(a.push,0) push,coalesce(a.saves,0) saves,(select count(distinct sub.user_id) from public.subscriptions sub where sub.business_id=b.id and sub.revoked_at is null and sub.consent_version='sms-explicit-v2') sms from public.businesses b left join lateral(select sum(views) views,sum(shares) shares from private.brochure_daily_statistics t where t.business_id=b.id and (days=0 or t.day>=(now() at time zone 'UTC')::date-(days-1))) t on true left join lateral(select count(distinct s.user_id) filter(where s.kind='web' and ac.regular) web,count(distinct s.user_id) filter(where s.kind='web' and ac.regular and ac.devices>0) push,count(*) filter(where s.kind='favorite') saves from public.saved_selections s join accounts ac on ac.id=s.user_id where split_part(s.target_key,'/',1)=b.slug) a on true order by t.views desc nulls last,b.name limit 100)x),
+ 'top_items',(select coalesce(jsonb_agg(to_jsonb(x) order by x.views desc,x.name),'[]'::jsonb) from (select b.name business,coalesce(nullif(i.title_ro,''),nullif(i.title_en,''),i.title_ru) name,sum(t.views) views,sum(t.shares) shares from private.brochure_daily_statistics t join public.items i on t.target=i.id::text and t.business_id=i.business_id join public.businesses b on b.id=i.business_id where t.scope='item' and (days=0 or t.day>=(now() at time zone 'UTC')::date-(days-1)) group by b.name,i.id,i.title_ro,i.title_en,i.title_ru order by 3 desc limit 30)x),
+ 'top_categories',(select coalesce(jsonb_agg(to_jsonb(x) order by x.views desc,x.name),'[]'::jsonb) from (select b.name business,t.target name,sum(t.views) views,sum(t.shares) shares from private.brochure_daily_statistics t join public.businesses b on b.id=t.business_id where t.scope='category' and (days=0 or t.day>=(now() at time zone 'UTC')::date-(days-1)) group by b.name,t.target order by 3 desc limit 30)x),
+ 'controls',(select jsonb_build_object('platform',enabled,'business',business_enabled,'daily_limit',daily_limit) from private.notification_control where id),
+ 'campaign_totals',jsonb_build_object('sms',(select count(*) from public.campaigns),'platform',(select count(*) from private.notification_campaigns where business_id is null),'web',(select count(*) from private.notification_campaigns where delivery_channel='web'),'push',(select count(*) from private.notification_campaigns where delivery_channel='push'),'recipients',(select count(*) from private.notification_recipients),'reads',(select count(*) from private.notification_recipients where read_at is not null),'clicks',(select count(*) from private.notification_recipients where clicked_at is not null),'push_accepted',(select count(*) from private.device_push_jobs where status='accepted'),'push_failed',(select count(*) from private.device_push_jobs where status='failed'),'sms_sent',(select count(*) from private.sms_jobs where sent_at is not null),'sms_failed',(select count(*) from private.sms_jobs where status='failed')),
+ 'campaigns',(select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc),'[]'::jsonb) from (select c.title,c.status,c.delivery_channel channel,coalesce(b.name,'Broșura.md') business,c.created_at,(select count(*) from private.notification_recipients r where r.campaign_id=c.id) recipients,(select count(*) from private.notification_recipients r where r.campaign_id=c.id and r.read_at is not null) reads,(select count(*) from private.notification_recipients r where r.campaign_id=c.id and r.clicked_at is not null) clicks,(select count(*) from private.device_push_jobs j where j.campaign_id=c.id and j.status='accepted') accepted,(select count(*) from private.device_push_jobs j where j.campaign_id=c.id and j.status='failed') failed from private.notification_campaigns c left join public.businesses b on b.id=c.business_id order by c.created_at desc limit 100)x),
+ 'sms_campaigns',(select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc),'[]'::jsonb) from (select coalesce(c.name,'SMS') title,c.status,b.name business,c.created_at,(select count(*) from private.sms_jobs j where j.campaign_id=c.id and j.sent_at is not null) sent,(select count(*) from private.sms_jobs j where j.campaign_id=c.id and j.status='failed') failed from public.campaigns c join public.businesses b on b.id=c.business_id order by c.created_at desc limit 100)x),
+ 'recent_audit',(select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc),'[]'::jsonb) from (select b.name business,a.old_status,a.new_status,a.created_at from private.access_audit a join public.businesses b on b.id=a.business_id order by a.created_at desc limit 20)x)
+ ) end into result from accounts;
+ return result;
+end $function$;
+
+CREATE OR REPLACE FUNCTION private.reserve_business_campaign(p_business_id uuid, p_campaign_id uuid, p_channel text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$begin
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('business-campaign-frequency:'||p_business_id::text||':'||p_channel,0));
+ if exists(select 1 from private.business_campaign_frequency where business_id=p_business_id and campaign_id=p_campaign_id and channel=p_channel) then return;end if;
+ if private.business_campaign_next(p_business_id,p_channel)>now() then raise exception 'One promotional campaign per channel every five days' using errcode='P0001';end if;
+ insert into private.business_campaign_frequency(business_id,campaign_id,channel) values(p_business_id,p_campaign_id,p_channel);
+end$function$;
+
+CREATE OR REPLACE FUNCTION private.business_campaign_next(p_business_id uuid, p_channel text)
+ RETURNS timestamp with time zone
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$select case when (select business_testing_mode from private.notification_control where id) then null else max(reserved_at)+interval '120 hours' end from private.business_campaign_frequency where business_id=p_business_id and channel=p_channel$function$;
