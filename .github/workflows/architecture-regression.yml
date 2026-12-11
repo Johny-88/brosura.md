@@ -29,3 +29,10 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - run: node tests/staging-api-smoke.mjs
+  staging-authenticated-smoke:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/architecture/development' && contains(github.event.head_commit.message, '[staging-auth-smoke]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: node tests/staging-authenticated-smoke.mjs
