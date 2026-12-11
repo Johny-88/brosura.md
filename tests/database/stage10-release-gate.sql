@@ -23,7 +23,7 @@ begin
  if not has_table_privilege('authenticated','public.brosura_workspace_drafts','select') then raise exception 'Owner draft grant missing';end if;
  if has_table_privilege('anon','private.brochure_url_registry','select') or has_table_privilege('authenticated','private.brochure_url_registry','select') then raise exception 'URL registry exposed';end if;
  if has_function_privilege('anon','public.brochure_url_available(uuid,text)','execute') or not has_function_privilege('authenticated','public.brochure_url_available(uuid,text)','execute') then raise exception 'URL availability grant incorrect';end if;
- if (select count(*) from public.businesses b left join public.brosura_public_revisions r on r.business_id=b.id where r.business_id is null)>0 then raise exception 'Missing public revision';end if;
+ if (select count(*) from public.businesses b left join public.brosura_public_revisions rev on rev.business_id=b.id where rev.business_id is null)>0 then raise exception 'Missing public revision';end if;
  select count(*) into n from information_schema.columns where table_schema='public' and is_generated='ALWAYS' and ((table_name='items' and column_name in ('brosura_title_search','brosura_category_search')) or (table_name='businesses' and column_name in ('brosura_category_map','brosura_business_search')));
  if n<>4 then raise exception 'Missing generated search columns: %',n;end if;
 end$$;
