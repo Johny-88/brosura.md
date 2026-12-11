@@ -2646,8 +2646,8 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .signature-silk-and-stone .premium-hero-float{padding-bottom:12px}
 
 /* One compact header toolbar; item/detail controls are unchanged. */
-.brochure-header-tools{--brochure-tool-size:32px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) 1px repeat(4,minmax(0,1fr));gap:3px;align-items:center;width:min(100%,211px);max-width:100%;min-width:0;flex:0 1 auto;box-sizing:border-box}
-.brochure-header-tools.has-address{grid-template-columns:repeat(3,minmax(0,1fr)) 1px repeat(4,minmax(0,1fr));width:min(100%,246px)}
+.brochure-header-tools{--brochure-tool-size:32px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) 1px repeat(4,minmax(0,1fr));gap:3px;align-items:center;width:211px;max-width:100%;min-width:0;flex:0 1 auto;box-sizing:border-box}
+.brochure-header-tools.has-address{grid-template-columns:repeat(3,minmax(0,1fr)) 1px repeat(4,minmax(0,1fr));width:246px}
 .brochure-header-tools > :is(.profile-popup-btn,.iconbtn){display:grid!important;place-items:center;box-sizing:border-box;width:100%!important;height:auto!important;aspect-ratio:1;min-width:0!important;min-height:0!important;max-width:var(--brochure-tool-size)!important;max-height:var(--brochure-tool-size)!important;padding:0!important;margin:0!important;gap:0;line-height:1;border:1px solid var(--design-accent,var(--line));background:var(--design-paper,var(--white));color:var(--design-paper-ink,inherit);flex:none!important}
 .brochure-header-tools > .profile-popup-btn{border-radius:7px!important}
 .brochure-header-tools > .iconbtn{border-radius:50%!important}
@@ -2664,3 +2664,7 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .signature-interior :is(.boutique-tools,.digital-profile-actions-v2,.menu-hero-tools,.premium-pin-heading,.premium-frame-inner,.premium-hero-center,.premium-hero-arch) .brochure-header-tools{justify-self:center;margin-inline:auto}
 .signature-interior .magazine-intro>div:has(.brochure-header-tools){grid-column:1/-1}
 .signature-interior :is(.gallerywall-tools,.pro-tools,.collections-tools,.premium-profile-tools) > .brochure-header-tools{flex-shrink:1}
+
+/* Give centered grid tool wrappers a definite available width (avoid intrinsic percentage collapse). */
+.signature-interior :is(.boutique-tools,.menu-hero-tools,.digital-profile-actions-v2){width:100%;min-width:0;grid-template-columns:minmax(0,1fr)}
+.signature-interior :is(.premium-pin-heading,.premium-frame-inner,.premium-hero-center,.premium-hero-arch) .premium-profile-tools{justify-self:stretch;min-width:0}
