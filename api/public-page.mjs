@@ -1,12 +1,13 @@
 import {previewConfig} from '../lib/preview-environment.mjs';
 import {buildApplication,readClientSource} from '../lib/application-assets.mjs';
 import {renderPublicPage,injectPublicPage} from '../lib/public-renderer.mjs';
-import {createSnapshotRequest} from '../lib/public-snapshot.mjs';
+import {createSnapshotRequest,createAliasRequest} from '../lib/public-snapshot.mjs';
 import {publicSeo,injectSeo,publicLocale} from '../lib/public-seo.mjs';
 import {createPublicSnapshotCache} from '../lib/public-snapshot-cache.mjs';
 const preview=previewConfig(),shell=buildApplication(preview).html;
 const productionKey=preview?null:readClientSource().match(/const AUTH_KEY=["'](sb_publishable_[A-Za-z0-9_-]+)["']/)?.[1];
-const requestSnapshot=createSnapshotRequest(preview||{url:'https://eyzcrtrnpngixcpdvzlg.supabase.co',key:productionKey});
+const backend=preview||{url:'https://eyzcrtrnpngixcpdvzlg.supabase.co',key:productionKey};
+const requestSnapshot=createSnapshotRequest(backend),requestAlias=createAliasRequest(backend);
 const cache=createPublicSnapshotCache(requestSnapshot);
 const reserved=new Set(['admin','login','cabinet','business','privacy','transparency','r','api','assets']);
 function errorPage(){return shell.replace('<main id="app"></main>','<main id="app"><h2>Broșura nu poate fi încărcată momentan.</h2><p class="section"><a class="btn secondary" href="/">Înapoi acasă</a></p></main>')}
@@ -27,6 +28,16 @@ export default async function handler(req,res){
   const {data,cacheStatus}=await cache.load(slug);
   res.setHeader('X-Brosura-Snapshot',cacheStatus);
   if(data.status==='oversize')throw Error('Oversized public snapshot');
+  if(data.status==='missing'&&!asData){
+   const target=await requestAlias(slug);
+   if(target&&!reserved.has(target)){
+    const next=await cache.load(target),nextPath='/'+[target,...segments.slice(1)].join('/');
+    if(next.data.status==='oversize')throw Error('Oversized public snapshot');
+    if(next.data.status==='full'&&renderPublicPage(nextPath,[next.data.business],next.data.items,preview,locale).found){
+     res.setHeader('Location',nextPath+(locale==='ro'?'':'?lang='+locale));return res.status(301).end();
+    }
+   }
+  }
   const businesses=data.status==='full'?[data.business]:[],items=data.status==='full'?data.items:[];
   if(asData)return res.status(data.status==='full'?200:404).json({businesses,items});
   const rendered=renderPublicPage(path,businesses,items,preview,locale);

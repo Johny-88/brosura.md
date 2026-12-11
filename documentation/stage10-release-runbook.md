@@ -21,6 +21,7 @@ The exact original numbered Stage 10 heading is unavailable; this working scope 
 | 9 | 20261211000705 | `sql/stage9_discovery_category_map.sql` | `e812e3c57eccf712f707aab06788a8df879f604f` |
 | 10 | 20261211001509 | `sql/stage9_discovery_business_search.sql` | `e56bfd8eeaba26bfeeecf36cc6f003cda07a5509` |
 | 11 | 20261211093349 | `sql/prelaunch_campaign_controls_and_fk_indexes.sql` | `3de6b1a86a27995feb23f0920f714ca09d499516` |
+| 12 | 20261211095858 | `sql/prelaunch_media_access_prepare.sql` | `78b202469425faecdfd34a68b3cfdcbe1163c985` |
 
 ## Before any production migration
 1. Freeze release commit, review diff and CI, verify protected main and required checks. Verify current production deployment and migration baseline have not changed. Any mismatch stops release.
@@ -30,7 +31,7 @@ The exact original numbered Stage 10 heading is unavailable; this working scope 
 5. Check Auth leaked-password protection, complete representative real authenticated browser flows and visual comparisons; explicitly disposition any residual risks. Verify current notification consent, dispatch controls and provider status before allowing real delivery. Confirm current billing/spend alerts and monitoring, without enabling paid add-ons without approval.
 
 ## Release after separate authorization
-- Apply the eleven reviewed migrations in order to the verified production database only, recording each actual version and result. Check every migration and run tests/database/stage10-release-gate.sql after all eleven. Do not run synthetic fixtures in production.
+- Apply the twelve reviewed migrations in order to the verified production database only, recording each actual version and result. Check every migration and run tests/database/stage10-release-gate.sql after all twelve. Do not run synthetic fixtures in production.
 - Deploy a production-configured build of the reviewed commit; do not promote a staging-configured build. Prefer staged production deployment without domain assignment if the current configuration supports it; verify configuration and owner approvals first. Test the staged production build using read-only checks, then route domains only after approval. Keep noindex and launch pause in place. No Search Console submission until separate indexing switch.
 - Verify published brochure, item, missing route, homepage pause, cache headers, Auth redirects, admin controls and dashboard; use dedicated authorized test account for writes and confirm drafts not published. Confirm live production deployment target/commit, not a pinned development URL.
 - Observe error rate, latency and billing; if any critical regression, privacy leak or broken published link, stop rollout, restore previous application deployment and disable edits as necessary. Keep additive schema and pending draft data; never drop draft table or generated fields on app rollback. Review compatibility of old client with draft records (legacy directly published writes). Database restoration is a last resort after impact assessment and explicit approval, as it may discard later user changes.
@@ -60,3 +61,11 @@ The exact original numbered Stage 10 heading is unavailable; this working scope 
 - Video upload UI predates this architecture; its MP4/WebM allowance conflicts with the existing image-only bucket. This remains an explicit functional gap; do not silently broaden image size/format limits.
 
 - Preparation migration applied as staging version 20261211095858 (migration 12); all four existing storage objects are referenced by current published content. The first Vercel build rejected its 257+ character build command before executing code. Replaced it with a short glob-based test command (all Node .test.mjs tests), added live Storage downloads to staging smoke, and strengthened global script/frame/referrer headers. The bucket remains public pending live verification and cutover. No production mutation.
+
+## Follow-up privacy and URL verification
+- Private-preview SQL rollback test passed (admin-only management, pause, correct/incorrect code, anonymous block, code redemption, rotation revokes old code/token). Existing preview settings unchanged. This is database testing, not browser cookie certification.
+- Media reader deployment at bb33fafd passed both regression jobs, live English brochure SSR, published image proxy (200), invalid path (404), no-store headers, and live Storage API downloads (all four existing assets). Storage bucket privacy switch is still required via supported dashboard/API; repeat direct-public-URL denial and genuine owner upload/preview/publish after cutover.
+- Main branch protection API read denied (403); owner must verify required checks/branch protection in GitHub before release.
+- Development branch is not yet persistent in Supabase; do not delete it, verify permanent isolation in dashboard before release.
+- Permanent old-URL redirects implemented as a public-only lookup after missing canonical snapshot. Public destination and exact item/category route must still exist; hidden/suspended and missing routes are not redirected. No indexing activated.
+- LocalBusiness schema adds only explicitly public addresses and actual valid hours/contact data. No invented reviews, addresses or availability. Not a claim of Google rich-result eligibility.
