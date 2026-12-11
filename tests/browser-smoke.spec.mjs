@@ -500,3 +500,12 @@ test('signed-in discovery and cabinet do not download the entire public catalogu
  for(const raw of catalogueRequests){const u=new URL(raw);if(u.pathname.endsWith('/businesses'))expect(u.searchParams.has('or')).toBe(true);if(u.pathname.endsWith('/items'))expect(u.searchParams.has('business_id')).toBe(true)}
  verify();
 });
+
+test('client retains truthful LocalBusiness structured data after hydration',async({page})=>{
+ const local={...business,category_key:'restaurants',contact_details:{addressPublic:true,address:'12 Example Street, Chișinău, Moldova'},brochure_content:{hours:[{open:true,from:'09:00',to:'18:00'}]}};
+ const verify=await setup(page,{discoveryBusinesses:[local]});
+ await page.goto(origin+'/architecture-fixture');
+ await expect(page.locator('#app')).toContainText(business.name);
+ await expect.poll(async()=>page.locator('script[type="application/ld+json"][data-brosura-seo]').evaluateAll((nodes,address)=>nodes.some(n=>JSON.parse(n.textContent)['@graph'].some(e=>e['@type']==='Restaurant'&&e.address?.streetAddress===address&&e.openingHoursSpecification?.length===1)),local.contact_details.address)).toBe(true);
+ verify();
+});

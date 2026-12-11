@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - run: node tests/baseline-contracts.cjs && node --test tests/preview-environment.test.mjs tests/catalogue-pagination.test.mjs tests/application-assets.test.mjs tests/public-renderer.test.mjs tests/public-snapshot-cache.test.mjs tests/public-seo.test.mjs tests/media-access.test.mjs
+      - run: node tests/baseline-contracts.cjs && node --test tests/*.test.mjs
       - run: npm install --no-save --ignore-scripts @playwright/test@1.56.1
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test tests/browser-smoke.spec.mjs --workers=1 --reporter=line,html
