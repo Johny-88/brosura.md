@@ -2592,3 +2592,14 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .biz-workspace :is(.campaign-channel-metrics,.campaign-engagement-grid) .audience-metric>b{font-size:clamp(24px,4vw,30px);line-height:1.1}
 .biz-workspace .campaign-metric-note{font-size:12px;line-height:1.5;margin:12px 0 18px}
 @media(min-width:900px){.biz-workspace .campaign-stat-grid.campaign-engagement-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Unified SMS and notification selectors: two full-width, compact cards. */
+.biz-workspace .campaign-round-nav,.biz-workspace .channel-tabs.audience-sub-nav.unified-audience-tabs{width:100%;max-width:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch;grid-auto-rows:1fr;margin-inline:0}
+.biz-workspace .campaign-round-choice{width:100%;min-height:66px;flex-direction:row;justify-content:center;align-items:center;gap:9px;padding:10px 8px;text-align:center}
+.biz-workspace .campaign-round-choice strong{font-size:13px;text-align:center;overflow-wrap:normal}
+.biz-workspace .campaign-round-choice .campaign-round-icon{width:36px;height:36px;min-width:36px;flex:none}
+.biz-workspace .unified-audience-tabs.channel-tabs.audience-sub-nav>button{width:100%;min-height:82px;height:100%;padding:10px;display:grid;grid-template-columns:32px minmax(0,1fr);grid-template-rows:auto auto;gap:4px 8px;align-content:center;align-items:center;justify-items:start;text-align:left}
+.biz-workspace .unified-audience-tabs.channel-tabs.audience-sub-nav>button>.dashboard-metric-icon{grid-column:1;grid-row:1/span 2;align-self:center;width:32px;height:32px}
+.biz-workspace .unified-audience-tabs.channel-tabs.audience-sub-nav>button>.dashboard-metric-caption{grid-column:2;grid-row:1;font-size:12px;line-height:1.25;overflow-wrap:normal}
+.biz-workspace .unified-audience-tabs.channel-tabs.audience-sub-nav>button>b{grid-column:2;grid-row:2;font-size:25px;line-height:1.1}
+@media(max-width:360px){.biz-workspace .campaign-round-nav,.biz-workspace .channel-tabs.audience-sub-nav.unified-audience-tabs{gap:7px}.biz-workspace .unified-audience-tabs.channel-tabs.audience-sub-nav>button{padding:8px;grid-template-columns:26px minmax(0,1fr);gap:4px 6px}.biz-workspace .unified-audience-tabs.channel-tabs.audience-sub-nav>button>.dashboard-metric-icon{width:26px;height:26px}.biz-workspace .unified-audience-tabs.channel-tabs.audience-sub-nav>button>.dashboard-metric-caption{font-size:11px}}
