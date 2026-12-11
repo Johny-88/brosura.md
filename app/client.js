@@ -1343,7 +1343,7 @@ function loadDeferredChunk(name,retry=false){
   const script=document.createElement('script');script.src=deferredChunks[name];script.async=true;
   const done=ok=>{clearTimeout(timer);script.onload=null;script.onerror=null;deferredPending.delete(name);if(ok)deferredLoaded.add(name);else{deferredFailed.add(name);script.remove()}resolve(ok)};
   const timer=setTimeout(()=>done(false),15000);
-  script.onload=()=>done(name==='admin'?typeof adminDashboard==='function'&&typeof adminAction==='function':typeof workspaceOverview==='function'&&typeof campaignHub==='function');
+  script.onload=()=>done(name==='admin'?typeof adminDashboard==='function'&&typeof adminAction==='function':name==='media'?typeof optimizeUploadVideo==='function':typeof workspaceOverview==='function'&&typeof campaignHub==='function');
   script.onerror=()=>done(false);document.head.append(script);
  });
  deferredPending.set(name,task);return task;
