@@ -38,3 +38,21 @@ test('home website and organization graph, truthful item and category breadcrumb
  assert.equal(crumb.itemListElement[2].item,origin+'/fixture/'+item.id);
  const cat=make('/fixture/category/group-test');assert(cat.graph['@graph'].some(x=>x['@type']==='CollectionPage'));
 });
+
+test('localized canonical and reciprocal alternates only when real translations exist',()=>{
+ const translated={...item,title_ru:'Кофе',description_ru:'Свежий кофе',title_en:'Coffee'};
+ const input={items:[translated],rendered:{found:true,title:'Coffee',pageName:'Coffee'}};
+ const ro=make('/fixture/'+item.id,{...input,locale:'ro',rendered:{found:true,title:'Cafea',pageName:'Cafea'}});
+ const en=make('/fixture/'+item.id,{...input,locale:'en'});
+ assert.equal(ro.canonical,origin+'/fixture/'+item.id);assert.equal(en.canonical,ro.canonical+'?lang=en');
+ assert.deepEqual(ro.alternates,en.alternates);assert.deepEqual(en.alternates.map(x=>x.lang),['ro','ru','en','x-default']);
+ const missing=make('/fixture/'+item.id,{locale:'en'});assert.equal(missing.canonical,ro.canonical);assert.deepEqual(missing.alternates,[]);
+ const home=injectSeo('<html lang="ro"><head><title>Home</title></head></html>',homeSeo(origin,'ru'));
+ assert(home.includes('lang="ru"'));assert(home.includes('hreflang="x-default"'));assert(home.includes(origin+'/?lang=ru'));
+});
+test('category list uses only actual visible category members',()=>{
+ const hidden={...item,id:'hidden',moderation_hidden:true};
+ const seo=make('/fixture/category/group-test',{items:[item,hidden],rendered:{found:true,title:'Cafea',pageName:'Cafea',categoryItemIds:[item.id,hidden.id]}});
+ const list=seo.graph['@graph'].find(x=>x['@type']==='ItemList');
+ assert.equal(list.itemListElement.length,1);assert.equal(list.itemListElement[0].url,origin+'/fixture/'+item.id);
+});

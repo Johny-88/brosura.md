@@ -466,3 +466,22 @@ test('anonymous discovery and brochure do not load management bundles',async({pa
  expect(requests).not.toContain(a.chunkPaths.admin);expect(requests).not.toContain(a.chunkPaths.business);
  verify();
 });
+
+test('localized public navigation synchronizes canonical and clears SEO on private routes',async({page})=>{
+ const verify=await setup(page);
+ await page.goto(origin+'/');
+ await expect(page.locator('#gallery')).toContainText(business.name);
+ await page.locator('#language').click();await page.locator('[data-language="en"]').click();
+ await expect(page).toHaveURL(origin+'/?lang=en');
+ await expect(page.locator('html')).toHaveAttribute('lang','en');
+ await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href',origin+'/?lang=en');
+ await expect(page.locator('head link[hreflang="ru"]')).toHaveAttribute('href',origin+'/?lang=ru');
+ await page.locator('#gallery a[href="/architecture-fixture?lang=en"]').first().click();
+ await expect(page).toHaveURL(origin+'/architecture-fixture?lang=en');
+ await expect(page.locator('#app')).toContainText(business.name);
+ await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href',/architecture-fixture/);
+ await page.locator('a[data-route="/cabinet"]').first().click();
+ await expect(page).toHaveURL(origin+'/cabinet');
+ await expect(page.locator('head [data-brosura-seo]')).toHaveCount(0);
+ verify();
+});

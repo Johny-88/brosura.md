@@ -39,3 +39,10 @@ test('anonymous discovery loader scopes offer-only requests and refuses nonpubli
  const q=new URL(calls[1][0]);assert.equal(q.searchParams.get('business_id'),'in.('+b.id+')');assert.equal(q.searchParams.get('offer_price'),'not.is.null');assert.equal(q.searchParams.get('price'),'not.is.null');
  await assert.rejects(loadFirstDiscovery({url:'https://fixture.supabase.co',key:'sb_publishable_fixture',labels:{},fetcher:async()=>new Response(JSON.stringify({...d,businesses:[{...b,published:false}]}))}),/Invalid public business/);
 });
+
+test('localized server render emits actual translated item content and language-preserving links',()=>{
+ const r=renderPublicPage('/architecture-fixture/'+item.id,[business],[{...item,title_ru:'Кофе для теста'}],null,'ru');
+ assert(r.found);assert(r.html.includes('Кофе для теста'));assert(r.html.includes('?lang=ru'));
+ const home=renderDiscoveryPage({businesses:[business],items:[item],categories:['other'],total:1,has_more:false},null,'en');
+ assert(home.html.includes('Discover brochures'));assert(home.html.includes('href="/architecture-fixture?lang=en"'));
+});
