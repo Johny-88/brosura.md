@@ -15,6 +15,8 @@ jobs:
       - run: node tests/baseline-contracts.cjs && node --test tests/*.test.mjs
       - run: npm install --no-save --ignore-scripts @playwright/test@1.56.1
       - run: npx playwright install --with-deps chromium
+      - name: Install test-only video fixture and verification tools
+        run: sudo apt-get install -y ffmpeg
       - run: npx playwright test tests/browser-smoke.spec.mjs --workers=1 --reporter=line,html
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
