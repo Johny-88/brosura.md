@@ -1,6 +1,18 @@
 {
   "rewrites": [
     {
+      "source": "/robots.txt",
+      "destination": "/api/sitemap?part=robots"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap?part=index"
+    },
+    {
+      "source": "/sitemap-:part.xml",
+      "destination": "/api/sitemap?part=:part"
+    },
+    {
       "source": "/:code([0-9]{16})",
       "destination": "/api/homepage-preview?mode=redeem&code=:code"
     },
@@ -9,8 +21,16 @@
       "destination": "/api/homepage-preview?mode=home"
     },
     {
-      "source": "/((?!index.html|sw\\.js|api/).*)",
-      "destination": "/index.html"
+      "source": "/index.html",
+      "destination": "/api/homepage-preview?mode=home"
+    },
+    {
+      "source": "/:route((?!app-shell\\.html|sw\\.js|api/|assets/|admin(?:/|$)|login(?:/|$)|cabinet(?:/|$)|business(?:/|$)|privacy(?:/|$)|transparency(?:/|$)|r(?:/|$)).+)",
+      "destination": "/api/public-page?route=:route"
+    },
+    {
+      "source": "/((?!app-shell\\.html|sw\\.js|api/|assets/).*)",
+      "destination": "/app-shell.html"
     }
   ],
   "headers": [
@@ -24,6 +44,36 @@
         {
           "key": "X-Content-Type-Options",
           "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "script-src 'self'; script-src-attr 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+        }
+      ]
+    },
+    {
+      "source": "/((?!assets/).*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store, max-age=0"
+        }
+      ]
+    },
+    {
+      "source": "/assets/:file",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
         }
       ]
     },
@@ -43,7 +93,15 @@
   ],
   "functions": {
     "api/homepage-preview.mjs": {
-      "includeFiles": "index.html"
+      "includeFiles": "{index.html,app/**}"
+    },
+    "api/public-page.mjs": {
+      "includeFiles": "{index.html,app/**}"
+    },
+    "api/sitemap.mjs": {
+      "includeFiles": "{index.html,app/**}"
     }
-  }
+  },
+  "buildCommand": "node tests/baseline-contracts.cjs && node --test tests/*.test.mjs && node scripts/build-static.mjs",
+  "outputDirectory": "dist"
 }

@@ -1,0 +1,81 @@
+name: Stage 9 bounded staging API load
+on:
+  workflow_dispatch:
+  push:
+    branches: [architecture/development]
+    paths: ['.github/workflows/stage9-bounded-load.yml']
+permissions:
+  contents: read
+concurrency:
+  group: stage9-staging-load
+  cancel-in-progress: false
+jobs:
+  staging-load:
+    if: github.ref == 'refs/heads/architecture/development'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Bounded anonymous read-only staging load
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import {setTimeout as sleep} from 'node:timers/promises';
+          const base='https://qynruylnpbfahlswarbe.supabase.co';
+          const source=readFileSync('tests/staging-api-smoke.mjs','utf8');
+          const key=source.match(/const key=["'](sb_publishable_[A-Za-z0-9_-]+)["']/)?.[1];
+          assert(key);assert.equal(new URL(base).hostname,'qynruylnpbfahlswarbe.supabase.co');
+          const labels={other:'Other Altele',beauty:'Beauty Frumusețe'};
+          const discover=words=>['brosura_discovery_page_v2',{p_after:null,p_limit:24,p_category:'all',p_words:words,p_labels:labels}];
+          const snapshot=(slug,revision=null)=>['brosura_public_snapshot_v1',{p_slug:slug,p_revision:revision}];
+          async function rpc([name,data]){
+            const res=await fetch(base+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(6000),redirect:'error'});
+            if(!res.ok)throw Error('HTTP '+res.status);
+            return res.json();
+          }
+          const seed=await rpc(snapshot('stage9-load-1'));
+          assert.equal(seed.status,'full','No load fixtures; refusing to run');
+          assert.equal(seed.items.length,27);
+          const rare=await rpc(discover(['stage9needle']));
+          assert.equal(rare.total,1);
+          const all=await rpc(discover([]));
+          assert(all.total>=926,'Expected large staging fixture catalogue; refusing to run');
+          const checks=[
+            {name:'snapshot',request:snapshot('stage9-load-1'),valid:d=>d.status==='full'&&d.items?.length===27},
+            {name:'validated',request:snapshot('stage9-load-1',seed.revision),valid:d=>d.status==='unchanged'},
+            {name:'discovery',request:discover([]),valid:d=>d.businesses?.length===24&&d.total>=926},
+            {name:'search_common',request:discover(['fixture']),valid:d=>d.businesses?.length===24},
+            {name:'search_rare',request:discover(['stage9needle']),valid:d=>d.total===1},
+            {name:'search_missing',request:discover(['stage9absentword']),valid:d=>d.total===0}
+          ];
+          const mix=[0,1,0,1,2,0,1,3,4,5];
+          const p95=a=>{if(!a.length)return null;const b=[...a].sort((x,y)=>x-y);return Math.round(b[Math.ceil(b.length*.95)-1])};
+          let failed=false;
+          for(const rate of [10,50,100,250]){
+            const duration=3000, start=performance.now(), deadline=start+duration;
+            const samples=[], pending=new Set();let launched=0,skipped=0,errors=0;
+            for(let i=0;i<rate*3;i++){
+              const due=start+i*1000/rate;
+              const delay=due-performance.now();if(delay>0)await sleep(delay);
+              if(errors||performance.now()>=deadline){skipped+=rate*3-i;break;}
+              if(pending.size>=96){skipped++;continue;}
+              const op=checks[mix[i%mix.length]],t=performance.now();
+              launched++;
+              const task=rpc(op.request).then(d=>{
+                if(!op.valid(d))throw Error('Data assertion '+op.name);
+                samples.push({op:op.name,ms:performance.now()-t});
+              }).catch(e=>{errors++;console.log('Request failed',op.name,e.message);}).finally(()=>pending.delete(task));
+              pending.add(task);
+            }
+            await Promise.allSettled([...pending]);
+            const byOperation=Object.fromEntries(checks.map(c=>[c.name,p95(samples.filter(s=>s.op===c.name).map(s=>s.ms))]));
+            const report={targetRps:rate,seconds:3,launched,completed:samples.length,errors,skipped,offeredRps:Math.round(launched/3),wallMs:Math.round(performance.now()-start),p95Ms:p95(samples.map(s=>s.ms)),operationP95Ms:byOperation};
+            console.log('STAGE9_HTTP '+JSON.stringify(report));
+            // Stop escalation on any HTTP/data failure, excessive missed launches or slow responses.
+            if(errors||skipped>rate*3*.05||report.p95Ms===null||report.p95Ms>2000){failed=true;break;}
+            await sleep(750);
+          }
+          if(failed)process.exitCode=1;
+          NODE

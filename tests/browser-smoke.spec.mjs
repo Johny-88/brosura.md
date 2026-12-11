@@ -1,0 +1,511 @@
+import {test,expect} from '@playwright/test';
+import {buildApplication} from '../lib/application-assets.mjs';
+import {renderPublicPage,injectPublicPage} from '../lib/public-renderer.mjs';
+import {previewConfig} from '../lib/preview-environment.mjs';
+const env={VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'architecture/development',VERCEL_URL:'fixture-preview.vercel.app',BROSURA_TEST_SUPABASE_URL:'https://qynruylnpbfahlswarbe.supabase.co',BROSURA_TEST_SUPABASE_KEY:'sb_publishable_fixture_not_a_real_key'};
+const origin='https://'+env.VERCEL_URL, backend=env.BROSURA_TEST_SUPABASE_URL;
+const {html,assets}=buildApplication(previewConfig(env));
+const business={id:'77000000-0000-4000-8000-000000000011',slug:'architecture-fixture',name:'Architecture Fixture Shop',category_key:'other',city:'Chișinău',published:true,access_status:'active',design:{},contact_details:{},brochure_content:{},description_ro:'Descriere de test',description_en:'Fixture description',slug_aliases:[]};
+const item={id:'77000000-0000-4000-8000-000000000021',business_id:business.id,kind:'product',category:'',title_ro:'Produs de test',title_en:'Fixture product',title_ru:'Тестовый товар',price:100,offer_price:80,offer_ends_at:'2099-01-01T00:00:00Z',published:true,moderation_hidden:false,deleted_at:null,sort_position:0,created_at:'2026-01-01T00:00:00Z'};
+async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueRequests=[],discoveryBusinesses=[business],discoveryItems=[item],authenticatedRole=null,savedSelections=[],sessionRequests=[],ownerWorkspace=null}={}){
+ const productionRequests=[];const errors=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ await page.context().route('**/*',async route=>{
+  const req=route.request(),url=new URL(req.url());
+  if(['brosura.md','business.brosura.md','brosuramd.vercel.app','eyzcrtrnpngixcpdvzlg.supabase.co'].includes(url.hostname)){productionRequests.push(url.hostname);return route.abort();}
+  if(url.origin===origin){
+   if(assets[url.pathname])return route.fulfill({contentType:assets[url.pathname].contentType,body:assets[url.pathname].body});
+   if(url.pathname==='/api/homepage-preview')return route.fulfill({json:{paused,allowed:false}});
+   if(url.pathname==='/api/public-page'&&url.searchParams.get('mode')==='data'){catalogueRequests.push(url.href);const slug=url.searchParams.get('route'),b=discoveryBusinesses.find(x=>(x.custom_slug||x.slug)===slug&&x.published&&x.access_status==='active');return route.fulfill({status:b?200:404,json:{businesses:b?[b]:[],items:b?discoveryItems.filter(i=>i.business_id===b.id&&i.published&&!i.moderation_hidden&&!i.deleted_at):[]}})}
+   if(req.isNavigationRequest())return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
+   return route.abort();
+  }
+  if(url.origin===backend){
+   const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET, POST, PATCH, DELETE, OPTIONS'};
+   if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+   if(url.pathname.endsWith('/authorize')){authRequests.push(url.href);return route.fulfill({status:200,headers,contentType:'text/plain',body:'Mocked OAuth endpoint'});}
+   if(url.pathname.endsWith('/token')){authRequests.push(url.href);if(authenticatedRole){const user={id:'77000000-0000-4000-8000-000000000099',email:'fixture@example.invalid',user_metadata:{}};return route.fulfill({status:200,headers,json:{access_token:'mock-fixture-session-not-a-real-token',refresh_token:'mock-fixture-refresh',expires_in:3600,user}})}return route.fulfill({status:400,headers,json:{error_code:'invalid_credentials',msg:'Invalid login credentials'}});}
+   if(authenticatedRole&&url.pathname.endsWith('/auth/v1/user'))return route.fulfill({headers,json:{id:'77000000-0000-4000-8000-000000000099',email:'fixture@example.invalid',user_metadata:{}}});
+   if(authenticatedRole&&url.pathname.endsWith('/logout')){sessionRequests.push('logout');return route.fulfill({status:204,headers,body:''})}
+   if(url.pathname.endsWith('/rpc/is_brochure_admin')){sessionRequests.push('admin-role');return route.fulfill({headers,json:authenticatedRole==='admin'})}
+   if(url.pathname.endsWith('/rpc/get_visitor_interests'))return route.fulfill({headers,json:['accessories','accounting','agriculture']});
+   if(url.pathname.endsWith('/saved_selections')){sessionRequests.push('selections:'+req.method());return route.fulfill({headers,json:savedSelections})}
+   if(ownerWorkspace&&url.pathname.endsWith('/rpc/brosura_workspace_v1')){
+    const {p_action,p_data}=req.postDataJSON();ownerWorkspace.actions.push(p_action);
+    if(p_action==='get')return route.fulfill({headers,json:{business:{...ownerWorkspace.business,...ownerWorkspace.pending},items:ownerWorkspace.items,published_slug:ownerWorkspace.business.slug,pending:Object.keys(ownerWorkspace.pending).length>0}});
+    if(p_action==='business'){Object.assign(ownerWorkspace.pending,p_data);return route.fulfill({headers,json:{...ownerWorkspace.business,...ownerWorkspace.pending}})}
+    if(p_action==='publish'){if(ownerWorkspace.failPublish)return route.fulfill({status:403,headers,json:{code:'42501'}});Object.assign(ownerWorkspace.business,ownerWorkspace.pending,{published:true,design:p_data.design});ownerWorkspace.pending={};return route.fulfill({headers,json:{published:true,slug:ownerWorkspace.business.slug,skipped:0}})}
+    return route.fulfill({status:400,headers,json:{message:'Unexpected workspace action'}});
+   }
+   if(ownerWorkspace&&url.pathname.endsWith('/brochure_design_drafts')){
+    if(req.method()==='POST'){ownerWorkspace.design=req.postDataJSON().design;ownerWorkspace.actions.push('design-save')}
+    return route.fulfill({headers,json:ownerWorkspace.design?[{design:ownerWorkspace.design}]:[]});
+   }
+   if(ownerWorkspace&&url.pathname.endsWith('/rpc/business_billing'))return route.fulfill({headers,json:{effective_plan:'standard',can_campaign:false,access_status:'active'}});
+   if(url.pathname.endsWith('/rpc/admin_dashboard'))return route.fulfill({status:503,headers,json:{message:'Synthetic admin data unavailable'}});
+   if(url.pathname.endsWith('/rpc/brosura_discovery_page_v2')){
+    const body=req.postDataJSON(),all=discoveryBusinesses.filter(b=>body.p_category==='all'||body.p_category===b.category_key);
+    const filtered=all.filter(b=>body.p_words.every(w=>[b.name,b.description_ro,b.description_en,...discoveryItems.filter(i=>i.business_id===b.id).flatMap(i=>[i.title_ro,i.title_en])].join(' ').toLowerCase().includes(w))).sort((a,b)=>a.id.localeCompare(b.id));
+    const remaining=filtered.filter(b=>!body.p_after||b.id>body.p_after),data=remaining.slice(0,body.p_limit);
+    catalogueRequests.push(url.href);return route.fulfill({status:200,headers,json:{total:filtered.length,categories:[...new Set(discoveryBusinesses.map(b=>b.category_key))],businesses:data,has_more:remaining.length>data.length}});
+   }
+   let data=url.pathname.endsWith('/businesses')?discoveryBusinesses:url.pathname.endsWith('/items')?discoveryItems:url.pathname.endsWith('/settings')?{external:{google:oauth,facebook:oauth}}:[];
+   if(url.pathname.endsWith('/businesses')||url.pathname.endsWith('/items'))catalogueRequests.push(url.href);
+   if(url.pathname.endsWith('/businesses')&&url.searchParams.has('or'))data=data.filter(row=>{const filter=url.searchParams.get('or'),single=filter.match(/slug\.eq\.([a-z0-9-]+)/)?.[1],many=filter.match(/slug\.in\.\(([^)]+)\)/)?.[1].split(',')||[],slugs=new Set(single?[single]:many);return slugs.has(row.slug)||slugs.has(row.custom_slug)||row.slug_aliases?.some(s=>slugs.has(s))});
+   if(url.pathname.endsWith('/items')&&url.searchParams.has('business_id')){const v=url.searchParams.get('business_id');data=data.filter(row=>v.startsWith('eq.')?row.business_id===v.slice(3):v.startsWith('in.(')&&v.slice(4,-1).split(',').includes(row.business_id));}
+   if(Array.isArray(data)&&url.searchParams.get('id')?.startsWith('gt.'))data=data.filter(row=>row.id>url.searchParams.get('id').slice(3));
+   return route.fulfill({status:200,headers,json:data});
+  }
+  return route.abort();
+ });
+ return ()=>{expect(productionRequests).toEqual([]);expect(errors).toEqual([]);};
+}
+test.use({viewport:{width:390,height:844},serviceWorkers:'block',locale:'ro-RO'});
+test('public catalogue, language and theme (mobile)',async({page})=>{
+ const verify=await setup(page);
+ await page.goto(origin+'/');
+ await expect(page.locator('#gallery')).toContainText(business.name);
+ await page.locator('#language').click();
+ await page.locator('[data-language="en"]').click();
+ await expect(page.locator('html')).toHaveAttribute('lang','en');
+ await expect(page.locator('#gallery')).toContainText(business.name);
+ const previous=await page.locator('html').getAttribute('data-theme');
+ await page.locator('#theme').click();
+ await expect(page.locator('html')).not.toHaveAttribute('data-theme',previous);
+ verify();
+});
+test('paused homepage hides navigation and footer',async({page})=>{
+ const verify=await setup(page,{paused:true});
+ await page.goto(origin+'/');
+ await expect(page.locator('#app')).toContainText('În curând');
+ await expect(page.locator('#nav')).toBeEmpty();
+ await expect(page.locator('#footer')).toBeEmpty();
+ verify();
+});
+test('brochure and item deep links, mobile browser back',async({page})=>{
+ const verify=await setup(page);
+ await page.goto(origin+'/');
+ await page.locator('#gallery a[href="/architecture-fixture"]').first().click();
+ await expect(page).toHaveURL(origin+'/architecture-fixture');
+ await expect(page.locator('#app')).toContainText('Produs de test');
+ const itemLink=page.locator('a[href="/architecture-fixture/'+item.id+'"]').first();
+ await itemLink.click();
+ await expect(page).toHaveURL(origin+'/architecture-fixture/'+item.id);
+ await expect(page.locator('#app')).toContainText('Produs de test');
+ await page.evaluate(()=>history.back());
+ await expect(page).toHaveURL(origin+'/architecture-fixture');
+ await expect(page.locator('#app')).toContainText(business.name);
+ verify();
+});
+test('business registration form and consumer sign-in are separated',async({page})=>{
+ const verify=await setup(page);
+ await page.goto(origin+'/business/cabinet');
+ await expect(page.locator('#auth-form input[name="email"]')).toBeVisible();
+ await page.locator('[data-action="auth-switch"]').click();
+ await expect(page.locator('#auth-form input[name="business_name"]')).toBeVisible();
+ await page.goto(origin+'/cabinet');
+ await expect(page.locator('#auth-form input[name="email"]')).toBeVisible();
+ await expect(page.locator('#auth-form input[name="business_name"]')).toHaveCount(0);
+ verify();
+});
+test('missing brochure renders unavailable state',async({page})=>{
+ const verify=await setup(page);
+ await page.goto(origin+'/missing-fixture');
+ await expect(page.locator('#app')).toContainText('Broșura nu este disponibilă.');
+ verify();
+});
+
+test('mocked sign-in failure remains on isolated backend',async({page})=>{
+ const authRequests=[];const verify=await setup(page,{authRequests});
+ await page.goto(origin+'/cabinet');
+ await page.locator('#auth-form input[name="email"]').fill('fixture@example.invalid');
+ await page.locator('#auth-form input[name="password"]').fill('SyntheticTestOnly123!');
+ await page.locator('#auth-form button').click();
+ await expect(page.locator('#auth-form [role="status"]')).toContainText('Email sau parolă incorectă');
+ expect(authRequests).toEqual([backend+'/auth/v1/token?grant_type=password']);
+ verify();
+});
+for(const [route,callback] of [['/cabinet','/login'],['/business/cabinet','/business/cabinet'],['/admin','/admin']]){
+ test('OAuth callback remains in preview: '+route,async({page})=>{
+  const authRequests=[];const verify=await setup(page,{oauth:true,authRequests});
+  await page.goto(origin+route);
+  const button=page.locator('[data-action="oauth"][data-key="google"]');
+  await expect(button).toBeEnabled();
+  await button.click();
+  await expect.poll(()=>authRequests.length).toBe(1);
+  const requested=new URL(authRequests[0]);
+  expect(requested.origin).toBe(backend);
+  expect(requested.searchParams.get('redirect_to')).toBe(origin+callback);
+  verify();
+ });
+}
+for(const [name,width,height] of [['mobile',390,844],['desktop',1440,900]]){
+ test('responsive visual baseline '+name,async({page},testInfo)=>{
+  await page.setViewportSize({width,height});
+  const verify=await setup(page);
+  for(const [label,route] of [['catalogue','/'],['brochure','/architecture-fixture'],['item','/architecture-fixture/'+item.id],['consumer-login','/cabinet'],['business-login','/business/cabinet']]){
+   await page.goto(origin+route);
+   await expect(page.locator('#app')).toBeVisible();
+   if(label==='catalogue')await expect(page.locator('#gallery')).toContainText(business.name);
+   else if(label==='brochure')await expect(page.locator('#app')).toContainText(business.name);
+   else if(label==='item')await expect(page.locator('#app')).toContainText('Produs de test');
+   else await expect(page.locator('#auth-form')).toBeVisible();
+   await page.evaluate(()=>document.fonts.ready);
+   const dimensions=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
+   expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.viewport+2);
+   await testInfo.attach(name+'-'+label,{body:await page.screenshot({animations:'disabled',fullPage:true}),contentType:'image/png'});
+  }
+  verify();
+ });
+}
+test('mocked mobile CPU laboratory baseline (not field Core Web Vitals)',async({page},testInfo)=>{
+ const verify=await setup(page);
+ const cdp=await page.context().newCDPSession(page);
+ await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
+ await page.addInitScript(()=>{
+  window.lab={lcp:null,cls:0};
+  try{new PerformanceObserver(l=>{for(const e of l.getEntries())window.lab.lcp=e.startTime}).observe({type:'largest-contentful-paint',buffered:true})}catch{}
+  try{new PerformanceObserver(l=>{for(const e of l.getEntries())if(!e.hadRecentInput)window.lab.cls+=e.value}).observe({type:'layout-shift',buffered:true})}catch{}
+ });
+ await page.goto(origin+'/');
+ await expect(page.locator('#gallery')).toContainText(business.name);
+ await page.waitForTimeout(1000);
+ const metrics=await page.evaluate(()=>({ ...window.lab,domContentLoaded:performance.getEntriesByType('navigation')[0]?.domContentLoadedEventEnd,viewport:innerWidth}));
+ expect(metrics.viewport).toBe(390);
+ expect(metrics.domContentLoaded).toBeGreaterThan(0);
+ console.log('MOCKED_MOBILE_LAB',JSON.stringify(metrics));
+ await testInfo.attach('mocked-mobile-lab.json',{body:JSON.stringify(metrics,null,2),contentType:'application/json'});
+ verify();
+});
+
+test('direct brochure loads only its own products, then discovery loads a server page',async({page})=>{
+ const catalogueRequests=[];const verify=await setup(page,{catalogueRequests});
+ await page.goto(origin+'/architecture-fixture');
+ await expect(page.locator('#app')).toContainText('Produs de test');
+ const first=catalogueRequests.map(s=>new URL(s));
+ expect(first.some(u=>u.pathname==='/api/public-page'&&u.searchParams.get('route')===business.slug&&u.searchParams.get('mode')==='data')).toBe(true);
+ expect(first.some(u=>u.pathname.endsWith('/businesses')||u.pathname.endsWith('/items'))).toBe(false);
+ await page.evaluate(()=>go('/'));
+ await expect(page.locator('#gallery')).toContainText(business.name);
+ await expect.poll(()=>catalogueRequests.some(s=>new URL(s).pathname.endsWith('/rpc/brosura_discovery_page_v2'))).toBe(true);
+ verify();
+});
+test('unknown direct brochure does not request unrelated products',async({page})=>{
+ const catalogueRequests=[];const verify=await setup(page,{catalogueRequests});
+ await page.goto(origin+'/unknown-fixture');
+ await expect(page.locator('#app')).toContainText('Broșura nu este disponibilă.');
+ expect(catalogueRequests.some(s=>new URL(s).pathname.endsWith('/items'))).toBe(false);
+ verify();
+});
+
+test('discovery search is server scoped and clears without losing brochure card',async({page})=>{
+ const catalogueRequests=[];const verify=await setup(page,{catalogueRequests});
+ await page.goto(origin+'/');
+ await expect(page.locator('#gallery')).toContainText(business.name);
+ const initial=catalogueRequests.length;
+ await page.locator('#search').fill('missingterm');
+ await expect(page.locator('#gallery')).toContainText('Nu am găsit broșuri.');
+ await page.locator('[data-action="home-search-clear"]').click();
+ await expect(page.locator('#gallery')).toContainText(business.name);
+ expect(catalogueRequests.length).toBeGreaterThan(initial);
+ expect(catalogueRequests.filter(s=>new URL(s).pathname.endsWith('/items')).every(s=>new URL(s).searchParams.get('business_id')?.startsWith('in.('))).toBe(true);
+ verify();
+});
+
+test('discovery loads additional pages and keeps loaded depth on back navigation',async({page})=>{
+ const catalogueRequests=[];const moreBusinesses=Array.from({length:26},(_,i)=>({...business,id:'77000000-0000-4000-8000-'+String(i+100).padStart(12,'0'),slug:'page-fixture-'+i,name:'Page fixture '+i,category_key:i===25?'beauty':'other'}));
+ const moreItems=moreBusinesses.map((b,i)=>({...item,id:'77000000-0000-4000-8001-'+String(i+100).padStart(12,'0'),business_id:b.id}));
+ const verify=await setup(page,{catalogueRequests,discoveryBusinesses:moreBusinesses,discoveryItems:moreItems});
+ await page.goto(origin+'/');
+ await expect(page.locator('.brochure-discovery-grid .brochure-card')).toHaveCount(24);
+ await expect(page.locator('.gallery-title .count')).toContainText('26');
+ await page.locator('[data-action="discovery-more"]').click();
+ await expect(page.locator('.brochure-discovery-grid .brochure-card')).toHaveCount(26);
+ await expect(page.locator('[data-action="discovery-more"]')).toHaveCount(0);
+ await page.locator('.brochure-card').last().locator('a').first().click();
+ await expect(page.locator('#app')).toContainText('Page fixture 25');
+ await page.evaluate(()=>history.back());
+ await expect(page.locator('.brochure-discovery-grid .brochure-card')).toHaveCount(26);
+ await page.locator('[data-filter="beauty"]').click();
+ await expect(page.locator('.brochure-discovery-grid .brochure-card')).toHaveCount(1);
+ await expect(page.locator('.brochure-discovery-grid')).toContainText('Page fixture 25');
+ verify();
+});
+
+test('SSR brochure content is present before any JavaScript or API request',async({browser})=>{
+ const context=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});
+ try{
+  const page=await context.newPage();
+  const path='/architecture-fixture',rendered=renderPublicPage(path,[business],[item],previewConfig(env));
+  await context.route('**/*',route=>{const u=new URL(route.request().url());if(u.origin===origin&&assets[u.pathname])return route.fulfill({contentType:assets[u.pathname].contentType,body:assets[u.pathname].body});if(u.origin===origin&&u.pathname===path)return route.fulfill({body:injectPublicPage(html,rendered,{path,businesses:[business],items:[item]}),contentType:'text/html; charset=utf-8'});return route.abort()});
+  await page.goto(origin+path);
+  await expect(page.locator('#app')).toContainText(business.name);
+  await expect(page.locator('#app')).toContainText(item.title_ro);
+ }finally{await context.close()}
+});
+test('server rendered public seed hydrates without a duplicate initial catalogue fetch',async({page})=>{
+ const catalogueRequests=[];const verify=await setup(page,{catalogueRequests});
+ const path='/architecture-fixture',rendered=renderPublicPage(path,[business],[item],previewConfig(env));
+ await page.route(origin+path,route=>route.fulfill({contentType:'text/html; charset=utf-8',body:injectPublicPage(html,rendered,{path,businesses:[business],items:[item]})}));
+ await page.goto(origin+path);
+ await expect(page.locator('#app')).toContainText(item.title_ro);
+ await expect(page.locator('#language')).toBeVisible();
+ await expect(page.locator('#brosura-public-seed')).toHaveCount(0);
+ expect(catalogueRequests).toEqual([]);
+ await page.locator('#language').click();await page.locator('[data-language="en"]').click();
+ await expect(page.locator('#app')).toContainText(item.title_en);
+ verify();
+});
+
+test('scoped public revalidation removes a suspended brochure, not stale content',async({page})=>{
+ const mutable=[{...business}],verify=await setup(page,{discoveryBusinesses:mutable});
+ await page.goto(origin+'/architecture-fixture');
+ await expect(page.locator('#app')).toContainText(item.title_ro);
+ mutable[0].access_status='suspended';
+ await page.evaluate(()=>refreshPublicView(true));
+ await expect(page.locator('#app')).toContainText('Broșura nu este disponibilă.');
+ await expect(page.locator('#app')).not.toContainText(item.title_ro);
+ verify();
+});
+
+async function mockSignIn(page,route){
+ await page.goto(origin+route);
+ await page.locator('#auth-form input[name="email"]').fill('fixture@example.invalid');
+ await page.locator('#auth-form input[name="password"]').fill('SyntheticTestOnly123!');
+ await page.locator('#auth-form button').click();
+}
+test('mocked successful consumer sign-in restores saved favourites',async({page})=>{
+ const requests=[],verify=await setup(page,{authenticatedRole:'consumer',savedSelections:[{target_key:business.slug,kind:'favorite'}],sessionRequests:requests});
+ await mockSignIn(page,'/cabinet');
+ await expect(page.locator('.visitor-cabinet')).toBeVisible();
+ await page.locator('.visitor-cabinet-nav a[href="/cabinet/favorites"]').click();
+ await expect(page.locator('.cabinet-selection-card')).toContainText(business.name);
+ expect(requests).toContain('admin-role');expect(requests).toContain('selections:GET');
+ verify();
+});
+test('mocked ordinary account cannot access administrator workspace',async({page})=>{
+ const requests=[],verify=await setup(page,{authenticatedRole:'consumer',sessionRequests:requests});
+ await mockSignIn(page,'/admin');
+ await expect(page.locator('#app')).toContainText('Acces restricționat');
+ await expect(page.locator('.admin-dashboard')).toHaveCount(0);
+ expect(requests).toContain('admin-role');
+ verify();
+});
+test('mocked administrator membership opens admin shell even if data service is unavailable',async({page})=>{
+ const requests=[],verify=await setup(page,{authenticatedRole:'admin',sessionRequests:requests});
+ await mockSignIn(page,'/admin');
+ await expect(page.locator('.admin-dashboard')).toBeVisible();
+ expect(requests).toContain('admin-role');
+ verify();
+});
+
+test('owner brochure tabs and explicit publish keep saves private; failed publish never confirms',async({page})=>{
+ const ownerWorkspace={business:{...business,published:false},pending:{},items:[item],actions:[],design:null,failPublish:true};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
+ await mockSignIn(page,'/business/cabinet');
+ await expect(page.locator('#biz-details')).toBeVisible();
+ await expect(page.locator('.workspace-main-nav button')).toHaveText(['Broșura mea','Statistici','Audiență','Campanii promoționale']);
+ await page.locator('#biz-details input[name="name"]').fill('Draft business name');
+ await page.locator('#biz-details').getByRole('button',{name:'Salvează',exact:true}).click();
+ await expect(page.locator('#biz-details input[name="name"]')).toHaveValue('Draft business name');
+ await expect.poll(()=>ownerWorkspace.actions.includes('business')).toBe(true);
+ expect(ownerWorkspace.business.name).toBe(business.name);
+ expect(ownerWorkspace.business.published).toBe(false);
+ for(const tab of ['images','products','sections','design','details']){
+   await page.locator('.workspace-sub-nav [data-key="'+tab+'"]').click();
+   await expect(page.locator('.workspace-action-bar button')).toHaveText(['Previzualizare','Publică']);
+ }
+ await page.locator('.workspace-action-bar [data-action="biz-publish-workspace"]').click();
+ await expect.poll(()=>ownerWorkspace.actions.filter(a=>a==='publish').length).toBe(1);
+ await expect(page.locator('#brochure-published-title')).toHaveCount(0);
+ expect(ownerWorkspace.business.published).toBe(false);
+ ownerWorkspace.failPublish=false;
+ await page.locator('.workspace-action-bar [data-action="biz-publish-workspace"]').click();
+ await expect(page.locator('#brochure-published-title')).toHaveText('Broșura ta a fost publicată!');
+ expect(ownerWorkspace.business.published).toBe(true);
+ expect(ownerWorkspace.business.name).toBe('Draft business name');
+ await page.locator('#modal-root button[data-action="close"]').click();
+ await expect(page.locator('#brochure-published-title')).toHaveCount(0);
+ verify();
+});
+test('owner template Apply is draft-only, Design sticky preview uses business details',async({page})=>{
+ const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
+ await mockSignIn(page,'/business/cabinet');
+ await expect(page.locator('#biz-details')).toBeVisible();
+ await page.locator('.workspace-sub-nav [data-key="design"]').click();
+ await page.locator('.workspace-action-bar [data-action="biz-preview-workspace"]').click();
+ await expect(page.locator('.brochure-preview-overlay')).toBeVisible();
+ await expect(page.locator('[data-action="template-preview-mode"][data-key="business"]')).toHaveAttribute('aria-pressed','true');
+ await page.locator('.preview-close').click();
+ await expect(page.locator('.brochure-preview-overlay')).toHaveCount(0);
+ await page.locator('.preset-grid [data-action="template-inspect"]').first().click();
+ await page.locator('[data-action="template-preview-apply"]').click();
+ await expect.poll(()=>ownerWorkspace.actions.includes('design-save')).toBe(true);
+ expect(ownerWorkspace.actions).not.toContain('publish');
+ expect(ownerWorkspace.business.design).toEqual(business.design);
+ verify();
+});
+
+test('exit warning distinguishes unsaved and saved drafts; failed publication stays in workspace',async({page})=>{
+ const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null,failPublish:true};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
+ await mockSignIn(page,'/business/cabinet');
+ await expect(page.locator('#biz-details')).toBeVisible();
+ await page.locator('#biz-details input[name="name"]').fill('Unpublished exit test');
+ await page.locator('.workspace-signout').click();
+ await expect(page.locator('#workspace-exit-title')).toBeVisible();
+ await expect(page.locator('#modal-root')).toContainText('Ai modificări nesalvate');
+ await page.locator('[data-workspace-exit="stay"]').click();
+ await expect(page.locator('#biz-details input[name="name"]')).toHaveValue('Unpublished exit test');
+ await page.locator('#biz-details').getByRole('button',{name:'Salvează',exact:true}).click();
+ await expect.poll(()=>ownerWorkspace.pending.name).toBe('Unpublished exit test');
+ await page.locator('.workspace-signout').click();
+ await expect(page.locator('#modal-root')).toContainText('Modificările salvate rămân în schiță');
+ await page.locator('[data-workspace-exit="publish"]').click();
+ await expect.poll(()=>ownerWorkspace.actions.filter(a=>a==='publish').length).toBe(1);
+ await expect(page.locator('#brochure-published-title')).toHaveCount(0);
+ await expect(page).toHaveURL(origin+'/business/cabinet');
+ ownerWorkspace.failPublish=false;
+ await page.locator('.workspace-signout').click();
+ await page.locator('[data-workspace-exit="publish"]').click();
+ await expect(page.locator('#brochure-published-title')).toBeVisible();
+ expect(ownerWorkspace.business.name).toBe('Unpublished exit test');
+ await page.locator('#modal-root [data-action="close"]').click();
+ await expect(page).toHaveURL(origin+'/business');
+ verify();
+});
+test('leaving without publishing keeps the saved draft and does not publish',async({page})=>{
+ const ownerWorkspace={business:{...business},pending:{name:'Saved pending name'},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
+ await mockSignIn(page,'/business/cabinet');
+ await expect(page.locator('#biz-details input[name="name"]')).toHaveValue('Saved pending name');
+ await page.locator('.workspace-signout').click();
+ await page.locator('[data-workspace-exit="leave"]').click();
+ await expect(page).toHaveURL(origin+'/business');
+ expect(ownerWorkspace.business.name).toBe(business.name);
+ expect(ownerWorkspace.pending.name).toBe('Saved pending name');
+ expect(ownerWorkspace.actions).not.toContain('publish');
+ verify();
+});
+test('homepage card opens the current personalised brochure URL',async({page})=>{
+ const renamed={...business,custom_slug:'architecture-renamed'};
+ const requests=[];
+ const verify=await setup(page,{discoveryBusinesses:[renamed],catalogueRequests:requests});
+ await page.goto(origin+'/');
+ const cover=page.locator('#gallery .brochure-card-cover a').first();
+ await expect(cover).toHaveAttribute('href','/architecture-renamed');
+ await expect(cover).toHaveAttribute('data-route','/architecture-renamed');
+ await cover.click();
+ await expect(page).toHaveURL(origin+'/architecture-renamed');
+ await expect(page.locator('#app')).toContainText('Produs de test');
+ expect(requests.some(u=>u.includes('mode=data&route=architecture-renamed'))).toBe(true);
+ verify();
+});
+
+test('all matched brochure templates render published products and services at mobile and desktop widths',async({page},testInfo)=>{
+ test.setTimeout(120000);
+ const verify=await setup(page);
+ await page.goto(origin+'/architecture-fixture');
+ await expect(page.locator('#app')).toContainText(item.title_ro);
+ const pairs=await page.evaluate(()=>Object.entries(interiorCoverPairs));
+ expect(pairs.length).toBeGreaterThan(20);
+ const service={...item,id:'77000000-0000-4000-8000-000000000022',kind:'service',title_ro:'Serviciu de test',title_en:'Fixture service',price:50,offer_price:null,offer_ends_at:null};
+ const reports=[];
+ for(const [inside,cover] of pairs){
+  const b={...business,design:{inside,cover,sections:['profile','products','services']}};
+  const r=renderPublicPage('/architecture-fixture',[b],[item,service],previewConfig(env));
+  expect(r.found,inside).toBe(true);
+  expect(r.html,inside).toContain(item.title_ro);
+  expect(r.html,inside).toContain(service.title_ro);
+  reports.push({inside,cover,htmlBytes:Buffer.byteLength(r.html)});
+ }
+ // Exercise actual template markup in a browser; no real accounts or network.
+ // Visual dimensions only; not a pixel-by-pixel comparison or interactive E2E test.
+ for(const width of [390,1440]){
+  await page.setViewportSize({width,height:844});
+  for(const [inside,cover] of pairs){
+   const b={...business,design:{inside,cover,sections:['profile','products','services']}};
+   const r=renderPublicPage('/architecture-fixture',[b],[item,service],previewConfig(env));
+   const dimensions=await page.evaluate(markup=>{
+    const app=document.querySelector('#app');app.classList.add('public-brochure-page');app.innerHTML=markup;
+    return {viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth};
+   },r.html);
+   expect(dimensions.scroll,inside+' at '+width).toBeLessThanOrEqual(dimensions.viewport+2);
+  }
+ }
+ console.log('STAGE11_TEMPLATE_MATRIX',JSON.stringify({pairs:pairs.length,widths:[390,1440],reports}));
+ await testInfo.attach('stage11-template-matrix.json',{body:JSON.stringify(reports,null,2),contentType:'application/json'});
+ verify();
+});
+
+test('server rendered discovery hydrates without duplicate first page request and retains links',async({page})=>{
+ const {renderDiscoveryPage,injectDiscoveryPage}=await import('../lib/public-renderer.mjs');
+ const catalogueRequests=[];const verify=await setup(page,{catalogueRequests});
+ const data={businesses:[business],items:[item],categories:['other'],total:1,has_more:false};
+ const rendered=renderDiscoveryPage(data,previewConfig(env));
+ const document=injectDiscoveryPage(html,rendered,data).replace('<head>','<head><meta name="brosura-homepage-gate" content="live">');
+ await page.route(origin+'/',route=>route.fulfill({body:document,contentType:'text/html; charset=utf-8'}));
+ await page.goto(origin+'/');
+ await expect(page.locator('#gallery')).toContainText(business.name);
+ await expect(page.locator('#brosura-home-seed')).toHaveCount(0);
+ expect(catalogueRequests).toEqual([]);
+ await page.locator('#gallery a[href="/architecture-fixture"]').first().click();
+ await expect(page).toHaveURL(origin+'/architecture-fixture');
+ await expect(page.locator('#app')).toContainText(item.title_ro);
+ verify();
+});
+
+test('anonymous discovery and brochure do not load management bundles',async({page})=>{
+ const a=buildApplication(previewConfig(env)),requests=[];
+ page.on('request',r=>requests.push(new URL(r.url()).pathname));
+ const verify=await setup(page);
+ await page.goto(origin+'/');await expect(page.locator('#gallery')).toContainText(business.name);
+ await page.locator('#gallery a[href="/architecture-fixture"]').first().click();
+ await expect(page.locator('#app')).toContainText(item.title_ro);
+ expect(requests).not.toContain(a.chunkPaths.admin);expect(requests).not.toContain(a.chunkPaths.business);
+ verify();
+});
+
+test('localized public navigation synchronizes canonical and clears SEO on private routes',async({page})=>{
+ const verify=await setup(page);
+ await page.goto(origin+'/');
+ await expect(page.locator('#gallery')).toContainText(business.name);
+ await page.locator('#language').click();await page.locator('[data-language="en"]').click();
+ await expect(page).toHaveURL(origin+'/?lang=en');
+ await expect(page.locator('html')).toHaveAttribute('lang','en');
+ await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href',origin+'/?lang=en');
+ await expect(page.locator('head link[hreflang="ru"]')).toHaveAttribute('href',origin+'/?lang=ru');
+ await page.locator('#gallery a[href="/architecture-fixture?lang=en"]').first().click();
+ await expect(page).toHaveURL(origin+'/architecture-fixture?lang=en');
+ await expect(page.locator('#app')).toContainText(business.name);
+ await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href',/architecture-fixture/);
+ await page.locator('a[data-route="/cabinet"]').first().click();
+ await expect(page).toHaveURL(origin+'/cabinet');
+ await expect(page.locator('head [data-brosura-seo]')).toHaveCount(0);
+ verify();
+});
+
+
+test('signed-in discovery and cabinet do not download the entire public catalogue',async({page})=>{
+ const catalogueRequests=[];const extra=Array.from({length:29},(_,n)=>({...business,id:'77000000-0000-4000-8000-'+String(100+n).padStart(12,'0'),slug:'other-fixture-'+n,name:'Other fixture '+n}));
+ const saved=extra[28];const verify=await setup(page,{authenticatedRole:'consumer',savedSelections:[{target_key:saved.slug,kind:'favorite'}],catalogueRequests,discoveryBusinesses:[business,...extra]});
+ await mockSignIn(page,'/cabinet');await expect(page.locator('.visitor-cabinet')).toBeVisible();
+ await page.locator('.visitor-cabinet-nav a[href="/cabinet/favorites"]').click();await expect(page.locator('.cabinet-selection-card')).toContainText(saved.name);
+ expect(catalogueRequests.some(s=>new URL(s).searchParams.get('or')?.includes(saved.slug))).toBe(true);
+ await page.evaluate(()=>go('/'));await expect(page.locator('#gallery')).toContainText(business.name);await expect(page.locator('#gallery')).not.toContainText(saved.name);
+ await page.locator('#gallery a[href="/architecture-fixture"]').first().click();await expect(page.locator('#app')).toContainText('Produs de test');
+ expect(catalogueRequests.some(s=>new URL(s).pathname.endsWith('/rpc/brosura_discovery_page_v2'))).toBe(true);
+ expect(catalogueRequests.some(s=>new URL(s).pathname==='/api/public-page')).toBe(true);
+ for(const raw of catalogueRequests){const u=new URL(raw);if(u.pathname.endsWith('/businesses'))expect(u.searchParams.has('or')).toBe(true);if(u.pathname.endsWith('/items'))expect(u.searchParams.has('business_id')).toBe(true)}
+ verify();
+});
+
+test('client retains truthful LocalBusiness structured data after hydration',async({page})=>{
+ const local={...business,category_key:'restaurants',contact_details:{addressPublic:true,address:'12 Example Street, Chișinău, Moldova'},brochure_content:{hours:[{open:true,from:'09:00',to:'18:00'}]}};
+ const verify=await setup(page,{discoveryBusinesses:[local]});
+ await page.goto(origin+'/architecture-fixture');
+ await expect(page.locator('#app')).toContainText(business.name);
+ await expect.poll(async()=>page.locator('script[type="application/ld+json"][data-brosura-seo]').evaluateAll((nodes,address)=>nodes.some(n=>JSON.parse(n.textContent)['@graph'].some(e=>e['@type']==='Restaurant'&&e.address?.streetAddress===address&&e.openingHoursSpecification?.length===1)),local.contact_details.address)).toBe(true);
+ verify();
+});

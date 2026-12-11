@@ -1,0 +1,38 @@
+name: Architecture regression
+on:
+  push:
+    branches: [architecture/development]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: node tests/baseline-contracts.cjs && node --test tests/*.test.mjs
+      - run: npm install --no-save --ignore-scripts @playwright/test@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test tests/browser-smoke.spec.mjs --workers=1 --reporter=line,html
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: architecture-browser-report
+          path: playwright-report/
+          retention-days: 30
+  staging-api-smoke:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/architecture/development'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: node tests/staging-api-smoke.mjs
+  staging-authenticated-smoke:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/architecture/development' && contains(github.event.head_commit.message, '[staging-auth-smoke]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: node tests/staging-authenticated-smoke.mjs

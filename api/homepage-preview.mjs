@@ -1,7 +1,11 @@
-import {readFile} from 'node:fs/promises';
-import {join} from 'node:path';
-const BASE='https://eyzcrtrnpngixcpdvzlg.supabase.co/rest/v1/rpc/';
-const KEY="sb_publishable_XTlx-4HSw6j2g2Xtl1GBOw_LH_-aPxN";
+import {previewConfig} from '../lib/preview-environment.mjs';
+import {homeSeo,injectSeo,publicLocale} from '../lib/public-seo.mjs';
+import {buildApplication} from '../lib/application-assets.mjs';
+import {discoveryLabels,renderDiscoveryPage,injectDiscoveryPage} from '../lib/public-renderer.mjs';
+import {loadFirstDiscovery} from '../lib/public-discovery.mjs';
+const preview=previewConfig();
+const BASE=preview?preview.url+'/rest/v1/rpc/':'https://eyzcrtrnpngixcpdvzlg.supabase.co/rest/v1/rpc/';
+const KEY=preview?preview.key:"sb_publishable_XTlx-4HSw6j2g2Xtl1GBOw_LH_-aPxN";
 const COOKIE='__Host-brosura-preview';
 async function rpc(name,body){
  const r=await fetch(BASE+name,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(8000),cache:'no-store'});
@@ -16,7 +20,7 @@ function holding(){return '<!doctype html><html lang="ro"><meta charset="utf-8">
 export default async function handler(req,res){
  res.setHeader('Cache-Control','private, no-store, max-age=0');res.setHeader('X-Robots-Tag','noindex, nofollow');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Content-Type-Options','nosniff');
  if(!['GET','HEAD'].includes(req.method)){res.setHeader('Allow','GET, HEAD');return res.status(405).end();}
- const url=new URL(req.url,'https://brosura.md');const mode=req.query?.mode||url.searchParams.get('mode');const code=req.query?.code||url.searchParams.get('code');
+ const url=new URL(req.url,'https://brosura.md');const locale=publicLocale(req.query?.lang??url.searchParams.get('lang'));const mode=req.query?.mode||url.searchParams.get('mode');const code=req.query?.code||url.searchParams.get('code');
  const host=(req.headers.host||'').split(':')[0].toLowerCase();
  try{
   if(mode==='redeem'){
@@ -31,9 +35,14 @@ export default async function handler(req,res){
   if(mode==='home'){
    res.setHeader('Content-Type','text/html; charset=utf-8');
    if(state.paused&&!state.allowed)return res.status(200).send(holding());
-   const html=await readFile(join(process.cwd(),'index.html'),'utf8');
+   let html=state.paused||host==='business.brosura.md'?buildApplication(preview).html:injectSeo(buildApplication(preview).html,homeSeo(preview?.origin||'https://brosura.md',locale));
+   if(host!=='business.brosura.md')try{
+    const data=await loadFirstDiscovery({url:preview?.url||'https://eyzcrtrnpngixcpdvzlg.supabase.co',key:KEY,labels:discoveryLabels(preview)});
+    html=injectDiscoveryPage(html,renderDiscoveryPage(data,preview,locale),data);
+    res.setHeader('X-Brosura-Render','server-discovery');
+   }catch{res.setHeader('X-Brosura-Render','client-fallback')}
    const initial=state.paused?'preview':'live';
-   return res.status(200).send(html.replace('<head>','<head><meta name="brosura-homepage-gate" content="'+initial+'">'));
+   return res.status(200).send(html.replace('<html lang="ro">','<html lang="'+locale+'">').replace('<head>','<head><meta name="brosura-homepage-gate" content="'+initial+'">'));
   }
   return res.status(200).json(state);
  }catch{

@@ -1,0 +1,48 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {renderPublicPage,injectPublicPage,jsonForHtml,discoveryLabels,renderDiscoveryPage,injectDiscoveryPage} from '../lib/public-renderer.mjs';
+import {buildApplication} from '../lib/application-assets.mjs';
+const business={id:'77000000-0000-4000-8000-000000000011',slug:'architecture-fixture',name:'Architecture Fixture Shop',category_key:'other',city:'Chișinău',published:true,access_status:'active',design:{},contact_details:{},brochure_content:{},description_ro:'Descriere de test',slug_aliases:[]};
+const item={id:'77000000-0000-4000-8000-000000000021',business_id:business.id,kind:'product',category:'',title_ro:'Produs de test',title_en:'Fixture product',price:100,offer_price:80,offer_ends_at:'2099-01-01T00:00:00Z',published:true,moderation_hidden:false,deleted_at:null,sort_position:0,created_at:'2026-01-01T00:00:00Z'};
+test('shared template server-renders brochure and item, without browser or network',()=>{
+ const r=renderPublicPage('/architecture-fixture',[business],[item]);assert.equal(r.found,true);assert.match(r.html,/Architecture Fixture Shop/);assert.match(r.html,/Produs de test/);
+ const i=renderPublicPage('/architecture-fixture/'+item.id,[business],[item]);assert.equal(i.found,true);assert.match(i.html,/<h1>Produs de test<\/h1>/);
+});
+test('customized brochure uses shared signature design',()=>{
+ const r=renderPublicPage('/architecture-fixture',[{...business,design:{inside:'editorial',cover:'left-split'}}],[item]);assert(r.found);assert.match(r.html,/Produs de test/);
+});
+test('missing and old slugs remain unavailable',()=>{
+ assert.equal(renderPublicPage('/missing',[],[]).found,false);
+ assert.equal(renderPublicPage('/architecture-fixture',[{...business,custom_slug:'new-slug'}],[item]).found,false);
+ assert.equal(renderPublicPage('/architecture-fixture/nonexistent',[business],[item]).found,false);
+});
+test('injected public seed cannot close a script tag',()=>{
+ const payload={name:'</script><script>alert(1)</script>&'};
+ assert.equal(JSON.parse(jsonForHtml(payload)).name,payload.name);assert(!jsonForHtml(payload).includes('<'));
+ const shell=buildApplication(null).html,r=renderPublicPage('/architecture-fixture',[{...business,name:payload.name}],[item]);
+ const html=injectPublicPage(shell,r,payload);assert(!html.includes('<script>alert(1)</script>'));assert.match(html,/brosura-public-seed/);
+});
+
+test('first discovery page server renders shared cards and valid links with inert seed',()=>{
+ const data={businesses:[business],items:[item],categories:['other'],total:1,has_more:false};
+ const r=renderDiscoveryPage(data);
+ assert.match(r.html,/Architecture Fixture Shop/);assert.match(r.html,/href="\/architecture-fixture"/);assert.match(r.html,/Broșuri de descoperit/);
+ assert(discoveryLabels().other);const html=injectDiscoveryPage(buildApplication(null).html,r,data);
+ assert.match(html,/id="brosura-home-seed"/);assert.match(html,/Architecture Fixture Shop/);
+});
+test('anonymous discovery loader scopes offer-only requests and refuses nonpublic data',async()=>{
+ const {loadFirstDiscovery}=await import('../lib/public-discovery.mjs');
+ const calls=[];const b={...business},d={businesses:[b],categories:['other'],total:1,has_more:false};
+ let n=0;const fetcher=async(url,opts)=>{calls.push([url,opts]);return new Response(JSON.stringify(n++===0?d:n===2?[item]:[]))};
+ const result=await loadFirstDiscovery({url:'https://fixture.supabase.co',key:'sb_publishable_fixture',labels:{other:'Other'},fetcher});
+ assert.equal(result.items.length,1);assert.equal(result.businesses.length,1);
+ const q=new URL(calls[1][0]);assert.equal(q.searchParams.get('business_id'),'in.('+b.id+')');assert.equal(q.searchParams.get('offer_price'),'not.is.null');assert.equal(q.searchParams.get('price'),'not.is.null');
+ await assert.rejects(loadFirstDiscovery({url:'https://fixture.supabase.co',key:'sb_publishable_fixture',labels:{},fetcher:async()=>new Response(JSON.stringify({...d,businesses:[{...b,published:false}]}))}),/Invalid public business/);
+});
+
+test('localized server render emits actual translated item content and language-preserving links',()=>{
+ const r=renderPublicPage('/architecture-fixture/'+item.id,[business],[{...item,title_ru:'Кофе для теста'}],null,'ru');
+ assert(r.found);assert(r.html.includes('Кофе для теста'));assert(r.html.includes('?lang=ru'));
+ const home=renderDiscoveryPage({businesses:[business],items:[item],categories:['other'],total:1,has_more:false},null,'en');
+ assert(home.html.includes('Discover brochures'));assert(home.html.includes('href="/architecture-fixture?lang=en"'));
+});
