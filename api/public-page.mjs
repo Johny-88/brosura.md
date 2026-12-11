@@ -3,7 +3,7 @@ import {buildApplication,readClientSource} from '../lib/application-assets.mjs';
 import {renderPublicPage,injectPublicPage} from '../lib/public-renderer.mjs';
 import {createSnapshotRequest,createAliasRequest} from '../lib/public-snapshot.mjs';
 import {publicSeo,injectSeo,publicLocale} from '../lib/public-seo.mjs';
-import {createPublicSnapshotCache} from '../lib/public-snapshot-cache.mjs';
+import {createPublicSnapshotCache,publicCdnPolicy} from '../lib/public-snapshot-cache.mjs';
 const preview=previewConfig(),shell=buildApplication(preview).html;
 const productionKey=preview?null:readClientSource().match(/const AUTH_KEY=["'](sb_publishable_[A-Za-z0-9_-]+)["']/)?.[1];
 const backend=preview||{url:'https://eyzcrtrnpngixcpdvzlg.supabase.co',key:productionKey};
@@ -39,14 +39,14 @@ export default async function handler(req,res){
    }
   }
   const businesses=data.status==='full'?[data.business]:[],items=data.status==='full'?data.items:[];
-  if(asData)return res.status(data.status==='full'?200:404).json({businesses,items});
+  if(asData){if(data.status==='full'){const h=publicCdnPolicy(req,{preview:!!preview,id:data.business.id});if(h)for(const [k,v] of Object.entries(h))res.setHeader(k,v)}return res.status(data.status==='full'?200:404).json({businesses,items})}
   const rendered=renderPublicPage(path,businesses,items,preview,locale);
   // Missing item responses never expose sibling product data in the seed.
   const seed={path,businesses:rendered.found?businesses:[],items:rendered.found?items:[]};
   res.setHeader('X-Brosura-Render','server');
   const document=injectPublicPage(localizedShell,rendered,seed);
   const seo=publicSeo({origin:preview?.origin||'https://brosura.md',path,business:businesses[0],items,rendered,locale});
-  return send(rendered.found?200:404,injectSeo(document,seo));
+  if(rendered.found){const h=publicCdnPolicy(req,{preview:!!preview,id:businesses[0]?.id});if(h)for(const [k,v] of Object.entries(h))res.setHeader(k,v)}return send(rendered.found?200:404,injectSeo(document,seo));
  }catch(e){
   console.error('Public page unavailable',e?.name||'Error');
   res.setHeader('Retry-After','30');

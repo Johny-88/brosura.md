@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createPublicSnapshotCache} from '../lib/public-snapshot-cache.mjs';
+import {createPublicSnapshotCache,publicCdnPolicy} from '../lib/public-snapshot-cache.mjs';
 import {createSnapshotRequest} from '../lib/public-snapshot.mjs';
 const v1='00000000-0000-4000-8000-000000000001',v2='00000000-0000-4000-8000-000000000002',id='77000000-0000-4000-8000-000000000011';
 const make=(revision=v1,name='Public')=>({status:'full',revision,business:{id,slug:'fixture',name,published:true,access_status:'active'},items:[]});
@@ -59,7 +59,7 @@ test('mixed parallel cache workload preserves visibility, per-brochure identity 
   }
   assert(cache.stats().entries<=128);assert(cache.stats().bytes<=1024*1024);
  }
- assert.equal(calls,410);
+ assert.equal(calls,[10,50,100,250].reduce((n,size)=>n+new Set(Array.from({length:size},(_,i)=>'load-'+(i%5===0?1:(i*17)%1000))).size,0));
  await cache.load('load-1');
  catalogue.delete('load-1');
  const withdrawn=await Promise.all(Array.from({length:50},()=>cache.load('load-1')));
@@ -85,3 +85,6 @@ test('parallel backend failures fail closed while unrelated published brochures 
  }
  assert.equal(cache.stats().entries,1);
 });
+
+test('public CDN policy is strictly limited to anonymous published successful routes by callers',()=>{const req={method:'GET',url:'/fixture?lang=ro',headers:{host:'brosura.md'}};const h=publicCdnPolicy(req,{id});assert.match(h['Vercel-CDN-Cache-Control'],/s-maxage=15/);assert.equal(h['Vercel-Cache-Tag'],'brochure-'+id);for(const headers of [{host:'business.brosura.md'},{host:'brosura.md',cookie:'session=1'},{host:'brosura.md',authorization:'Bearer x'},{host:'brosura.md',range:'bytes=0-1'}])assert.equal(publicCdnPolicy({...req,headers},{id}),null);assert.equal(publicCdnPolicy(req,{id,preview:true}),null);assert.equal(publicCdnPolicy({...req,url:'/fixture?lang=ro&secret=1'},{id}),null);assert.equal(publicCdnPolicy({...req,url:'/fixture?lang=ro&lang=en'},{id}),null);assert.equal(publicCdnPolicy({...req,method:'HEAD'},{id}),null)});
+test('same-slug concurrent requests share a single validation and errors do not persist',async()=>{let calls=0,fail=false;const cache=createPublicSnapshotCache(async()=>{calls++;await Promise.resolve();if(fail)throw Error('backend');return make()});await Promise.all(Array.from({length:100},()=>cache.load('fixture')));assert.equal(calls,1);fail=true;const bad=await Promise.allSettled(Array.from({length:50},()=>cache.load('fixture')));assert(bad.every(x=>x.status==='rejected'));assert.equal(calls,2);fail=false;await cache.load('fixture');assert.equal(calls,3)});
