@@ -402,3 +402,39 @@ test('homepage card opens the current personalised brochure URL',async({page})=>
  expect(requests.some(u=>u.includes('mode=data&route=architecture-renamed'))).toBe(true);
  verify();
 });
+
+test('all matched brochure templates render published products and services at mobile and desktop widths',async({page},testInfo)=>{
+ test.setTimeout(120000);
+ const verify=await setup(page);
+ await page.goto(origin+'/architecture-fixture');
+ await expect(page.locator('#app')).toContainText(item.title_ro);
+ const pairs=await page.evaluate(()=>Object.entries(interiorCoverPairs));
+ expect(pairs.length).toBeGreaterThan(20);
+ const service={...item,id:'77000000-0000-4000-8000-000000000022',kind:'service',title_ro:'Serviciu de test',title_en:'Fixture service',price:50,offer_price:null,offer_ends_at:null};
+ const reports=[];
+ for(const [inside,cover] of pairs){
+  const b={...business,design:{inside,cover,sections:['profile','products','services']}};
+  const r=renderPublicPage('/architecture-fixture',[b],[item,service],previewConfig(env));
+  expect(r.found,inside).toBe(true);
+  expect(r.html,inside).toContain(item.title_ro);
+  expect(r.html,inside).toContain(service.title_ro);
+  reports.push({inside,cover,htmlBytes:Buffer.byteLength(r.html)});
+ }
+ // Exercise actual template markup in a browser; no real accounts or network.
+ // Visual dimensions only; not a pixel-by-pixel comparison or interactive E2E test.
+ for(const width of [390,1440]){
+  await page.setViewportSize({width,height:844});
+  for(const [inside,cover] of pairs){
+   const b={...business,design:{inside,cover,sections:['profile','products','services']}};
+   const r=renderPublicPage('/architecture-fixture',[b],[item,service],previewConfig(env));
+   const dimensions=await page.evaluate(markup=>{
+    const app=document.querySelector('#app');app.classList.add('public-brochure-page');app.innerHTML=markup;
+    return {viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth};
+   },r.html);
+   expect(dimensions.scroll,inside+' at '+width).toBeLessThanOrEqual(dimensions.viewport+2);
+  }
+ }
+ console.log('STAGE11_TEMPLATE_MATRIX',JSON.stringify({pairs:pairs.length,widths:[390,1440],reports}));
+ await testInfo.attach('stage11-template-matrix.json',{body:JSON.stringify(reports,null,2),contentType:'application/json'});
+ verify();
+});
