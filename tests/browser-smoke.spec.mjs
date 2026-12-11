@@ -568,3 +568,10 @@ test('template cards show only names and all interior thumbnails begin at the ac
  for(const side of ['inside','cover']){await page.locator('[data-action="design-side"][data-key="'+side+'"]').click();const cards=await page.locator('.preset-grid .preset-choice').evaluateAll(nodes=>nodes.map(n=>({children:[...n.children].map(x=>x.classList.contains('template-thumbnail-slot')?'thumbnail':x.tagName.toLowerCase()),name:n.querySelector(':scope > small')?.textContent.trim()})));expect(cards.length).toBeGreaterThan(40);for(const c of cards){expect(c.children).toEqual(['thumbnail','small']);expect(c.name).toBeTruthy()}}
  verify();
 });
+
+
+test('Nordic Linen recommendation pair occupies one full-width row below title and price on desktop',async({page})=>{
+ const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
+ await page.setViewportSize({width:1440,height:900});await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();await page.locator('.workspace-sub-nav [data-key="design"]').click();await page.locator('[data-action="design-side"][data-key="inside"]').click();await page.locator('[data-action="template-inspect"][data-key="inside:nordic-linen"]').first().click();
+ const groups=page.locator('.brochure-preview-interior .agency-product-card > .recommendation-badges').filter({has:page.locator('.recommendation-featured')}).filter({has:page.locator('.recommendation-popular')});await expect(groups.first()).toBeVisible();const rows=await groups.evaluateAll(els=>els.map(el=>{const r=[...el.children].map(b=>b.getBoundingClientRect()),p=el.getBoundingClientRect();return {sameRow:Math.abs(r[0].top-r[1].top)<1,contained:r.every(b=>b.right<=p.right+1),gap:r[1].left-r[0].right}}));for(const r of rows){expect(r.sameRow).toBe(true);expect(r.contained).toBe(true);expect(r.gap).toBeGreaterThanOrEqual(4)}verify();
+});

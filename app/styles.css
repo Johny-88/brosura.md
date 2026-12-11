@@ -2687,3 +2687,8 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .template-thumbnail-slot .legacy-preview-stage{top:0;left:0;bottom:auto;transform-origin:top left}
 .biz-workspace .current-design-card{display:flex;flex-direction:column;align-items:stretch;gap:0;width:100%;max-width:180px;padding:7px}
 .legacy-preview-stage .brochure-header-tools > [data-legacy-control] > .icon{display:block;width:18px!important;height:18px!important;min-width:18px;min-height:18px;max-width:none!important;max-height:none!important;flex:none}
+
+/* Keep each recommendation badge intact; the Nordic card gives the badge pair the full card width rather than the title column beside the price. */
+.recommendation-badges > .recommendation-badge{white-space:nowrap;overflow-wrap:normal;word-break:normal;flex:0 0 auto}
+.signature-nordic-linen .agency-product-card > .recommendation-badges{width:100%;gap:5px;margin:4px 0 2px}
+@media(min-width:768px){.signature-nordic-linen .agency-product-card > .recommendation-badges{flex-wrap:nowrap}}
