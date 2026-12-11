@@ -1,0 +1,24 @@
+name: Final architecture production verification
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: final-architecture-read-only
+  cancel-in-progress: false
+jobs:
+  production-read-only:
+    if: github.head_ref == 'release/final-architecture-gate'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Bounded live production HTTP test
+        run: node tests/final-production-readonly.mjs
+      - run: npm install --no-save --ignore-scripts @playwright/test@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - name: Read-only mobile lab
+        run: node tests/production-mobile-baseline.mjs
