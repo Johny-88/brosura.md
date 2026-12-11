@@ -25,7 +25,7 @@ async function requestDiscoveryPage(category,words,after){
  const ids=response.businesses.map(b=>b.id);let prior=after||'';
  for(const id of ids){if(typeof id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)||id<=prior)throw Error('Invalid discovery cursor');prior=id}
  if(!ids.length&&response.has_more)throw Error('Invalid empty discovery page');
- const items=ids.length?await publicCataloguePages('items',publicItemQuery+'&business_id=in.('+ids.join(',')+')'):[];
+ const items=ids.length?await publicCataloguePages('items',publicItemQuery+'&offer_price=not.is.null&price=not.is.null&business_id=in.('+ids.join(',')+')'):[];
  const groups=catalogueItemsByBusiness(items);
  return {rows:response.businesses.map(b=>localizeBusiness(b,groups.get(b.id)||[])),categories:response.categories.filter(k=>Object.hasOwn(categories,k)),total:response.total,hasMore:response.has_more,cursor:ids.at(-1)||after};
 }

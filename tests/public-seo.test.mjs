@@ -31,3 +31,10 @@ test('sitemap index splits oversized shard, preserves absolute canonical URLs',(
  assert.throws(()=>sitemapIndex(origin,[{kind:'item',prefix:'zz',count:1}]));
  assert.equal(sitemapRoute('item-77-3').page,3);assert.equal(sitemapRoute('item-77-0'),null);
 });
+
+test('home website and organization graph, truthful item and category breadcrumbs',()=>{
+ const home=homeSeo(origin).graph['@graph'];assert(home.some(x=>x['@type']==='WebSite'));assert(home.some(x=>x['@type']==='Organization'));
+ const itemSeo=make('/fixture/'+item.id);const crumb=itemSeo.graph['@graph'].find(x=>x['@type']==='BreadcrumbList');
+ assert.equal(crumb.itemListElement[2].item,origin+'/fixture/'+item.id);
+ const cat=make('/fixture/category/group-test');assert(cat.graph['@graph'].some(x=>x['@type']==='CollectionPage'));
+});

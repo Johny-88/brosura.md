@@ -1,6 +1,8 @@
 import {previewConfig} from '../lib/preview-environment.mjs';
 import {homeSeo,injectSeo} from '../lib/public-seo.mjs';
 import {buildApplication} from '../lib/application-assets.mjs';
+import {discoveryLabels,renderDiscoveryPage,injectDiscoveryPage} from '../lib/public-renderer.mjs';
+import {loadFirstDiscovery} from '../lib/public-discovery.mjs';
 const preview=previewConfig();
 const BASE=preview?preview.url+'/rest/v1/rpc/':'https://eyzcrtrnpngixcpdvzlg.supabase.co/rest/v1/rpc/';
 const KEY=preview?preview.key:"sb_publishable_XTlx-4HSw6j2g2Xtl1GBOw_LH_-aPxN";
@@ -33,7 +35,12 @@ export default async function handler(req,res){
   if(mode==='home'){
    res.setHeader('Content-Type','text/html; charset=utf-8');
    if(state.paused&&!state.allowed)return res.status(200).send(holding());
-   const html=state.paused||host==='business.brosura.md'?buildApplication(preview).html:injectSeo(buildApplication(preview).html,homeSeo(preview?.origin||'https://brosura.md'));
+   let html=state.paused||host==='business.brosura.md'?buildApplication(preview).html:injectSeo(buildApplication(preview).html,homeSeo(preview?.origin||'https://brosura.md'));
+   if(host!=='business.brosura.md')try{
+    const data=await loadFirstDiscovery({url:preview?.url||'https://eyzcrtrnpngixcpdvzlg.supabase.co',key:KEY,labels:discoveryLabels(preview)});
+    html=injectDiscoveryPage(html,renderDiscoveryPage(data,preview),data);
+    res.setHeader('X-Brosura-Render','server-discovery');
+   }catch{res.setHeader('X-Brosura-Render','client-fallback')}
    const initial=state.paused?'preview':'live';
    return res.status(200).send(html.replace('<head>','<head><meta name="brosura-homepage-gate" content="'+initial+'">'));
   }

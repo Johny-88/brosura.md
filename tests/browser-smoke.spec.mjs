@@ -438,3 +438,20 @@ test('all matched brochure templates render published products and services at m
  await testInfo.attach('stage11-template-matrix.json',{body:JSON.stringify(reports,null,2),contentType:'application/json'});
  verify();
 });
+
+test('server rendered discovery hydrates without duplicate first page request and retains links',async({page})=>{
+ const {renderDiscoveryPage,injectDiscoveryPage}=await import('../lib/public-renderer.mjs');
+ const catalogueRequests=[];const verify=await setup(page,{catalogueRequests});
+ const data={businesses:[business],items:[item],categories:['other'],total:1,has_more:false};
+ const rendered=renderDiscoveryPage(data,previewConfig(env));
+ const document=injectDiscoveryPage(html,rendered,data).replace('<head>','<head><meta name="brosura-homepage-gate" content="live">');
+ await page.route(origin+'/',route=>route.fulfill({body:document,contentType:'text/html; charset=utf-8'}));
+ await page.goto(origin+'/');
+ await expect(page.locator('#gallery')).toContainText(business.name);
+ await expect(page.locator('#brosura-home-seed')).toHaveCount(0);
+ expect(catalogueRequests).toEqual([]);
+ await page.locator('#gallery a[href="/architecture-fixture"]').first().click();
+ await expect(page).toHaveURL(origin+'/architecture-fixture');
+ await expect(page.locator('#app')).toContainText(item.title_ro);
+ verify();
+});
