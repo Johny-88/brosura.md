@@ -7,17 +7,20 @@ import {prepareHtml,previewConfig} from '../lib/preview-environment.mjs';
 const source=readInlineSource();
 const env={VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'architecture/development',VERCEL_URL:'fixture-preview.vercel.app',BROSURA_TEST_SUPABASE_URL:'https://qynruylnpbfahlswarbe.supabase.co',BROSURA_TEST_SUPABASE_KEY:'sb_publishable_fixture_not_a_real_key'};
 const preview=previewConfig(env);
-test('external asset round trip exactly preserves the prepared legacy application',()=>{
+test('static CSS unchanged and management code split into separately hashed lazy bundles',()=>{
  for(const config of [null,preview]){
-  const {html,assets}=buildApplication(config);
-  let roundTrip=html;
-  for(const [path,a] of Object.entries(assets)){
-   assert.match(path,/^\/assets\/app-[a-f0-9]{32}\.(css|js)$/);
-   if(path.endsWith('.css'))roundTrip=roundTrip.replace('<link rel="stylesheet" href="'+path+'">',()=>'<style>'+a.body+'</style>');
-   else roundTrip=roundTrip.replace('<script src="'+path+'"></script>',()=>'<script>'+a.body+'</script>');
+  const a=buildApplication(config),prepared=prepareHtml(source,config),core=a.assets[a.corePath].body;
+  const cssPath=Object.keys(a.assets).find(p=>p.endsWith('.css'));
+  assert.equal(a.assets[cssPath].body,prepared.match(/<style>([\s\S]*?)<\/style>/)[1]);
+  assert(a.html.includes(a.corePath));
+  for(const [name,path] of Object.entries(a.chunkPaths)){
+   assert.match(path,/^\/assets\/app-[a-f0-9]{32}\.js$/);
+   assert(!a.html.includes(path));assert(core.includes(path));assert(a.assets[path].body.length>1000);
   }
-  assert.equal(roundTrip,prepareHtml(source,config));
-  assert(Buffer.byteLength(html)<5000);
+  assert(!core.includes('function adminDashboard('));assert(!core.includes('function campaignHub('));
+  assert(a.assets[a.chunkPaths.admin].body.includes('function adminDashboard('));
+  assert(a.assets[a.chunkPaths.business].body.includes('function campaignHub('));
+  assert(Buffer.byteLength(core)<650000);assert(Buffer.byteLength(a.html)<5000);
  }
 });
 test('preview assets fail closed and isolate production configuration',()=>{
@@ -34,7 +37,7 @@ test('identical bytes have identical asset names; a client change invalidates on
  const a=buildApplication(preview),b=buildApplication(preview),c=buildApplication(preview,source.replace('</script>','\n// asset revision\n</script>'));
  assert.deepEqual(a,b);
  const cssPath=x=>Object.keys(x.assets).find(p=>p.endsWith('.css'));
- const jsPath=x=>Object.keys(x.assets).find(p=>p.endsWith('.js'));
+ const jsPath=x=>x.corePath;
  assert.equal(cssPath(a),cssPath(c));assert.notEqual(jsPath(a),jsPath(c));
 });
 test('static assets are immutable and excluded from shell rewrites; HTML remains private',()=>{
@@ -48,10 +51,10 @@ test('delivery size budgets prevent accidental growth of the shared application'
  // Baseline after Stage 7 and the draft publication/exit-warning changes:
  // ~714 kB client JS and ~419 kB CSS. Limits are deliberately explicit
  // with modest headroom. These are size budgets, not Core Web Vitals SLOs.
- const limits={html:5000,js:780000,css:465000};
+ const limits={html:5000,js:650000,css:465000,admin:100000,business:110000};
  for(const [label,config] of [['production',null],['isolated preview',preview]]){
-  const {html,assets}=buildApplication(config);
-  const parts=[['html',html],...Object.entries(assets).map(([path,asset])=>[path.endsWith('.js')?'js':'css',asset.body])];
+  const {html,assets,corePath:appCore,chunkPaths}=buildApplication(config);
+  const parts=[['html',html],...Object.entries(assets).map(([path,asset])=>[path===appCore?'js':path===chunkPaths.admin?'admin':path===chunkPaths.business?'business':'css',asset.body])];
   for(const [kind,body] of parts){
    const bytes=Buffer.byteLength(body);
    const gzip=gzipSync(body).length;

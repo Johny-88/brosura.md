@@ -455,3 +455,14 @@ test('server rendered discovery hydrates without duplicate first page request an
  await expect(page.locator('#app')).toContainText(item.title_ro);
  verify();
 });
+
+test('anonymous discovery and brochure do not load management bundles',async({page})=>{
+ const a=buildApplication(previewConfig(env)),requests=[];
+ page.on('request',r=>requests.push(new URL(r.url()).pathname));
+ const verify=await setup(page);
+ await page.goto(origin+'/');await expect(page.locator('#gallery')).toContainText(business.name);
+ await page.locator('#gallery a[href="/architecture-fixture"]').first().click();
+ await expect(page.locator('#app')).toContainText(item.title_ro);
+ expect(requests).not.toContain(a.chunkPaths.admin);expect(requests).not.toContain(a.chunkPaths.business);
+ verify();
+});
