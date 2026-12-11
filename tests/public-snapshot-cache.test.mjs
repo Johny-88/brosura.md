@@ -64,7 +64,7 @@ test('mixed parallel cache workload preserves visibility, per-brochure identity 
  catalogue.delete('load-1');
  const withdrawn=await Promise.all(Array.from({length:50},()=>cache.load('load-1')));
  assert(withdrawn.every(x=>x.data.status==='missing'));
- catalogue.set('load-1',{...make(v2,'Republished'),business:{...make().business,slug:'load-1'}});
+ catalogue.set('load-1',{...make(v2,'Republished'),business:{...make(v2,'Republished').business,slug:'load-1',id:'fixture-id-1'}});
  const republished=await Promise.all(Array.from({length:50},()=>cache.load('load-1')));
  assert(republished.every(x=>x.data.revision===v2&&x.data.business.name==='Republished'));
 });
