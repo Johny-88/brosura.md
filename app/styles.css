@@ -2673,3 +2673,7 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .brochure-header-tools{margin-inline:auto;justify-self:center}
 .signature-interior .gallerywall-tools:has(.brochure-header-tools){display:grid;grid-template-columns:minmax(0,1fr)}
 .signature-interior .gallerywall-tools > .brochure-header-tools{grid-column:1/-1}
+
+/* A single toolbar must not enlarge an implicit grid track on narrow screens. */
+.signature-interior :is(.accordion-hero,.pricelist-hero,.alphabet-hero,.portfolio-intro,.poster-intro,.dealbook-intro,.tabshop-intro,.premium-social-body,.premium-portrait-copy,.premium-split-copy,.premium-prism-copy,.premium-float-copy,.premium-cinema-caption,.premium-book-picture){grid-template-columns:minmax(0,1fr);min-width:0}
+.signature-interior .sig-hero > .brochure-header-tools{grid-column:1/-1}
