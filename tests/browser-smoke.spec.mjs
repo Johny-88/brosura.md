@@ -51,7 +51,7 @@ async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueReq
    }
    let data=url.pathname.endsWith('/businesses')?discoveryBusinesses:url.pathname.endsWith('/items')?discoveryItems:url.pathname.endsWith('/settings')?{external:{google:oauth,facebook:oauth}}:[];
    if(url.pathname.endsWith('/businesses')||url.pathname.endsWith('/items'))catalogueRequests.push(url.href);
-   if(url.pathname.endsWith('/businesses')&&url.searchParams.has('or'))data=data.filter(row=>{const s=url.searchParams.get('or').match(/slug\.eq\.([a-z0-9-]+)/)?.[1];return row.slug===s||row.custom_slug===s||row.slug_aliases?.includes(s)});
+   if(url.pathname.endsWith('/businesses')&&url.searchParams.has('or'))data=data.filter(row=>{const filter=url.searchParams.get('or'),single=filter.match(/slug\.eq\.([a-z0-9-]+)/)?.[1],many=filter.match(/slug\.in\.\(([^)]+)\)/)?.[1].split(',')||[],slugs=new Set(single?[single]:many);return slugs.has(row.slug)||slugs.has(row.custom_slug)||row.slug_aliases?.some(s=>slugs.has(s))});
    if(url.pathname.endsWith('/items')&&url.searchParams.has('business_id')){const v=url.searchParams.get('business_id');data=data.filter(row=>v.startsWith('eq.')?row.business_id===v.slice(3):v.startsWith('in.(')&&v.slice(4,-1).split(',').includes(row.business_id));}
    if(Array.isArray(data)&&url.searchParams.get('id')?.startsWith('gt.'))data=data.filter(row=>row.id>url.searchParams.get('id').slice(3));
    return route.fulfill({status:200,headers,json:data});
@@ -483,5 +483,20 @@ test('localized public navigation synchronizes canonical and clears SEO on priva
  await page.locator('a[data-route="/cabinet"]').first().click();
  await expect(page).toHaveURL(origin+'/cabinet');
  await expect(page.locator('head [data-brosura-seo]')).toHaveCount(0);
+ verify();
+});
+
+
+test('signed-in discovery and cabinet do not download the entire public catalogue',async({page})=>{
+ const catalogueRequests=[];const extra=Array.from({length:29},(_,n)=>({...business,id:'77000000-0000-4000-8000-'+String(100+n).padStart(12,'0'),slug:'other-fixture-'+n,name:'Other fixture '+n}));
+ const saved=extra[28];const verify=await setup(page,{authenticatedRole:'consumer',savedSelections:[{target_key:saved.slug,kind:'favorite'}],catalogueRequests,discoveryBusinesses:[business,...extra]});
+ await mockSignIn(page,'/cabinet');await expect(page.locator('.visitor-cabinet')).toBeVisible();
+ await page.locator('.visitor-cabinet-nav a[href="/cabinet/favorites"]').click();await expect(page.locator('.cabinet-selection-card')).toContainText(saved.name);
+ expect(catalogueRequests.some(s=>new URL(s).searchParams.get('or')?.includes(saved.slug))).toBe(true);
+ await page.evaluate(()=>go('/'));await expect(page.locator('#gallery')).toContainText(business.name);await expect(page.locator('#gallery')).not.toContainText(saved.name);
+ await page.locator('#gallery a[href="/architecture-fixture"]').first().click();await expect(page.locator('#app')).toContainText('Produs de test');
+ expect(catalogueRequests.some(s=>new URL(s).pathname.endsWith('/rpc/brosura_discovery_page_v2'))).toBe(true);
+ expect(catalogueRequests.some(s=>new URL(s).pathname==='/api/public-page')).toBe(true);
+ for(const raw of catalogueRequests){const u=new URL(raw);if(u.pathname.endsWith('/businesses'))expect(u.searchParams.has('or')).toBe(true);if(u.pathname.endsWith('/items'))expect(u.searchParams.has('business_id')).toBe(true)}
  verify();
 });
