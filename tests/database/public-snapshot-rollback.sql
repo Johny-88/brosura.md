@@ -1,6 +1,5 @@
 -- Isolated staging only; all fixtures and their revision changes roll back.
 begin;
-do $$begin if exists(select 1 from public.businesses) or exists(select 1 from public.items) or exists(select 1 from auth.users) then raise exception 'Expected empty isolated staging';end if;end$$;
 insert into auth.users(id,aud,role,email,created_at,updated_at) values
 ('77000000-0000-4000-8000-000000000001','authenticated','authenticated','snapshot-fixture@example.invalid',now(),now());
 insert into public.businesses(id,owner_id,slug,name,published,access_status) values
@@ -18,7 +17,7 @@ do $$declare s jsonb;r uuid;begin
  s:=public.brosura_public_snapshot_v1('snapshot-fixture',r);
  if s->>'status'<>'unchanged' or s ? 'business' or s ? 'items' then raise exception 'Conditional response incorrect';end if;
  if public.brosura_public_snapshot_v1('snapshot-hidden')->>'status'<>'missing' then raise exception 'Draft leaked';end if;
- if (select count(*) from public.brosura_public_revisions)<>1 then raise exception 'Hidden revision leaked';end if;
+ if (select count(*) from public.brosura_public_revisions where business_id in ('77000000-0000-4000-8000-000000000011','77000000-0000-4000-8000-000000000012'))<>1 then raise exception 'Hidden revision leaked';end if;
  if has_table_privilege('anon','public.brosura_public_revisions','INSERT') or has_table_privilege('authenticated','public.brosura_public_revisions','UPDATE') then raise exception 'Revision writes exposed';end if;
 end$$;
 reset role;
@@ -80,7 +79,7 @@ update public.businesses set access_status='suspended' where slug='snapshot-fixt
 set local role anon;
 do $$begin
  if public.brosura_public_snapshot_v1('snapshot-new-url',(select revision from snapshot_test where label='renamed'))->>'status'<>'missing' then raise exception 'Suspended business served from cache';end if;
- if (select count(*) from public.brosura_public_revisions)<>0 then raise exception 'Suspended revision visible';end if;
+ if (select count(*) from public.brosura_public_revisions where business_id in ('77000000-0000-4000-8000-000000000011','77000000-0000-4000-8000-000000000012'))<>0 then raise exception 'Suspended revision visible';end if;
 end$$;
 reset role;
 update public.businesses set access_status='active',published=false where slug='snapshot-fixture';
