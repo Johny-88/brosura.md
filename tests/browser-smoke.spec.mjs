@@ -441,6 +441,13 @@ test('all matched brochure templates render published products and services at m
    expect(dimensions.scroll,inside+' at '+width).toBeLessThanOrEqual(dimensions.viewport+2);
    expect(dimensions.shortcuts.map(b=>b.kind),inside).toEqual(['contacts','hours','address']);
    const bespoke=['atelier-magazine','heritage-arch','nouveau-bento','alabaster-glass'].includes(inside);
+   if(inside==='kaizen'){
+    expect(dimensions.toolbarCount).toBe(1);expect(dimensions.actions).toEqual(['contacts','hours','address','favorites','webFollows','alerts','share']);
+    const arc=await page.locator('header.sig-hero .brochure-header-tools').evaluate(t=>{const b=[...t.querySelectorAll('button')].map(e=>e.getBoundingClientRect());return {y:b.map(r=>r.top+r.height/2),w:b.map(r=>r.width),gaps:b.slice(1).map((r,i)=>r.left-b[i].right),ratio:t.parentElement.getBoundingClientRect().width/t.parentElement.parentElement.getBoundingClientRect().width}});
+    expect(arc.y[1]-arc.y[0]).toBeGreaterThan(5);expect(arc.y[3]-arc.y[0]).toBeGreaterThan(10);expect(arc.y[5]-arc.y[6]).toBeGreaterThan(5);expect(arc.ratio).toBeGreaterThanOrEqual(width===1440?.4:.9);expect(Math.min(...arc.w)).toBeGreaterThanOrEqual(20);expect(Math.min(...arc.gaps)).toBeGreaterThanOrEqual(0);
+    for(const glyph of dimensions.glyphs){expect(glyph.width).toBeCloseTo(18,0);expect(glyph.height).toBeCloseTo(18,0);expect(glyph.dx).toBeLessThan(1);expect(glyph.dy).toBeLessThan(1)}
+    continue;
+   }
    if(bespoke){
     expect(dimensions.toolbarCount,inside).toBe(1);
     expect(dimensions.actions,inside).toEqual(['contacts','hours','address','favorites','webFollows','alerts','share']);
