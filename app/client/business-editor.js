@@ -395,7 +395,7 @@ function restorePublicPageScroll(){
 let setupTemplateChoices={cover:null,inside:null},setupTemplateDesigns={cover:null,inside:null};
 function availableTemplatePresets(side){
  const interiors=[...designPresets.filter(p=>agencyStyles.some(t=>t.id===p.id)),...designPresets.filter(p=>Object.hasOwn(premiumInteriorMap,p.id)),...designPresets.filter(p=>!agencyStyles.some(t=>t.id===p.id)&&!proTemplateIds.includes(p.id)&&!Object.hasOwn(premiumInteriorMap,p.id))];
- const retired=new Set(['haute-edition','vertigo','signature-edit']);
+ const retired=new Set(['haute-edition','vertigo','signature-edit','atelier-magazine','heritage-arch','nouveau-bento','alabaster-glass']);
  const ordered=[...interiors.filter(p=>!luxuryBatchIds.includes(p.id)),...luxuryBatchIds.filter(id=>!retired.has(id)).map(id=>interiors.find(p=>p.id===id)).filter(Boolean)];
  return side==='cover'?ordered.map(p=>coverPreset(interiorCoverPairs[p.id])):ordered;
 }
