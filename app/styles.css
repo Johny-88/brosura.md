@@ -2692,3 +2692,7 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .recommendation-badges > .recommendation-badge{white-space:nowrap;overflow-wrap:normal;word-break:normal;flex:0 0 auto}
 .signature-nordic-linen .agency-product-card > .recommendation-badges{width:100%;gap:5px;margin:4px 0 2px}
 @media(min-width:768px){.signature-nordic-linen .agency-product-card > .recommendation-badges{flex-wrap:nowrap}}
+
+@media(min-width:768px){.workspace-navigation-shell .workspace-main-nav{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:767px){.workspace-main-nav .workspace-payments{grid-column:1/-1}}
+.business-landing .landing-plan-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:800px;margin:auto}.business-landing .landing-plan-grid article{display:grid;gap:12px;align-content:start}.business-landing .landing-plan-price strong{font-size:30px;color:var(--land-ink)}.business-landing .landing-plan-price s{opacity:.7}@media(max-width:600px){.business-landing .landing-plan-grid{grid-template-columns:1fr}}
