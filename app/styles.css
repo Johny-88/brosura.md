@@ -1702,8 +1702,8 @@ html.has-workspace-action-bar .workspace-action-bar{background:var(--paper)}
 .biz-workspace .color-fields input[type=color]{border:1px solid var(--line);border-radius:7px;background:var(--dash-surface);width:38px;height:38px;flex:none;cursor:pointer}
 .biz-workspace .biz-form .item-save-status:empty{display:none}
 .biz-workspace .profile-images-shortcut .btn{gap:8px}
-.biz-workspace #biz-details>h3{padding-top:16px;border-top:1px solid var(--line);margin:6px 0 0}
-@media(min-width:760px){.biz-workspace #biz-details,.biz-workspace #biz-item{grid-template-columns:repeat(2,minmax(0,1fr))}.biz-workspace #biz-details>:not(.field),.biz-workspace #biz-item>:not(.field),.biz-workspace #biz-details>.field:has(textarea),.biz-workspace #biz-details>.biz-phone-field,.biz-workspace #biz-item>.field:has(textarea),.biz-workspace #biz-item>.field:has(input[type=file]),.biz-workspace #biz-item>.item-category-field{grid-column:1/-1}}
+.biz-workspace #biz-details .details-contacts-group>h3{padding-top:16px;border-top:1px solid var(--line);margin:6px 0 0}
+@media(min-width:760px){.biz-workspace #biz-details,.biz-workspace #biz-item{grid-template-columns:repeat(2,minmax(0,1fr))}.biz-workspace #biz-details>:not(.field):not(.details-profile-group):not(.details-contacts-group),.biz-workspace #biz-details :is(.details-profile-group,.details-contacts-group)>:not(.field),.biz-workspace #biz-item>:not(.field),.biz-workspace #biz-details :is(.details-profile-group,.details-contacts-group)>.field:has(textarea),.biz-workspace #biz-details .details-contacts-group>.biz-phone-field,.biz-workspace #biz-item>.field:has(textarea),.biz-workspace #biz-item>.field:has(input[type=file]),.biz-workspace #biz-item>.item-category-field{grid-column:1/-1}}
 @media(max-width:640px){.biz-workspace :is(.biz-form,.studio-controls,.business-notice-form,.campaign-editor) :is(input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]),select,textarea){font-size:16px}.biz-workspace .hours-edit-row{padding:10px}.biz-workspace .hours-times{max-width:none}.biz-workspace .template-text-field .btn{padding:8px 10px}}
 @media(max-width:360px){.biz-workspace .color-fields{grid-template-columns:1fr}.biz-workspace .hours-edit-row{align-items:stretch}.biz-workspace .hours-times{flex-basis:100%}}
 
@@ -2696,3 +2696,17 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 @media(min-width:768px){.workspace-navigation-shell .workspace-main-nav{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:767px){.workspace-main-nav .workspace-payments{grid-column:1/-1}}
 .business-landing .landing-plan-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:800px;margin:auto}.business-landing .landing-plan-grid article{display:grid;gap:12px;align-content:start}.business-landing .landing-plan-price strong{font-size:30px;color:var(--land-ink)}.business-landing .landing-plan-price s{opacity:.7}@media(max-width:600px){.business-landing .landing-plan-grid{grid-template-columns:1fr}}
+
+/* Desktop-only profile/contact layout; keep existing mobile form flow. */
+#biz-details :is(.details-profile-group,.details-contacts-group){display:contents}
+#biz-details .details-desktop-heading{display:none}
+@media(min-width:1024px){
+ .biz-workspace #biz-details{grid-template-columns:minmax(0, .9fr) minmax(0, 1.1fr);gap:20px;align-items:start}
+ .biz-workspace #biz-details :is(.details-profile-group,.details-contacts-group){display:grid;grid-column:auto;gap:14px;min-width:0;padding:20px;border:1px solid var(--line);border-radius:var(--dash-inner-radius);background:var(--dash-surface);align-content:start}
+ .biz-workspace #biz-details :is(.details-desktop-heading,.details-contacts-group>h3){display:block;margin:0;padding:0 0 14px;border:0;border-bottom:1px solid var(--line);font-size:18px;line-height:1.3;font-weight:650}
+ .biz-workspace #biz-details .details-contacts-group>.field{padding:12px;border:1px solid var(--line);border-radius:var(--dash-inner-radius);background:var(--dash-subtle);min-width:0}
+ .biz-workspace #biz-details .details-contacts-group input{background:var(--dash-surface)}
+ .biz-workspace #biz-details .details-contacts-group .biz-phone-field>.btn{align-self:start;justify-self:start;width:auto;max-width:100%;min-height:36px;padding:8px 14px;margin-top:0;font-size:13px}
+ .biz-workspace #biz-details .details-contacts-group .biz-phone-row .iconbtn{width:36px;height:36px;flex:0 0 36px}
+ .biz-workspace #biz-details>.address-editor{grid-column:1/-1}
+}

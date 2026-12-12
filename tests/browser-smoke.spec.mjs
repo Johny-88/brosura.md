@@ -584,3 +584,21 @@ for(const plan of ['standard','plus'])test('push is included; SMS and payment li
  await page.locator('[data-action="biz-notice-channel"][data-key="sms"]').click();const modal=page.locator('.billing-modal');await expect(modal).toContainText('Business Plus');await expect(modal).toContainText('În curând');await expect(modal).not.toContainText(/furnizor|provider|plăți online/i);await modal.locator('[data-action="close"]').last().click();
  await page.locator('.workspace-main-nav [data-key="payments"]').click();await expect(modal).toContainText('Linkuri de plată');await expect(modal).toContainText('În curând');verify();
 });
+
+
+test('profile and contacts use desktop cards and retain the mobile form flow',async({page})=>{
+ const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
+ await page.setViewportSize({width:1440,height:900});await mockSignIn(page,'/business/cabinet');
+ const form=page.locator('#biz-details');await expect(form).toBeVisible();
+ const geometry=await form.evaluate(f=>{const p=f.querySelector('.details-profile-group').getBoundingClientRect(),c=f.querySelector('.details-contacts-group').getBoundingClientRect();return {aligned:Math.abs(p.top-c.top)<2,sideBySide:c.left>=p.right+12,overflow:f.scrollWidth>f.clientWidth+1}});
+ expect(geometry).toEqual({aligned:true,sideBySide:true,overflow:false});
+ await form.locator('[data-action="biz-phone-add"]').click();await expect(form.locator('#biz-phone-list input')).toHaveCount(2);
+ await form.locator('#biz-phone-list [data-action="biz-phone-remove"]').last().click();await expect(form.locator('#biz-phone-list input')).toHaveCount(1);
+ await page.setViewportSize({width:390,height:844});
+ await expect(form.locator('.details-desktop-heading')).toBeHidden();
+ expect(await form.locator('.details-profile-group').evaluate(e=>getComputedStyle(e).display)).toBe('contents');
+ expect(await form.locator('.details-contacts-group').evaluate(e=>getComputedStyle(e).display)).toBe('contents');
+ const mobile=await form.evaluate(f=>{const p=f.querySelector('[name="name"]').getBoundingClientRect(),c=f.querySelector('#biz-phone-list input').getBoundingClientRect();return {stacked:c.top>p.bottom,overflow:f.scrollWidth>f.clientWidth+1}});
+ expect(mobile).toEqual({stacked:true,overflow:false});await expect(form.getByRole('button',{name:'Salvează',exact:true})).toBeVisible();verify();
+});
