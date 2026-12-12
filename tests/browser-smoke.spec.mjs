@@ -595,7 +595,7 @@ test('profile and contacts use desktop cards without changing mobile field layou
  const a=await profile.boundingBox(),b=await contacts.boundingBox();expect(a.x+a.width).toBeLessThan(b.x);expect(Math.abs(a.y-b.y)).toBeLessThan(2);
  await form.locator('input[name="phones"]').first().fill('+37369123456');
  await form.locator('[data-action="biz-phone-add"]').click();await expect(form.locator('input[name="phones"]')).toHaveCount(2);
- await form.locator('[data-action="biz-phone-remove"]').last().click();await expect(form.locator('input[name="phones"]')).toHaveCount(1);
+ await form.locator('#biz-phone-list [data-action="biz-phone-remove"]').last().click();await expect(form.locator('input[name="phones"]')).toHaveCount(1);
  await expect(form.locator('input[name="phones"]').first()).toHaveValue('+37369123456');
  for(const kind of ['whatsapp','viber']){
   await form.locator('[data-action="biz-messaging-add"][data-key="'+kind+'"]').click();
