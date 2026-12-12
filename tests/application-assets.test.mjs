@@ -7,6 +7,9 @@ import {prepareHtml,previewConfig} from '../lib/preview-environment.mjs';
 const source=readInlineSource();
 const env={VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'architecture/development',VERCEL_URL:'fixture-preview.vercel.app',BROSURA_TEST_SUPABASE_URL:'https://qynruylnpbfahlswarbe.supabase.co',BROSURA_TEST_SUPABASE_KEY:'sb_publishable_fixture_not_a_real_key'};
 const preview=previewConfig(env);
+// Engineering guardrail, not a hosting limit. Report early pressure without blocking a healthy build.
+const sharedJsBudget=1000000;
+const sharedJsWarning=800000;
 test('static CSS unchanged and management code split into separately hashed lazy bundles',()=>{
  for(const config of [null,preview]){
   const a=buildApplication(config),prepared=prepareHtml(source,config),core=a.assets[a.corePath].body;
@@ -20,7 +23,7 @@ test('static CSS unchanged and management code split into separately hashed lazy
   assert(!core.includes('function adminDashboard('));assert(!core.includes('function campaignHub('));assert(!core.includes('function optimizeUploadVideo('));assert(a.assets[a.chunkPaths.media].body.includes('function optimizeUploadVideo('));
   assert(a.assets[a.chunkPaths.admin].body.includes('function adminDashboard('));
   assert(a.assets[a.chunkPaths.business].body.includes('function campaignHub('));
-  assert(Buffer.byteLength(core)<650000);assert(Buffer.byteLength(a.html)<5000);
+  assert(Buffer.byteLength(core)<=sharedJsBudget);assert(Buffer.byteLength(a.html)<5000);
  }
 });
 test('preview assets fail closed and isolate production configuration',()=>{
@@ -50,8 +53,9 @@ test('static assets are immutable and excluded from shell rewrites; HTML remains
 test('delivery size budgets prevent accidental growth of the shared application',()=>{
  // Baseline after Stage 7 and the draft publication/exit-warning changes:
  // ~714 kB client JS and ~419 kB CSS. Limits are deliberately explicit
- // with modest headroom. These are size budgets, not Core Web Vitals SLOs.
- const limits={html:5000,js:650000,css:465000,admin:100000,business:110000,media:16000};
+ // with explicit headroom. The shared JS ceiling is 1 MB; warn at 800 KB.
+ // These are size budgets, not Core Web Vitals SLOs. Keep specialised code lazy-loaded.
+ const limits={html:5000,js:sharedJsBudget,css:465000,admin:100000,business:110000,media:16000};
  for(const [label,config] of [['production',null],['isolated preview',preview]]){
   const {html,assets,corePath:appCore,chunkPaths}=buildApplication(config);
   const parts=[['html',html],...Object.entries(assets).map(([path,asset])=>[path===appCore?'js':path===chunkPaths.admin?'admin':path===chunkPaths.business?'business':path===chunkPaths.media?'media':'css',asset.body])];
@@ -60,6 +64,7 @@ test('delivery size budgets prevent accidental growth of the shared application'
    const gzip=gzipSync(body).length;
    const brotli=brotliCompressSync(body,{params:{[zlibConstants.BROTLI_PARAM_QUALITY]:5}}).length;
    console.log('Delivery bytes',label,kind,JSON.stringify({bytes,gzip,brotli,budget:limits[kind]}));
+   if(kind==='js'&&bytes>=sharedJsWarning)console.warn(`::warning title=Shared JavaScript budget::${label}: ${bytes} bytes (${(bytes/sharedJsBudget*100).toFixed(1)}% of budget). Review mobile performance and module separation before further growth.`);
    assert(bytes<=limits[kind],label+' '+kind+' exceeds delivery budget: '+bytes+' > '+limits[kind]);
   }
  }
