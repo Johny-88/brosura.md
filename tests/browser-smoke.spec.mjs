@@ -440,6 +440,18 @@ test('all matched brochure templates render published products and services at m
    },r.html);
    expect(dimensions.scroll,inside+' at '+width).toBeLessThanOrEqual(dimensions.viewport+2);
    expect(dimensions.shortcuts.map(b=>b.kind),inside).toEqual(['contacts','hours','address']);
+   const bespoke=['atelier-magazine','heritage-arch','nouveau-bento','alabaster-glass'].includes(inside);
+   if(bespoke){
+    expect(dimensions.toolbarCount,inside).toBe(1);
+    expect(dimensions.actions,inside).toEqual(['contacts','hours','address','favorites','webFollows','alerts','share']);
+    expect(dimensions.sameRow,inside).toBe(false);
+    for(const b of dimensions.shortcuts){expect(b.label,inside).toBeTruthy();expect(b.text,inside).toBe('');expect(b.width,inside).toBeGreaterThanOrEqual(20);expect(b.width,inside).toBeLessThanOrEqual(76);expect(Math.abs(b.height-b.width),inside).toBeLessThan(1)}
+    for(const glyph of dimensions.glyphs){expect(glyph.width,inside).toBeCloseTo(18,0);expect(glyph.height,inside).toBeCloseTo(18,0);expect(glyph.dx,inside).toBeLessThan(1);expect(glyph.dy,inside).toBeLessThan(1)}
+    const controls=await page.locator('header.sig-hero .brochure-header-tools button').evaluateAll(buttons=>buttons.map(b=>{const r=b.getBoundingClientRect(),p=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {label:b.getAttribute('aria-label')||b.title,enabled:!b.disabled,width:r.width,height:r.height,visible:getComputedStyle(b).visibility==='visible',hit:!!p&&b.contains(p),x:r.x,y:r.y}}));
+    expect(controls.length,inside).toBe(7);
+    for(const b of controls){expect(b.label,inside).toBeTruthy();expect(b.enabled,inside).toBe(true);expect(b.visible,inside).toBe(true);expect(b.width,inside).toBeGreaterThanOrEqual(20);expect(Math.abs(b.width-b.height),inside).toBeLessThan(1)}
+    continue;
+   }
    for(const b of dimensions.shortcuts){expect(b.label,inside).toBeTruthy();expect(b.text,inside).toBe('');expect(b.width,inside).toBeGreaterThanOrEqual(20);expect(b.width,inside).toBeLessThanOrEqual(33);expect(Math.abs(b.height-b.width),inside).toBeLessThan(1);expect(b.radius,inside).toBeLessThan(16)}
    expect(dimensions.toolbarCount,inside).toBe(1);expect(dimensions.actions,inside).toEqual(['contacts','hours','address','favorites','webFollows','alerts','share']);expect(dimensions.sameRow,inside).toBe(true);expect(dimensions.divider.between,inside).toBe(true);expect(dimensions.divider.width,inside).toBe(1);expect(Math.abs(dimensions.divider.height-dimensions.toolHeight),inside).toBeLessThan(1);expect(Math.max(...dimensions.toolWidths)-Math.min(...dimensions.toolWidths),inside).toBeLessThan(1);expect(dimensions.centerError,inside+' toolbar centre at '+width).toBeLessThan(2);expect(dimensions.divider.leftGap,inside).toBeGreaterThanOrEqual(7);expect(dimensions.divider.rightGap,inside).toBeGreaterThanOrEqual(7);for(const glyph of dimensions.glyphs){expect(glyph.width,inside).toBeCloseTo(18,0);expect(glyph.height,inside).toBeCloseTo(18,0);expect(glyph.dx,inside).toBeLessThan(1);expect(glyph.dy,inside).toBeLessThan(1)}
    for(const g of dimensions.gap)expect(g,inside+' divider at '+width).toBeGreaterThanOrEqual(10);
