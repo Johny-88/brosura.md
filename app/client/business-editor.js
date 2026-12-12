@@ -395,7 +395,8 @@ function restorePublicPageScroll(){
 let setupTemplateChoices={cover:null,inside:null},setupTemplateDesigns={cover:null,inside:null};
 function availableTemplatePresets(side){
  const interiors=[...designPresets.filter(p=>agencyStyles.some(t=>t.id===p.id)),...designPresets.filter(p=>Object.hasOwn(premiumInteriorMap,p.id)),...designPresets.filter(p=>!agencyStyles.some(t=>t.id===p.id)&&!proTemplateIds.includes(p.id)&&!Object.hasOwn(premiumInteriorMap,p.id))];
- return side==='cover'?interiors.map(p=>coverPreset(interiorCoverPairs[p.id])):interiors;
+ const ordered=[...interiors.filter(p=>p.id!=='eclipse'),...interiors.filter(p=>p.id==='eclipse')];
+ return side==='cover'?ordered.map(p=>coverPreset(interiorCoverPairs[p.id])):ordered;
 }
 
 /* Keep template selection cheap: mount only nearby thumbnails, cache rendered
@@ -800,7 +801,8 @@ function matchedCoverRender(b,d,p,mini=false){
  const photo=d.coverImage||b.coverPhoto;
  const image='<span class="mc-photo">'+(photo?'<img src="'+esc(photo)+'" alt="" loading="lazy" decoding="async">':art(b.cat))+'</span>';
  const copy='<span class="mc-copy">'+(category?'<span class="mc-category">'+esc(category)+'</span>':'')+'<strong class="mc-title">'+esc(rawTitle)+'</strong>'+(rawSub&&rawSub!==rawTitle?'<span class="mc-sub">'+esc(rawSub)+'</span>':'')+(city?'<span class="mc-city">'+esc(city)+'</span>':'')+'</span>';
- return '<span class="cover-v3 matched-cover mc-'+esc(p.id)+(mini?' mc-mini':'')+'" data-matching-interior="'+esc(inside)+'" style="'+styleVars(p,d.coverColors)+';--bg:var(--design-bg);--fg:var(--design-ink)">'+image+copy+'</span>';
+ const eclipseLogo=p.id==='cv-eclipse'?'<span class="mc-eclipse-emblem">'+(profileImage(d.logo||b.logo,'mc-eclipse-logo',b.name)||'<span>'+esc(b.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join(''))+'</span>')+'</span>':'';
+ return '<span class="cover-v3 matched-cover mc-'+esc(p.id)+(mini?' mc-mini':'')+'" data-matching-interior="'+esc(inside)+'" style="'+styleVars(p,d.coverColors)+';--bg:var(--design-bg);--fg:var(--design-ink)">'+image+eclipseLogo+copy+'</span>';
 }
 function cover(b,index,mini=false){if(!b.design||!Object.keys(b.design).length)return originalCover(b,index);const d=normalizedDesign(b.design),p=coverPreset(d.cover);const agencyId=agencyCoverId(p.id);if(agencyId)return agencyCoverRender(b,d,p,agencyId);if(coverInteriorPairs[p.id])return matchedCoverRender(b,d,p,mini);const title=esc(templateCopy(d,'coverTitle',b.name)),category=esc(templateCopy(d,'coverCategory',contentText(b.coverExampleCategory)||text(categories[b.cat]||categories.other))),city=esc(templateCopy(d,'coverCity',b.city||''));const subtitle=templateCopy(d,'coverSubtitle',contentText(b.headline)||'');const sub=subtitle&&subtitle!==templateCopy(d,'coverTitle',b.name)?'<span class="cv-sub">'+esc(subtitle)+'</span>':'';const name='<strong class="cv-name">'+title+'</strong>',cat=category?'<span class="cv-category">'+category+'</span>':'',place=city?'<span class="cv-city">'+city+'</span>':'';const photo='<span class="cv-photo">'+(d.coverImage?'<img src="'+esc(d.coverImage)+'" alt="" '+(mini?'':'loading="lazy"')+'>':art(b.cat))+'</span>';const panel=(parts,cls='')=>'<span class="cv-panel '+cls+'">'+parts+'</span>';let markup;
 switch(p.id){
