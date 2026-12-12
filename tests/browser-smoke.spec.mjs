@@ -584,3 +584,30 @@ for(const plan of ['standard','plus'])test('push is included; SMS and payment li
  await page.locator('[data-action="biz-notice-channel"][data-key="sms"]').click();const modal=page.locator('.billing-modal');await expect(modal).toContainText('Business Plus');await expect(modal).toContainText('În curând');await expect(modal).not.toContainText(/furnizor|provider|plăți online/i);await modal.locator('[data-action="close"]').last().click();
  await page.locator('.workspace-main-nav [data-key="payments"]').click();await expect(modal).toContainText('Linkuri de plată');await expect(modal).toContainText('În curând');verify();
 });
+
+
+test('profile and contacts use desktop cards without changing mobile field layout or number controls',async({page})=>{
+ const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
+ await page.setViewportSize({width:1440,height:900});await mockSignIn(page,'/business/cabinet');
+ const form=page.locator('#biz-details'),profile=form.locator('.biz-details-profile'),contacts=form.locator('.biz-details-contacts');
+ await expect(form).toBeVisible();await expect(profile).toHaveCSS('display','grid');await expect(contacts).toHaveCSS('display','grid');
+ const a=await profile.boundingBox(),b=await contacts.boundingBox();expect(a.x+a.width).toBeLessThan(b.x);expect(Math.abs(a.y-b.y)).toBeLessThan(2);
+ await form.locator('input[name="phones"]').first().fill('+37369123456');
+ await form.locator('[data-action="biz-phone-add"]').click();await expect(form.locator('input[name="phones"]')).toHaveCount(2);
+ await form.locator('[data-action="biz-phone-remove"]').last().click();await expect(form.locator('input[name="phones"]')).toHaveCount(1);
+ await expect(form.locator('input[name="phones"]').first()).toHaveValue('+37369123456');
+ for(const kind of ['whatsapp','viber']){
+  await form.locator('[data-action="biz-messaging-add"][data-key="'+kind+'"]').click();
+  await expect(form.locator('#biz-'+kind+'-list input')).toHaveCount(2);
+  await form.locator('#biz-'+kind+'-list .iconbtn').last().click();await expect(form.locator('#biz-'+kind+'-list input')).toHaveCount(1);
+ }
+ for(const width of [390,800]){
+  await page.setViewportSize({width,height:844});await expect(profile).toHaveCSS('display','contents');await expect(contacts).toHaveCSS('display','contents');
+  await expect(form.locator('.biz-details-desktop-heading')).toBeHidden();
+  const name=await form.locator('[name="name"]').boundingBox(),phone=await form.locator('[name="phones"]').first().boundingBox();expect(phone.y).toBeGreaterThan(name.y);
+  expect(await form.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+ }
+ await expect(form.locator('input[name="phones"]').first()).toHaveValue('+37369123456');
+ await form.getByRole('button',{name:'Salvează',exact:true}).click();await expect.poll(()=>ownerWorkspace.actions.includes('business')).toBe(true);verify();
+});
