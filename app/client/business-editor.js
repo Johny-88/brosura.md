@@ -486,6 +486,19 @@ function templateExampleBusiness(side,id){
  const matchingCover=side==='cover'?p.id:(interiorCoverPairs[matchingInside]||'left-split');
  const cp=coverPreset(matchingCover),ip=preset(matchingInside);
  if(Object.hasOwn(luxuryDemoBrands,matchingInside))b.name=luxuryDemoBrands[matchingInside];
+ // Horizon demonstration only: match each course to its own photograph.
+ if(matchingInside==='horizon'){
+  const coursePhotos=[
+   'https://images.unsplash.com/photo-1769638913675-49d0fc2ca54c',
+   'https://images.unsplash.com/photo-1715227909815-9370f4f404b0',
+   'https://images.unsplash.com/photo-1582391123232-6130296f1fcd',
+   source.photos.p1.split('?')[0],
+   'https://images.unsplash.com/photo-1633964913295-ceb43826e7c9',
+   'https://images.unsplash.com/photo-1762631176801-76ceba0814ab'
+  ];
+  const order=legacyExampleIndustries[industry].order;
+  b.items=b.items.map((item,n)=>{const url=coursePhotos[order[n]];return url?item.map((value,index)=>index===6?url+'?auto=format&fit=crop&w=900&q=85':value):item});
+ }
  if(agencyId){b.name=source.copy[lang]?.brand||source.copy.ro.brand;b.headline=Object.fromEntries(['ro','ru','en'].map(l=>[l,source.copy[l].tagline]));b.desc={...b.headline}}
  b.design=normalizedDesign({inside:ip.id,cover:cp.id,insideColors:ip.palette,coverColors:cp.palette,coverImage:b.coverPhoto||source.photos.cover,banner:source.photos.cover,featuredIds:b.design.featuredIds,popularIds:b.design.popularIds,customTextBlocks:{'custom-text-demo':{title:'',text:tr('Ai întrebări sau dorești mai multe detalii? Contactează-ne direct. Suntem aici să te ajutăm.','Есть вопросы или нужны подробности? Свяжитесь с нами напрямую. Мы будем рады помочь.','Have questions or need more details? Contact us directly. We are happy to help.'),align:'center',style:'outline'}},sections:['profile','social','announcement','products','services','custom-text-demo','comparison','about','gallery']});
  b.bg=b.design.insideColors[0];b.fg=b.design.insideColors[1];b.slug='template-preview-'+p.id;b.published=false;b.demoContacts=true;b.contacts={...b.contacts,phones:['+37379123456'],email:'contact@example.com',whatsappNumbers:['+37379123456'],viberNumbers:['+37379123456']};
