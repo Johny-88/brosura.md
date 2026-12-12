@@ -395,7 +395,8 @@ function restorePublicPageScroll(){
 let setupTemplateChoices={cover:null,inside:null},setupTemplateDesigns={cover:null,inside:null};
 function availableTemplatePresets(side){
  const interiors=[...designPresets.filter(p=>agencyStyles.some(t=>t.id===p.id)),...designPresets.filter(p=>Object.hasOwn(premiumInteriorMap,p.id)),...designPresets.filter(p=>!agencyStyles.some(t=>t.id===p.id)&&!proTemplateIds.includes(p.id)&&!Object.hasOwn(premiumInteriorMap,p.id))];
- const ordered=[...interiors.filter(p=>!luxuryBatchIds.includes(p.id)),...luxuryBatchIds.map(id=>interiors.find(p=>p.id===id)).filter(Boolean)];
+ const retired=new Set(['haute-edition','vertigo','signature-edit']);
+ const ordered=[...interiors.filter(p=>!luxuryBatchIds.includes(p.id)),...luxuryBatchIds.filter(id=>!retired.has(id)).map(id=>interiors.find(p=>p.id===id)).filter(Boolean)];
  return side==='cover'?ordered.map(p=>coverPreset(interiorCoverPairs[p.id])):ordered;
 }
 
@@ -468,12 +469,23 @@ function selectedTemplateDraft(d,side,id){
  if(next[side]!==p.id){next[side]=p.id;next[side+'Colors']=[...p.palette];if(side==='inside'){next.layout=p.layout;next.showBanner=p.banner}}
  return next;
 }
+// Distinct fictional identities, shared by each interior/cover pair only.
+const luxuryDemoBrands=Object.freeze({
+ 'eclipse':'Aurelle Joaillerie',
+ 'palazzo':'Casa Vellori',
+ 'opaline':'Serein Wellness',
+ 'horizon':'Nocturne Dining',
+ 'origami':'Nacre Nail Atelier',
+ 'musee':'Studio Arven',
+ 'elan':'Liora Rituals'
+});
 function templateExampleBusiness(side,id){
  const p=(side==='cover'?coverPreset:preset)(id),agencyId=side==='cover'?agencyCoverId(p.id):agencyInteriorId(p.id),industry=agencyId||legacyInteriorExamples[side==='cover'?coverInteriorPairs[p.id]:p.id]||'nordic-linen',source=agencySamples[industry],b=legacyExampleBusiness(p,side,industry);
  if(!b||!source)return null;
  const matchingInside=side==='inside'?p.id:(coverInteriorPairs[p.id]||agencyId||'editorial');
  const matchingCover=side==='cover'?p.id:(interiorCoverPairs[matchingInside]||'left-split');
  const cp=coverPreset(matchingCover),ip=preset(matchingInside);
+ if(Object.hasOwn(luxuryDemoBrands,matchingInside))b.name=luxuryDemoBrands[matchingInside];
  if(agencyId){b.name=source.copy[lang]?.brand||source.copy.ro.brand;b.headline=Object.fromEntries(['ro','ru','en'].map(l=>[l,source.copy[l].tagline]));b.desc={...b.headline}}
  b.design=normalizedDesign({inside:ip.id,cover:cp.id,insideColors:ip.palette,coverColors:cp.palette,coverImage:b.coverPhoto||source.photos.cover,banner:source.photos.cover,featuredIds:b.design.featuredIds,popularIds:b.design.popularIds,customTextBlocks:{'custom-text-demo':{title:'',text:tr('Ai întrebări sau dorești mai multe detalii? Contactează-ne direct. Suntem aici să te ajutăm.','Есть вопросы или нужны подробности? Свяжитесь с нами напрямую. Мы будем рады помочь.','Have questions or need more details? Contact us directly. We are happy to help.'),align:'center',style:'outline'}},sections:['profile','social','announcement','products','services','custom-text-demo','comparison','about','gallery']});
  b.bg=b.design.insideColors[0];b.fg=b.design.insideColors[1];b.slug='template-preview-'+p.id;b.published=false;b.demoContacts=true;b.contacts={...b.contacts,phones:['+37379123456'],email:'contact@example.com',whatsappNumbers:['+37379123456'],viberNumbers:['+37379123456']};
