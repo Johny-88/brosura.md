@@ -18,3 +18,29 @@ function setSession(value){if(session?.user?.id!==value?.user?.id){pendingPublic
 async function bootAuth(){if(authBootRunning)return;authBootRunning=true;authRestoring=true;authRestoreError=false;render();const params=new URLSearchParams(location.hash.slice(1)),queryParams=new URLSearchParams(location.search);const oauthError=params.has('error')||params.has('error_code')||queryParams.has('error')||queryParams.has('error_code');if(oauthError){authMessage=tr('Autentificarea socială nu a reușit. Încearcă din nou sau folosește emailul.','Не удалось войти через социальную сеть. Повторите попытку или используйте email.','Social sign-in failed. Try again or use email.');history.replaceState({},'',location.pathname)}let candidate=readJSON(localStorage,'brosura-auth-v1');const oauth=params.has('access_token');try{if(oauth){const access_token=params.get('access_token'),refresh_token=params.get('refresh_token');const user=await authRequest('/user',null,access_token,'GET');candidate={access_token,refresh_token,user,expires_at:Math.floor(Date.now()/1000)+Number(params.get('expires_in')||3600)};history.replaceState({},'',location.pathname+location.search)}else if(candidate?.refresh_token&&Number(candidate.expires_at||0)<Date.now()/1000+90){candidate=await authRequest('/token?grant_type=refresh_token',{refresh_token:candidate.refresh_token})}else if(candidate?.access_token){try{candidate.user=await authRequest('/user',null,candidate.access_token,'GET')}catch(err){if(err.status===401&&candidate.refresh_token)candidate=await authRequest('/token?grant_type=refresh_token',{refresh_token:candidate.refresh_token});else throw err}}if(candidate?.access_token&&candidate?.user?.id){setSession(candidate);if(businessHost&&path()!=='/admin'){authRestoring=false;authRestoreError=false;const loading=loadOwnedDesign();if(oauth)go('/business/cabinet');await loading}else if(oauth){await resumeAccount()}else{await Promise.all([loadAdminRole(),loadSelections()])}}else setSession(null)}catch(err){if([400,401,403].includes(err.status)&&!([429,500,502,503,504].includes(err.status))){setSession(null)}else{authRestoreError=true}}finally{authBootRunning=false;authRestoring=false;render();if(!businessHost&&session)void refreshPublicView();void loadOAuthProviders().then(()=>{if(!session&&(path()==='/login'||path().startsWith('/cabinet')||path()==='/business/cabinet')){const social=$('.login .social-options');if(social){const tmp=document.createElement('div');tmp.innerHTML=socialLoginButtons();social.replaceWith(tmp.querySelector('.social-options'))}}})}}
 function accountLoading(){return '<div class="account-loading" role="status" aria-live="polite">'+(authRestoreError?'<p>'+tr('Conexiunea nu a putut fi restabilită.','Не удалось восстановить соединение.','Could not restore the connection.')+'</p><button class="btn secondary" data-action="auth-retry">'+tr('Încearcă din nou','Повторить','Try again')+'</button> <button class="btn secondary" data-action="auth-reset">'+tr('Autentifică-te din nou','Войти заново','Sign in again')+'</button>':'<span class="account-spinner" aria-hidden="true"></span><span>'+tr('Se încarcă…','Загрузка…','Loading…')+'</span>')+'</div>'}
 
+
+
+/* Affiliate referral capture. A token is attribution only, never authorization. */
+const affiliateReferralKey='brosura-business-referral-v1';
+const affiliateTokenPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function readAffiliateReferral(){try{const x=JSON.parse(localStorage.getItem(affiliateReferralKey));return x&&affiliateTokenPattern.test(x.token)&&Number(x.expires)>Date.now()?x:null}catch{return null}}
+async function affiliateReferralRpc(name,body,accessToken=null){const {res,data}=await accountRequestJSON(AUTH_URL.replace('/auth/v1','/rest/v1')+'/rpc/'+name,{method:'POST',headers:{apikey:AUTH_KEY,Authorization:'Bearer '+(accessToken||AUTH_KEY),'Content-Type':'application/json'},body:JSON.stringify(body)},3500);if(!res.ok)throw Error('Affiliate referral service unavailable');return data}
+async function captureAffiliateReferral(){
+ if(!businessHost)return null;
+ const old=readAffiliateReferral(),url=new URL(location.href),code=url.searchParams.get('ref');
+ // First valid touch wins for 30 days; repeated visits do not inflate click counts.
+ if(!code||!/^[a-z0-9]{12,64}$/.test(code))return old?.token||null;
+ if(old){url.searchParams.delete('ref');history.replaceState(history.state,'',url.pathname+url.search+url.hash);return old.token}
+ try{const token=await affiliateReferralRpc('affiliate_click',{p_code:code,p_existing_token:null});if(!affiliateTokenPattern.test(token||''))return null;try{localStorage.setItem(affiliateReferralKey,JSON.stringify({token,expires:Date.now()+30*86400000}))}catch{}if(location.pathname===url.pathname){url.searchParams.delete('ref');history.replaceState(history.state,'',url.pathname+url.search+url.hash)}return token}catch{return null}
+}
+const affiliateReferralReady=captureAffiliateReferral();
+async function currentAffiliateReferral(){return (await affiliateReferralReady)||readAffiliateReferral()?.token||null}
+let affiliateClaimInFlight=null;
+async function claimAffiliateForCurrentSession(){
+ if(!businessHost||!session?.user?.id)return;
+ const current=session,token=await currentAffiliateReferral();if(!token||session?.user?.id!==current.user.id)return;
+ if(affiliateClaimInFlight?.uid===current.user.id)return affiliateClaimInFlight.promise;
+ const promise=affiliateReferralRpc('affiliate_claim_current',{p_token:token},current.access_token).then(()=>{try{localStorage.removeItem(affiliateReferralKey)}catch{}}).catch(()=>{}).finally(()=>{if(affiliateClaimInFlight?.promise===promise)affiliateClaimInFlight=null});
+ affiliateClaimInFlight={uid:current.user.id,promise};return promise
+}
+

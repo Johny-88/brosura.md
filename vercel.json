@@ -1,6 +1,30 @@
 {
   "rewrites": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "affiliates.brosura.md"
+        }
+      ],
+      "destination": "/api/affiliate-portal"
+    },
+    {
+      "source": "/index.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "affiliates.brosura.md"
+        }
+      ],
+      "destination": "/api/affiliate-portal"
+    },
+    {
+      "source": "/affiliate-admin",
+      "destination": "/api/affiliate-portal?mode=admin"
+    },
+    {
       "source": "/robots.txt",
       "destination": "/api/sitemap?part=robots"
     },
@@ -99,6 +123,9 @@
       "includeFiles": "{index.html,app/**}"
     },
     "api/sitemap.mjs": {
+      "includeFiles": "{index.html,app/**}"
+    },
+    "api/affiliate-portal.mjs": {
       "includeFiles": "{index.html,app/**}"
     }
   },
