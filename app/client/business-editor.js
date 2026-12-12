@@ -477,7 +477,11 @@ const luxuryDemoBrands=Object.freeze({
  'horizon':'Nocturne Dining',
  'origami':'Nacre Nail Atelier',
  'musee':'Studio Arven',
- 'elan':'Liora Rituals'
+ 'elan':'Liora Rituals',
+ 'atelier-magazine':"Atelier D’Or",
+ 'heritage-arch':'Domaine Emeraude',
+ 'nouveau-bento':'Nouveau Studio',
+ 'alabaster-glass':'Alabaster Clinique'
 });
 function templateExampleBusiness(side,id){
  const p=(side==='cover'?coverPreset:preset)(id),agencyId=side==='cover'?agencyCoverId(p.id):agencyInteriorId(p.id),industry=agencyId||legacyInteriorExamples[side==='cover'?coverInteriorPairs[p.id]:p.id]||'nordic-linen',source=agencySamples[industry],b=legacyExampleBusiness(p,side,industry);
@@ -499,11 +503,24 @@ function templateExampleBusiness(side,id){
   const order=legacyExampleIndustries[industry].order;
   b.items=b.items.map((item,n)=>{const url=coursePhotos[order[n]];return url?item.map((value,index)=>index===6?url+'?auto=format&fit=crop&w=900&q=85':value):item});
  }
+ if(['atelier-magazine','heritage-arch','nouveau-bento','alabaster-glass'].includes(matchingInside)){
+  const data={
+   'atelier-magazine':{intro:['Bijuterii de atelier și creații personalizate.','Ювелирные изделия и индивидуальные заказы.','Fine jewellery and bespoke atelier pieces.'],announce:['Vizite exclusiv pe bază de programare privată.','Посещения только по предварительной записи.','Private appointments by reservation only.'],photos:{0:source.photos.p1,1:source.photos.p2,2:source.photos.cover}},
+   'heritage-arch':{intro:['Reședință de patrimoniu și experiențe private.','Историческая резиденция и частные мероприятия.','Heritage residence and private experiences.'],announce:['Vizite ghidate la domeniu în fiecare weekend.','Экскурсии по поместью каждые выходные.','Guided estate visits every weekend.'],entries:[['Tur privat al domeniului','Частная экскурсия','Private estate tour',450,source.photos.cover],['Vizită arhitecturală','Архитектурная экскурсия','Architectural visit',650,source.photos.p1],['Eveniment privat','Частное мероприятие','Private event',null,'']]},
+   'nouveau-bento':{intro:['Design interior contemporan și amenajări personalizate.','Современный дизайн интерьеров.','Contemporary interiors and bespoke design.'],announce:['Acceptăm proiecte noi de amenajare pentru 2027.','Принимаем новые проекты на 2027 год.','Accepting new interior projects for 2027.'],photos:{0:source.photos.p1,1:source.photos.p2,2:source.photos.cover}},
+   'alabaster-glass':{intro:['Estetică, wellness și ritualuri de îngrijire.','Эстетика, велнес и уход.','Aesthetics, wellness and restorative care.'],announce:['Consultații estetice gratuite în luna decembrie.','Бесплатные эстетические консультации в декабре.','Complimentary aesthetic consultations in December.'],photos:{}}
+  }[matchingInside];
+  b.headline=Object.fromEntries(['ro','ru','en'].map((l,n)=>[l,data.intro[n]]));b.desc={...b.headline};
+  if(data.entries){b.items=data.entries.map((x,n)=>['sample-'+matchingInside+'-'+n,x[0],x[1],x[3],b.cat,x[2],x[4],false,tr('Experiențe','Впечатления','Experiences'),{},x[3],true,false,'service']);}
+  else {const order=legacyExampleIndustries[industry].order;b.items=b.items.map((item,n)=>item.map((v,k)=>k===6?(data.photos[order[n]]||''):v));}
+  b.referenceAnnouncement=data.announce;
+ }
  if(agencyId){b.name=source.copy[lang]?.brand||source.copy.ro.brand;b.headline=Object.fromEntries(['ro','ru','en'].map(l=>[l,source.copy[l].tagline]));b.desc={...b.headline}}
  b.design=normalizedDesign({inside:ip.id,cover:cp.id,insideColors:ip.palette,coverColors:cp.palette,coverImage:b.coverPhoto||source.photos.cover,banner:source.photos.cover,featuredIds:b.design.featuredIds,popularIds:b.design.popularIds,customTextBlocks:{'custom-text-demo':{title:'',text:tr('Ai întrebări sau dorești mai multe detalii? Contactează-ne direct. Suntem aici să te ajutăm.','Есть вопросы или нужны подробности? Свяжитесь с нами напрямую. Мы будем рады помочь.','Have questions or need more details? Contact us directly. We are happy to help.'),align:'center',style:'outline'}},sections:['profile','social','announcement','products','services','custom-text-demo','comparison','about','gallery']});
  b.bg=b.design.insideColors[0];b.fg=b.design.insideColors[1];b.slug='template-preview-'+p.id;b.published=false;b.demoContacts=true;b.contacts={...b.contacts,phones:['+37379123456'],email:'contact@example.com',whatsappNumbers:['+37379123456'],viberNumbers:['+37379123456']};
- b.design.templateText={announcement:Object.fromEntries(['ro','ru','en'].map((l,n)=>[l,templateDemoAnnouncements[industry][n]])),...(industry==='kinetic-studio'?{coverBadge:{ro:'6 REFORMERE MAX.',ru:'ДО 6 РЕФОРМЕРОВ',en:'6 REFORMERS MAX'}}:{}),...(industry==='espresso-crumb'?{stampTop:{ro:'PROASPĂT',ru:'СВЕЖИЙ',en:'FRESH'},stampMiddle:{ro:'100%',ru:'100%',en:'100%'},stampBottom:{ro:'ARABICA',ru:'АРАБИКА',en:'ARABICA'}}:{})};b.content={about:b.desc,comparisons:demoComparison(source),gallery:[...new Set(Object.values(source.photos))],hours:Array.from({length:7},(_,i)=>({open:i<6,from:'09:00',to:'18:00'}))};
+ b.design.templateText={announcement:Object.fromEntries(['ro','ru','en'].map((l,n)=>[l,(b.referenceAnnouncement||templateDemoAnnouncements[industry])[n]])),...(industry==='kinetic-studio'?{coverBadge:{ro:'6 REFORMERE MAX.',ru:'ДО 6 РЕФОРМЕРОВ',en:'6 REFORMERS MAX'}}:{}),...(industry==='espresso-crumb'?{stampTop:{ro:'PROASPĂT',ru:'СВЕЖИЙ',en:'FRESH'},stampMiddle:{ro:'100%',ru:'100%',en:'100%'},stampBottom:{ro:'ARABICA',ru:'АРАБИКА',en:'ARABICA'}}:{})};b.content={about:b.desc,comparisons:demoComparison(source),gallery:[...new Set(Object.values(source.photos))],hours:Array.from({length:7},(_,i)=>({open:i<6,from:'09:00',to:'18:00'}))};
  if(Object.hasOwn(premiumInteriorMap,matchingInside)){b.design.logo=source.photos.p1||source.photos.cover;b.logo=b.design.logo;b.contacts={...b.contacts,addressPublic:true,address:tr('Adresă demonstrativă · Chișinău, Moldova','Пример адреса · Кишинёв, Молдова','Sample address · Chișinău, Moldova'),socials:{Instagram:'https://www.instagram.com/',Facebook:'https://www.facebook.com/'}};}
+ if(b.referenceAnnouncement){b.design.logo='';b.logo='';}
  return b;
 }
 function templatePreviewBusiness(side,id,mode){
@@ -827,7 +844,8 @@ function matchedCoverRender(b,d,p,mini=false){
  const image='<span class="mc-photo">'+(photo?'<img src="'+esc(photo)+'" alt="" loading="lazy" decoding="async">':art(b.cat))+'</span>';
  const copy='<span class="mc-copy">'+(category?'<span class="mc-category">'+esc(category)+'</span>':'')+'<strong class="mc-title">'+esc(rawTitle)+'</strong>'+(rawSub&&rawSub!==rawTitle?'<span class="mc-sub">'+esc(rawSub)+'</span>':'')+(city?'<span class="mc-city">'+esc(city)+'</span>':'')+'</span>';
  const eclipseLogo=p.id==='cv-eclipse'?'<span class="mc-eclipse-emblem">'+(profileImage(d.logo||b.logo,'mc-eclipse-logo',b.name)||'<span>'+esc(b.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join(''))+'</span>')+'</span>':'';
- const luxuryCover=({'haute-edition':copy+image,'palazzo':image+copy,'vertigo':image+copy,'opaline':image+copy,'signature-edit':copy+image,'horizon':image+copy,'origami':image+copy,'musee':image+copy,'elan':image+copy})[inside];
+ const refSeal='<span class="ref-cover-seal">'+(profileImage(d.logo||b.logo,'ref-cover-logo',b.name)||'<span>'+esc(b.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join(''))+'</span>')+'</span>';
+ const luxuryCover=({'atelier-magazine':copy+image+refSeal,'heritage-arch':refSeal+copy+image,'nouveau-bento':copy+refSeal+image,'alabaster-glass':image+'<span class="ref-cover-glass">'+refSeal+copy+'</span>','haute-edition':copy+image,'palazzo':image+copy,'vertigo':image+copy,'opaline':image+copy,'signature-edit':copy+image,'horizon':image+copy,'origami':image+copy,'musee':image+copy,'elan':image+copy})[inside];
  return '<span class="cover-v3 matched-cover mc-'+esc(p.id)+(mini?' mc-mini':'')+'" data-matching-interior="'+esc(inside)+'" style="'+styleVars(p,d.coverColors)+';--bg:var(--design-bg);--fg:var(--design-ink)">'+(luxuryCover||image+eclipseLogo+copy)+'</span>';
 }
 function cover(b,index,mini=false){if(!b.design||!Object.keys(b.design).length)return originalCover(b,index);const d=normalizedDesign(b.design),p=coverPreset(d.cover);const agencyId=agencyCoverId(p.id);if(agencyId)return agencyCoverRender(b,d,p,agencyId);if(coverInteriorPairs[p.id])return matchedCoverRender(b,d,p,mini);const title=esc(templateCopy(d,'coverTitle',b.name)),category=esc(templateCopy(d,'coverCategory',contentText(b.coverExampleCategory)||text(categories[b.cat]||categories.other))),city=esc(templateCopy(d,'coverCity',b.city||''));const subtitle=templateCopy(d,'coverSubtitle',contentText(b.headline)||'');const sub=subtitle&&subtitle!==templateCopy(d,'coverTitle',b.name)?'<span class="cv-sub">'+esc(subtitle)+'</span>':'';const name='<strong class="cv-name">'+title+'</strong>',cat=category?'<span class="cv-category">'+category+'</span>':'',place=city?'<span class="cv-city">'+city+'</span>':'';const photo='<span class="cv-photo">'+(d.coverImage?'<img src="'+esc(d.coverImage)+'" alt="" '+(mini?'':'loading="lazy"')+'>':art(b.cat))+'</span>';const panel=(parts,cls='')=>'<span class="cv-panel '+cls+'">'+parts+'</span>';let markup;
