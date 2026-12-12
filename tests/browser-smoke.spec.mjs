@@ -42,7 +42,8 @@ async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueReq
     if(req.method()==='POST'){ownerWorkspace.design=req.postDataJSON().design;ownerWorkspace.actions.push('design-save')}
     return route.fulfill({headers,json:ownerWorkspace.design?[{design:ownerWorkspace.design}]:[]});
    }
-   if(ownerWorkspace&&url.pathname.endsWith('/rpc/business_billing'))return route.fulfill({headers,json:{effective_plan:'standard',can_campaign:false,can_push:true,access_status:'active'}});
+   if(ownerWorkspace&&url.pathname.endsWith('/rpc/business_billing'))return route.fulfill({headers,json:{effective_plan:ownerWorkspace.plan||'standard',can_campaign:ownerWorkspace.plan==='plus',can_push:true,access_status:'active'}});
+   if(ownerWorkspace&&url.pathname.endsWith('/rpc/business_notice'))return route.fulfill({headers,json:{enabled:true,brochure_published:true,business_campaigns_enabled:true,testing_mode:false,next_available_by_channel:{push:null,web:null,sms:null},web_subscribers:3,push_subscribers:2,campaigns:[]}});
    if(url.pathname.endsWith('/rpc/admin_dashboard'))return route.fulfill({status:503,headers,json:{message:'Synthetic admin data unavailable'}});
    if(url.pathname.endsWith('/rpc/brosura_discovery_page_v2')){
     const body=req.postDataJSON(),all=discoveryBusinesses.filter(b=>body.p_category==='all'||body.p_category===b.category_key);
@@ -305,7 +306,7 @@ test('owner brochure tabs and explicit publish keep saves private; failed publis
  const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
  await mockSignIn(page,'/business/cabinet');
  await expect(page.locator('#biz-details')).toBeVisible();
- await expect(page.locator('.workspace-main-nav button')).toHaveText(['Broșura mea','Statistici','Audiență','Campanii promoționale']);
+ await expect(page.locator('.workspace-main-nav button')).toHaveText(['Broșura mea','Statistici','Audiență','Campanii promoționale','Linkuri de plată']);
  await page.locator('#biz-details input[name="name"]').fill('Draft business name');
  await page.locator('#biz-details').getByRole('button',{name:'Salvează',exact:true}).click();
  await expect(page.locator('#biz-details input[name="name"]')).toHaveValue('Draft business name');
@@ -574,4 +575,12 @@ test('Nordic Linen recommendation pair occupies one full-width row below title a
  const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
  await page.setViewportSize({width:1440,height:900});await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();await page.locator('.workspace-sub-nav [data-key="design"]').click();await page.locator('[data-action="design-side"][data-key="inside"]').click();await page.locator('[data-action="template-inspect"][data-key="inside:nordic-linen"]').first().click();
  const groups=page.locator('.brochure-preview-interior .agency-product-card > .recommendation-badges').filter({has:page.locator('.recommendation-featured')}).filter({has:page.locator('.recommendation-popular')});await expect(groups.first()).toBeVisible();const rows=await groups.evaluateAll(els=>els.map(el=>{const r=[...el.children].map(b=>b.getBoundingClientRect()),p=el.getBoundingClientRect();return {sameRow:Math.abs(r[0].top-r[1].top)<1,contained:r.every(b=>b.right<=p.right+1),gap:r[1].left-r[0].right}}));for(const r of rows){expect(r.sameRow).toBe(true);expect(r.contained).toBe(true);expect(r.gap).toBeGreaterThanOrEqual(4)}verify();
+});
+
+
+for(const plan of ['standard','plus'])test('push is included; SMS and payment links show coming-soon Plus modal: '+plan,async({page})=>{
+ const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null,plan};const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
+ await page.locator('.workspace-main-nav [data-key="campaigns"]').click();await expect(page.locator('.campaign-frequency')).toContainText('72');await expect(page.locator('[data-action="biz-notice-new"]')).toBeEnabled();await expect(page.locator('.billing-modal')).toHaveCount(0);
+ await page.locator('[data-action="biz-notice-channel"][data-key="sms"]').click();const modal=page.locator('.billing-modal');await expect(modal).toContainText('Business Plus');await expect(modal).toContainText('În curând');await expect(modal).not.toContainText(/furnizor|provider|plăți online/i);await modal.locator('[data-action="close"]').last().click();
+ await page.locator('.workspace-main-nav [data-key="payments"]').click();await expect(modal).toContainText('Linkuri de plată');await expect(modal).toContainText('În curând');verify();
 });
