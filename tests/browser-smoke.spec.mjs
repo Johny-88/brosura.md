@@ -42,7 +42,7 @@ async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueReq
     if(req.method()==='POST'){ownerWorkspace.design=req.postDataJSON().design;ownerWorkspace.actions.push('design-save')}
     return route.fulfill({headers,json:ownerWorkspace.design?[{design:ownerWorkspace.design}]:[]});
    }
-   if(ownerWorkspace&&url.pathname.endsWith('/rpc/business_billing'))return route.fulfill({headers,json:{effective_plan:'standard',can_campaign:false,access_status:'active'}});
+   if(ownerWorkspace&&url.pathname.endsWith('/rpc/business_billing'))return route.fulfill({headers,json:{effective_plan:'standard',can_campaign:false,can_push:true,access_status:'active'}});
    if(url.pathname.endsWith('/rpc/admin_dashboard'))return route.fulfill({status:503,headers,json:{message:'Synthetic admin data unavailable'}});
    if(url.pathname.endsWith('/rpc/brosura_discovery_page_v2')){
     const body=req.postDataJSON(),all=discoveryBusinesses.filter(b=>body.p_category==='all'||body.p_category===b.category_key);
