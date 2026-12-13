@@ -59,8 +59,8 @@ begin
   return jsonb_build_object('total',(select count(*) from private.affiliate_accounts),
   'pending_payout_count',(select count(*) from private.affiliate_payout_requests where status='pending'),
   'pending_payout_requests',(select coalesce(jsonb_agg(to_jsonb(q) order by q.requested_at,q.id),'[]'::jsonb) from
-   (select r.id,r.affiliate_id,r.amount_bani,r.requested_at,a.display_name,(private.affiliate_totals(a.id)->>'balance_bani')::bigint balance_bani
-    from private.affiliate_payout_requests r join private.affiliate_accounts a on a.id=r.affiliate_id where r.status='pending' order by r.requested_at,r.id limit 50)q),
+   (select r.id,r.affiliate_id,r.amount_bani,r.requested_at,ac.display_name,(private.affiliate_totals(ac.id)->>'balance_bani')::bigint balance_bani
+    from private.affiliate_payout_requests r join private.affiliate_accounts ac on ac.id=r.affiliate_id where r.status='pending' order by r.requested_at,r.id limit 50)q),
   'accounts',
    (select coalesce(jsonb_agg(to_jsonb(z)),'[]') from
     (select x.id,x.display_name,x.status,x.created_at,x.referral_code,
