@@ -446,6 +446,21 @@ test('all matched brochure templates render published products and services at m
    if(inside==='the-index')await expect(page.locator('.premium-item-numbered-index .index-number')).toHaveCount(2);
    expect(dimensions.scroll,inside+' at '+width).toBeLessThanOrEqual(dimensions.viewport+2);
    expect(dimensions.shortcuts.map(b=>b.kind),inside).toEqual(['contacts','hours','address']);
+   if(['orbit-atelier','the-fold','the-dossier','marquee-studio'].includes(inside)){
+    expect(dimensions.toolbarCount,inside).toBe(1);
+    expect(dimensions.actions,inside).toEqual(['contacts','hours','address','favorites','webFollows','alerts','share']);
+    const header=page.locator('.premium-hero-'+inside);
+    await expect(header).toHaveCount(1);
+    const composition={'orbit-atelier':'.orbit-scene .orbit-disc','the-fold':'.fold-spread .fold-type','the-dossier':'.dossier-file .dossier-identity','marquee-studio':'.marquee-stage .marquee-dock'}[inside];
+    await expect(header.locator(composition)).toBeVisible();
+    const controls=await header.locator('.brochure-header-tools button').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect(),s=getComputedStyle(n);return {label:n.getAttribute('aria-label')||n.title,w:r.width,h:r.height,visible:s.visibility==='visible',enabled:!n.disabled}}));
+    expect(controls.length,inside).toBe(7);
+    for(const c of controls){expect(c.label,inside).toBeTruthy();expect(c.enabled,inside).toBe(true);expect(c.visible,inside).toBe(true);expect(c.w,inside).toBeGreaterThanOrEqual(23);expect(c.h,inside).toBeGreaterThanOrEqual(23)}
+    if(inside==='the-dossier'){await expect(header.locator('.bespoke-tool-label')).toHaveCount(7);expect(dimensions.sameRow,inside).toBe(false)}
+    if(inside==='orbit-atelier'||inside==='marquee-studio')expect(dimensions.sameRow,inside).toBe(false);
+    await expect(page.locator('.premium-item-'+inside)).toHaveCount(2);
+    continue;
+   }
    const bespoke=['atelier-magazine','heritage-arch','nouveau-bento','alabaster-glass'].includes(inside)||(inside==='the-residence'&&width===1440);
    if(bespoke){
     expect(dimensions.toolbarCount,inside).toBe(1);
