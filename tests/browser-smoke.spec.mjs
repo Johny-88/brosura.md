@@ -851,3 +851,53 @@ test('successful consumer sign-in is remembered after session removal',async({pa
  expect(await page.evaluate(()=>localStorage.getItem('brosura-account-seen-v1'))).toBe('1');
  await page.evaluate(()=>localStorage.removeItem('brosura-auth-v1'));await page.goto(origin+'/cabinet');await expect(page.locator('#auth-form input[name="email"]')).toBeVisible();await expect(page.locator('#auth-form input[name="name"]')).toHaveCount(0);verify();
 });
+
+
+for(const admin of [false,true])test('affiliate empty sections, recovery, reload and navigation: '+(admin?'administrator':'affiliate'),async({page})=>{
+ const {portalHtml,portalScript,portalCss}=await import('../api/affiliate-portal.mjs');
+ const account={id:'77000000-0000-4000-8000-000000000123',display_name:'Empty Partner',status:'pending',referral_code:'example123456'};
+ const data={account,is_admin:admin,totals:{},referral_count:0,converted_count:0,referrals:[],commissions:[],payouts:[],adjustments:[],referral_aliases:[]};
+ let failData=false,failReport=false,emptyList=admin;
+ await page.addInitScript(admin=>localStorage.setItem(admin?'brosura-auth-v1':'brosura-affiliate-auth-v1',JSON.stringify({access_token:'fixture',expires_at:4102444800})),admin);
+ await page.context().route('**/*',async route=>{
+  const u=new URL(route.request().url());
+  if(u.origin===origin){
+   if(u.searchParams.get('asset')==='js')return route.fulfill({contentType:'application/javascript',body:portalScript});
+   if(u.searchParams.get('asset')==='css')return route.fulfill({contentType:'text/css',body:portalCss});
+   return route.fulfill({contentType:'text/html',body:portalHtml({url:backend,key:env.BROSURA_TEST_SUPABASE_KEY,businessUrl:origin+'/business',lang:'en'},admin)});
+  }
+  if(u.origin!==backend)return route.abort();
+  const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
+  if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+  if(u.pathname.endsWith('/affiliate_portal')){
+   const action=route.request().postDataJSON().p_action;
+   if(failData&&(!admin||action==='admin_detail'))return route.fulfill({status:503,headers,json:{message:'Synthetic data unavailable'}});
+   return route.fulfill({headers,json:action==='admin_list'?{total:emptyList?0:1,accounts:emptyList?[]:[account]}:data});
+  }
+  if(u.pathname.endsWith('/affiliate_click_count'))return route.fulfill({headers,json:0});
+  if(u.pathname.endsWith('/affiliate_link_report')){
+   if(failReport)return route.fulfill({status:503,headers,json:{message:'Synthetic report unavailable'}});
+   return route.fulfill({headers,json:{total:0,totals:{clicks:0,registrations:0,converted:0,commission_bani:0},rows:[]}});
+  }
+  return route.abort();
+ });
+ await page.goto(origin+(admin?'/affiliate-admin':'/affiliate-test')+'?lang=en');
+ if(admin){
+  await expect(page.getByText('No affiliates yet. New applications will appear here.')).toBeVisible();
+  emptyList=false;await page.getByRole('button',{name:'Refresh'}).click();await page.getByRole('button',{name:'Open',exact:true}).click();
+ }
+ const tab=name=>page.getByRole('navigation').getByRole('button',{name,exact:true});
+ await tab('Businesses').click();await expect(page.getByText('No referred businesses yet.',{exact:false})).toBeVisible();
+ await tab('Commissions').click();await expect(page.getByText('No commissions yet.',{exact:false})).toBeVisible();
+ await tab('Payouts').click();await expect(page.getByText('No affiliate payouts yet.')).toBeVisible();await expect(page.getByText('No adjustments yet.')).toBeVisible();
+ await tab('Reports').click();await expect(page.getByText('No activity for the selected period yet.',{exact:false})).toBeVisible();
+ await page.reload();await expect(tab('Reports')).toHaveAttribute('aria-current','page');await expect(page.getByText('No activity for the selected period yet.',{exact:false})).toBeVisible();
+ failReport=true;await page.getByRole('button',{name:'Apply filter'}).click();await expect(page.getByRole('button',{name:'Try again'})).toBeVisible();await expect(tab('Reports')).toHaveAttribute('aria-current','page');
+ failReport=false;await page.getByRole('button',{name:'Try again'}).click();await expect(page.getByText('No activity for the selected period yet.',{exact:false})).toBeVisible();
+ failData=true;await tab('Businesses').click();await expect(page.getByRole('heading',{name:'This section could not be loaded'})).toBeVisible();await expect(tab('Businesses')).toHaveAttribute('aria-current','page');await expect(tab('Reports')).toBeVisible();
+ failData=false;await page.getByRole('button',{name:'Try again'}).click();await expect(page.getByText('No referred businesses yet.',{exact:false})).toBeVisible();await expect(tab('Businesses')).toHaveAttribute('aria-current','page');
+ await page.goBack();await expect(tab('Reports')).toHaveAttribute('aria-current','page');await expect(page.getByText('No activity for the selected period yet.',{exact:false})).toBeVisible();
+ await tab('Commissions').click();await page.locator('#language').click();await page.locator('[data-language="ru"]').click();await expect(page.getByText('Комиссий пока нет.',{exact:false})).toBeVisible();
+ await page.locator('#language').click();await page.locator('[data-language="ro"]').click();await expect(page.getByText('Nu există încă comisioane.',{exact:false})).toBeVisible();
+ if(admin){await page.getByRole('button',{name:'Înapoi la afiliați'}).click();await expect(page.getByRole('heading',{name:'Program de afiliați'})).toBeVisible();await expect(page.getByRole('button',{name:'Deschide',exact:true})).toBeVisible()}
+});
