@@ -713,3 +713,45 @@ test('recent fourteen template pairs use distinct industries, catalogues and mat
  for(const d of data){expect(d.count,d.id).toBe(4);expect(d.offer,d.id).toBe(true);expect(d.matching,d.id).toBe(true);expect(d.gallery,d.id).toBe(3);expect(d.matched,d.id).toBe(true)}
  verify();
 });
+
+
+test('affiliate Sub-ID link generator, report filters, and two dimensions render in an actual browser',async({page})=>{
+ const {portalHtml,portalScript,portalCss}=await import('../api/affiliate-portal.mjs');
+ const account={id:'77000000-0000-4000-8000-000000000123',display_name:'Fixture Partner',status:'active',referral_code:'example123456'};
+ const data={account,is_admin:false,totals:{balance_bani:36500},referral_count:1,converted_count:1,referrals:[{business_name:'Fixture business',subid1:'tiktok',subid2:'video_01',paid_months:2,earned_bani:36500}],commissions:[],payouts:[],adjustments:[]};
+ const reportCalls=[];
+ await page.addInitScript(()=>localStorage.setItem('brosura-affiliate-auth-v1',JSON.stringify({access_token:'fixture',expires_at:4102444800})));
+ await page.context().route('**/*',async route=>{
+  const u=new URL(route.request().url());
+  if(u.origin===origin){
+   if(u.searchParams.get('asset')==='js')return route.fulfill({contentType:'application/javascript',body:portalScript});
+   if(u.searchParams.get('asset')==='css')return route.fulfill({contentType:'text/css',body:portalCss});
+   return route.fulfill({contentType:'text/html',body:portalHtml({url:backend,key:env.BROSURA_TEST_SUPABASE_KEY,businessUrl:origin+'/business'},false)});
+  }
+  if(u.origin!==backend)return route.abort();
+  const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
+  if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+  if(u.pathname.endsWith('/affiliate_portal'))return route.fulfill({headers,json:data});
+  if(u.pathname.endsWith('/affiliate_click_count'))return route.fulfill({headers,json:1});
+  if(u.pathname.endsWith('/affiliate_subid_report')){reportCalls.push(route.request().postDataJSON());return route.fulfill({headers,json:{total:1,rows:[{subid1:'tiktok',subid2:'video_01',clicks:1,registrations:1,converted:1,commission_bani:36500}]}});}
+  return route.abort();
+ });
+ await page.goto(origin+'/affiliate-test');
+ await page.locator('input[name="subid1"]').fill('tiktok');
+ await page.locator('input[name="subid2"]').fill('video_01');
+ const link=page.getByLabel('Link de recomandare cu Sub-ID');
+ await expect(link).toHaveValue(origin+'/business?ref=example123456&subid1=tiktok&subid2=video_01');
+ await page.getByRole('button',{name:'Rapoarte Sub-ID',exact:true}).click();
+ await expect(page.getByRole('cell',{name:'video_01',exact:true})).toBeVisible();
+ await expect(page.getByRole('cell',{name:'tiktok',exact:true})).toBeVisible();
+ await page.locator('input[name="from"]').fill('2026-12-01');
+ await page.locator('input[name="to"]').fill('2026-12-31');
+ await page.getByRole('button',{name:'Aplică filtrul'}).click();
+ await expect.poll(()=>reportCalls.at(-1)?.p_from).toBe('2026-12-01');
+ expect(reportCalls.at(-1).p_to).toBe('2026-12-31');
+ const downloadPromise=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Exportă pagina CSV'}).click();
+ expect((await downloadPromise).suggestedFilename()).toBe('brosura-subid.csv');
+ await page.getByRole('button',{name:'Afaceri',exact:true}).click();
+ await expect(page.getByRole('cell',{name:'video_01',exact:true})).toBeVisible();
+});
