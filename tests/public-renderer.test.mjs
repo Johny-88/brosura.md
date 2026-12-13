@@ -46,3 +46,13 @@ test('localized server render emits actual translated item content and language-
  const home=renderDiscoveryPage({businesses:[business],items:[item],categories:['other'],total:1,has_more:false},null,'en');
  assert(home.html.includes('Discover brochures'));assert(home.html.includes('href="/architecture-fixture?lang=en"'));
 });
+
+
+test('catalogue previews cap descriptions at 80 characters and item details preserve full text in all languages',()=>{
+ const description='Start '+ 'ăЖ🙂abc '.repeat(20)+'FULL DESCRIPTION END';
+ const sample={...item,description_ro:description,description_ru:description,description_en:description};
+ for(const design of [{},{inside:'editorial',cover:'left-split'},{inside:'nordic-linen'}])for(const locale of ['ro','en','ru']){
+  const b={...business,design},list=renderPublicPage('/architecture-fixture',[b],[sample],null,locale),detail=renderPublicPage('/architecture-fixture/'+item.id,[b],[sample],null,locale);
+  assert(list.found);assert(list.html.includes('item-details-link'));assert(!list.html.includes('FULL DESCRIPTION END'));assert(list.html.includes('…'));assert(detail.html.includes(description));
+ }
+});
