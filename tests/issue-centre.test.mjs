@@ -16,3 +16,16 @@ test('issue centre is admin only, bounded and does not poll or collect sensitive
  assert.doesNotMatch(panel.slice(panel.indexOf('// Admin chunk only. One bounded snapshot')),/\bsetInterval\b/);
  assert.match(panel,/s===issueState&&session\?\.user\?\.id===s\.uid/);
 });
+
+test('failure transitions are narrowly scoped and privilege wrappers are invokers',()=>{
+ const s=read('sql/20261213230100_issue_centre_hardening.sql');
+ assert.match(s,/alter function public\.admin_issue_centre\(\) set schema private/);
+ assert.match(s,/language sql security invoker/);
+ assert.match(s,/revoke all on function private\.ops_record_category\(text\) from public,anon,authenticated,service_role/);
+ assert.match(s,/after update of last_error/);
+ assert.match(s,/after update of state/);
+ assert.match(s,/after update of status/);
+ assert.match(s,/exception when others then null/);
+ assert.match(s,/first_seen<now\(\)-interval '30 days'/);
+ assert.doesNotMatch(s,/cron\.schedule|net\.http_post/);
+});

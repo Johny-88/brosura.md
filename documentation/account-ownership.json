@@ -114,7 +114,7 @@
   },
   {
     "owner": "platform",
-    "policy": "Bounded anonymous category-only operational counts. No personal identifiers or account data. Expire the visible aggregate after 30 days; reset on next report.",
+    "policy": "Bounded anonymous category-only operational counts. No personal identifiers or account data. Expire the visible aggregate after 30 days; reset after a 30-day reporting window.",
     "tables": [
       "private.ops_incidents"
     ]
