@@ -1020,3 +1020,18 @@ test('enrolled administrator cannot open dashboard until second factor is verifi
  await expect(page.locator('.admin-dashboard-nav')).toBeVisible();
  expect(attempts).toBe(2);expect(activated).toBe(true);verify();
 });
+
+test('administrator enrollment displays provider SVG with XML prefix and manual-copy fallback',async({page})=>{
+ const verify=await setup(page,{authenticatedRole:'admin',adminCatalogue:[]});
+ const id='77000000-0000-4000-8000-000000000078',secret='FIXTUREONLYNOTAREALAUTHENTICATOR';
+ const qr='<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="black"/></svg>';
+ const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, GET, OPTIONS'};
+ await page.route('**/auth/v1/factors',route=>route.request().method()==='OPTIONS'?route.fulfill({status:204,headers}):route.fulfill({headers,json:{id,totp:{secret,qr_code:qr}}}));
+ await mockSignIn(page,'/admin');
+ await page.locator('[data-action="admin-mfa-begin"]').click();
+ await expect(page.locator('#admin-mfa-qr')).toBeVisible();
+ await expect.poll(()=>page.locator('#admin-mfa-qr').evaluate(img=>img.complete&&img.naturalWidth>0)).toBeTruthy();
+ await expect(page.locator('#admin-mfa-key')).toHaveValue(secret);
+ await expect(page.locator('[data-action="admin-mfa-copy"]')).toBeVisible();
+ verify();
+});
