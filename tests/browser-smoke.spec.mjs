@@ -698,3 +698,18 @@ test('four sculptural covers are selectable and rendered by the matched cover re
  expect(result).toEqual(['aperture-house','the-letter','capsule-studio','the-spine'].map(id=>({id,cid:'cv-'+id,inside:true,cover:true,matched:true,title:true,photo:true})));
  verify();
 });
+
+test('recent fourteen template pairs use distinct industries, catalogues and matching cover examples',async({page})=>{
+ const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
+ await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
+ const data=await page.evaluate(()=>Object.keys(distinctTemplateDemos).map(id=>{
+  const b=templateExampleBusiness('inside',id),c=templateExampleBusiness('cover',interiorCoverPairs[id]);
+  return {id,name:b.name,cat:b.cat,banner:b.design.banner,items:b.items.map(x=>x[5]),count:b.items.length,offer:b.items.some(x=>x[7]),matching:b.name===c.name&&b.cat===c.cat&&b.design.banner===c.design.coverImage&&JSON.stringify(b.items.map(x=>x[5]))===JSON.stringify(c.items.map(x=>x[5])),gallery:b.content.gallery.length,matched:!!categories[b.cat]};
+ }));
+ expect(data.length).toBe(14);
+ for(const field of ['name','cat','banner'])expect(new Set(data.map(x=>x[field])).size).toBe(14);
+ expect(new Set(data.flatMap(x=>x.items)).size).toBe(data.flatMap(x=>x.items).length);
+ for(const d of data){expect(d.count,d.id).toBe(4);expect(d.offer,d.id).toBe(true);expect(d.matching,d.id).toBe(true);expect(d.gallery,d.id).toBe(3);expect(d.matched,d.id).toBe(true)}
+ verify();
+});
