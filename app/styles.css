@@ -2870,3 +2870,92 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 
 
 .signature-nocturne{max-width:490px;padding:0 22px 35px;background:var(--design-bg);--sig-gap:25px;--premium-radius:0;box-shadow:0 20px 80px #281e2824}.signature-nocturne .premium-hero-nocturne{display:block;margin:0 -22px;background:var(--design-paper);color:var(--design-paper-ink);padding:23px 23px 0;border:0}.signature-nocturne .nt-mast{display:flex;align-items:center;gap:11px}.signature-nocturne .nt-mast .sig-logo{width:37px;height:37px;flex:0 0 37px;border:1px solid var(--design-accent);background:transparent;color:var(--design-accent);font:italic 25px Georgia}.signature-nocturne .sig-meta{font:10px/1.65 Arial;letter-spacing:1px;margin:0;text-transform:uppercase}.signature-nocturne .sig-brand{font:normal clamp(35px,11cqw,65px)/.95 Georgia;letter-spacing:-3px;margin:30px 0 8px}.nt-eyebrow{font:9px Arial;letter-spacing:3px;color:var(--design-accent);text-transform:uppercase}.signature-nocturne .premium-hero-nocturne .sig-banner{margin:13px -23px 0;aspect-ratio:1.25;max-height:none;border-radius:0}.nt-bottom{padding:15px 0 25px;border-top:1px solid var(--premium-accent-rule)}.nt-bottom .brochure-slogan{margin:0;padding:0;border:0;background:none;color:inherit;font:italic 18px/1.35 Georgia}.nt-actions{margin:0 -23px;min-height:76px;display:grid;place-items:center;background:color-mix(in srgb,var(--design-accent) 28%,var(--design-bg));padding:16px 14px;color:var(--design-ink)}.signature-nocturne .nt-actions .premium-profile-tools{display:grid;place-items:center;--design-paper:var(--design-bg);--design-paper-ink:var(--design-ink)}.signature-nocturne .sig-section-heading h2{font:34px/1 Georgia;letter-spacing:-1.5px}.signature-nocturne .brochure-announcement{border-block:1px solid var(--design-accent);border-radius:0;padding:16px 0;gap:12px}.signature-nocturne .brochure-announcement p{font:17px/1.4 Georgia}.signature-nocturne .premium-catalogue{gap:13px}.signature-nocturne .premium-item-nocturne{border:1px solid var(--premium-accent-rule);background:color-mix(in srgb,var(--design-bg) 92%,white);color:var(--design-ink);display:block;overflow:hidden;border-radius:0;padding:0}.signature-nocturne .premium-item-media .sig-item-photo{height:205px;aspect-ratio:auto;border-radius:0!important}.signature-nocturne .premium-item-body{padding:15px;gap:10px}.signature-nocturne .sig-item h3{font:25px/1.1 Georgia}.signature-nocturne .sig-item-copy{font:12px/1.55 Arial;opacity:.75}.signature-nocturne .premium-item-tools{justify-content:space-between}.signature-nocturne .premium-item-nocturne.no-photo{display:grid;grid-template-columns:35px minmax(0,1fr);border:0;border-bottom:1px solid var(--premium-accent-rule);background:none;gap:10px;padding:15px 0}.signature-nocturne .no-photo .premium-item-body{padding:0}.nt-index{font:italic 24px Georgia;color:var(--design-accent)}.signature-nocturne .sig-about{padding:0;background:none;font:18px/1.6 Georgia}.signature-nocturne .sig-gallery{grid-template-columns:1fr 1fr}.signature-nocturne .gallery-open{height:140px;border-radius:0}.mc-cv-nocturne{background:var(--design-paper);color:var(--design-paper-ink);padding:5cqw;gap:3cqw!important}.mc-cv-nocturne .mc-copy{background:none;color:inherit;padding:0}.mc-cv-nocturne .mc-photo{aspect-ratio:1.25;border-radius:0}@media(max-width:350px){.signature-nocturne{padding-inline:16px}.signature-nocturne .premium-hero-nocturne{margin-inline:-16px;padding-inline:17px}.signature-nocturne .premium-hero-nocturne .sig-banner,.nt-actions{margin-inline:-17px}}
+
+/* Residence and Index: independent compositions; existing templates are untouched. */
+.signature-the-residence{--sig-gap:26px;--premium-radius:0;--premium-pad:12px;max-width:1150px;border-radius:0}
+.signature-the-residence .residence-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start;min-width:0}
+.signature-the-residence .residence-aside{background:var(--design-paper);color:var(--design-paper-ink);padding:20px;min-width:0}
+.signature-the-residence .residence-aside>.sig-section{margin:0}
+.signature-the-residence .premium-hero-residence{background:transparent;color:inherit;border:0;padding:0;display:grid;gap:18px;text-align:left}
+.signature-the-residence .residence-brand{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:14px;min-width:0}
+.signature-the-residence .residence-brand .sig-logo{width:64px;height:64px;margin:0;border:1px solid currentColor;flex:none}
+.signature-the-residence .residence-brand .sig-brand{font-family:var(--design-font);font-size:clamp(27px,7cqw,43px);line-height:1.05;text-align:left;letter-spacing:-.04em;overflow-wrap:anywhere}
+.signature-the-residence .residence-brand .sig-meta{color:inherit;opacity:.8;text-align:left;font-size:11px;margin:0 0 6px}
+.signature-the-residence .residence-aside .brochure-slogan{color:inherit;background:transparent;border-color:currentColor}
+.signature-the-residence .residence-aside .premium-profile-tools{display:block;width:100%;min-width:0}
+.signature-the-residence .residence-aside .brochure-header-tools{width:100%;min-width:0}
+.signature-the-residence .residence-main{min-width:0;display:grid;gap:var(--sig-gap)}
+.signature-the-residence .residence-main>.sig-section{margin:0;min-width:0}
+.signature-the-residence .residence-banner{width:100%;height:auto;aspect-ratio:16/9;max-height:340px;margin:0;border-radius:0;overflow:hidden}
+.signature-the-residence .residence-banner img{width:100%;height:100%;object-fit:cover}
+.signature-the-residence .sig-section-heading{border-bottom:1px solid var(--premium-accent-rule);padding-bottom:10px;text-align:left}
+.signature-the-residence .sig-section-heading h2{font-family:var(--design-font);font-size:clamp(27px,6cqw,39px);line-height:1.1;letter-spacing:-.04em;text-align:left}
+.signature-the-residence .premium-catalogue-residence{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+.signature-the-residence .premium-item-residence{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;border:0;border-bottom:1px solid var(--premium-rule);background:transparent;color:var(--design-ink);padding:16px 0;border-radius:0;overflow:visible}
+.signature-the-residence .premium-item-residence.has-photo{grid-template-columns:minmax(0,32%) minmax(0,1fr)}
+.signature-the-residence .premium-item-residence>.premium-item-media{align-self:start;border-radius:0}
+.signature-the-residence .premium-item-residence .sig-item-photo{aspect-ratio:4/5;height:auto;max-height:none}
+.signature-the-residence .residence-item-copy{display:grid;align-content:start;gap:9px;min-width:0}
+.signature-the-residence .residence-item-copy .premium-item-details{gap:5px}
+.signature-the-residence .sig-item h3{font-family:var(--design-font);font-size:clamp(18px,4.8cqw,27px);letter-spacing:-.02em}
+.signature-the-residence .premium-item-residence>.sig-item-note{grid-column:1/-1}
+.signature-the-residence .premium-item-tools{justify-content:flex-start;gap:7px}
+@container(min-width:720px){
+ .signature-the-residence .residence-layout{grid-template-columns:minmax(244px,30%) minmax(0,1fr);gap:clamp(24px,4cqw,44px)}
+ .signature-the-residence .residence-aside{padding:30px 24px;min-height:460px}
+ .signature-the-residence .residence-brand{grid-template-columns:minmax(0,1fr);gap:18px}
+ .signature-the-residence .residence-brand .sig-logo{width:82px;height:82px}
+ .signature-the-residence .residence-brand .sig-brand{font-size:clamp(34px,4.2cqw,48px)}
+ .signature-the-residence .premium-hero-residence{gap:28px}
+ .signature-the-residence .premium-item-residence.has-photo{grid-template-columns:minmax(0,29%) minmax(0,1fr);gap:20px}
+ .signature-the-residence .residence-banner{aspect-ratio:2/1}
+}
+@media(min-height:850px){@container(min-width:720px){.signature-the-residence .residence-aside{position:sticky;top:16px}}}
+@container(max-width:350px){
+ .signature-the-residence .residence-aside{padding:14px}
+ .signature-the-residence .residence-brand{grid-template-columns:52px minmax(0,1fr);gap:10px}
+ .signature-the-residence .residence-brand .sig-logo{width:52px;height:52px}
+ .signature-the-residence .premium-item-residence.has-photo{grid-template-columns:minmax(0,27%) minmax(0,1fr);gap:9px}
+}
+.signature-the-index{--sig-gap:28px;--premium-radius:0;max-width:950px;border-radius:0}
+.signature-the-index .premium-hero-numbered-index{display:grid;gap:15px;padding:0 0 16px;border:0;border-bottom:2px solid var(--design-ink);text-align:left;background:transparent}
+.signature-the-index .index-mast{display:grid;grid-template-columns:minmax(0,1fr) 58px;gap:12px;align-items:start;border-top:1px solid var(--design-ink);padding-top:15px}
+.signature-the-index .index-mast .sig-meta{text-align:left;font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+.signature-the-index .index-mast .sig-brand{text-align:left;font-family:var(--design-font);font-size:clamp(32px,9cqw,72px);letter-spacing:-.065em;line-height:.98;overflow-wrap:anywhere}
+.signature-the-index .index-mast .sig-logo{width:58px;height:58px;margin:0;border-radius:0;border:1px solid var(--premium-rule)}
+.signature-the-index .index-banner .sig-banner{max-height:160px;aspect-ratio:5/1;margin:0;border-radius:0}
+.signature-the-index .index-banner .sig-banner img{width:100%;height:100%;object-fit:cover}
+.signature-the-index .sig-section-heading{margin:0 0 3px;border-top:2px solid var(--design-ink);padding-top:11px;text-align:left}
+.signature-the-index .sig-section-heading h2{text-align:left;font-family:var(--design-font);font-size:clamp(26px,6.5cqw,42px);letter-spacing:-.045em;line-height:1.1}
+.signature-the-index .premium-catalogue-numbered-index{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+.signature-the-index .premium-item-numbered-index{display:grid;grid-template-columns:clamp(33px,9cqw,70px) minmax(0,1fr);gap:8px 10px;align-items:start;padding:16px 0;border:0;border-bottom:1px solid var(--premium-rule);border-radius:0;background:transparent;color:var(--design-ink);overflow:visible}
+.signature-the-index .premium-item-numbered-index.has-photo{grid-template-columns:clamp(33px,9cqw,70px) minmax(0,1fr) clamp(50px,18cqw,112px)}
+.signature-the-index .index-number{grid-column:1;grid-row:1;min-width:0;align-self:start}
+.signature-the-index .index-number .sig-number{font-family:var(--design-font);font-size:clamp(27px,8cqw,54px);font-weight:400;line-height:1;color:var(--design-accent);margin:0;letter-spacing:-.075em}
+.signature-the-index .premium-item-numbered-index .premium-item-details{grid-column:2;grid-row:1;gap:5px;min-width:0}
+.signature-the-index .premium-item-numbered-index .premium-item-media{grid-column:3;grid-row:1;min-width:0;align-self:start;border-radius:0}
+.signature-the-index .premium-item-numbered-index .sig-item-photo{aspect-ratio:1;height:auto;max-height:none;border-radius:0}
+.signature-the-index .premium-item-numbered-index .premium-item-tools{grid-column:2/-1;grid-row:2;justify-content:flex-start;margin-top:0;gap:8px}
+.signature-the-index .premium-item-numbered-index>.sig-item-note{grid-column:2/-1}
+.signature-the-index .premium-item-numbered-index h3{font-family:var(--design-font);font-size:clamp(19px,4.5cqw,29px);line-height:1.12;letter-spacing:-.025em}
+.signature-the-index .premium-item-numbered-index .sig-item-copy{font-size:13px;line-height:1.55}
+.signature-the-index .premium-item-numbered-index .price{font-variant-numeric:tabular-nums}
+@container(min-width:620px){
+ .signature-the-index .index-mast{grid-template-columns:minmax(0,1fr) 82px}
+ .signature-the-index .index-mast .sig-logo{width:82px;height:82px}
+ .signature-the-index .premium-item-numbered-index{padding:23px 0;column-gap:24px}
+}
+@container(max-width:340px){
+ .signature-the-index .premium-item-numbered-index.has-photo{grid-template-columns:30px minmax(0,1fr) 49px;column-gap:7px}
+ .signature-the-index .premium-item-numbered-index:not(.has-photo){grid-template-columns:30px minmax(0,1fr)}
+}
+.mc-cv-the-residence.matched-cover{grid-template-columns:minmax(0,42%) minmax(0,58%);aspect-ratio:1;align-items:stretch;background:var(--design-paper);color:var(--design-paper-ink);border-radius:0}
+.mc-cv-the-residence .mc-copy{padding:9%;align-self:center;min-width:0;text-align:left}
+.mc-cv-the-residence .mc-photo{height:100%;min-height:0;aspect-ratio:auto;border-radius:0}
+.mc-cv-the-residence .mc-photo img{width:100%;height:100%;object-fit:cover}
+.mc-cv-the-residence .mc-title{font-size:clamp(12px,6cqw,25px);overflow-wrap:anywhere}
+.mc-cv-the-index.matched-cover{display:grid;grid-template-rows:minmax(0,1fr) minmax(0,38%);aspect-ratio:1;gap:0;padding:6%;border-radius:0;background:var(--design-bg);color:var(--design-ink)}
+.mc-cv-the-index .mc-copy{padding:5% 0;border-block:1px solid currentColor;justify-content:center;min-height:0;text-align:left}
+.mc-cv-the-index .mc-title{font-size:clamp(15px,9cqw,33px);line-height:1;overflow-wrap:anywhere;letter-spacing:-.05em}
+.mc-cv-the-index .mc-photo{min-height:0;aspect-ratio:auto;margin-top:6%;border-radius:0}
+.mc-cv-the-index .mc-photo img{height:100%;width:100%;object-fit:cover}
