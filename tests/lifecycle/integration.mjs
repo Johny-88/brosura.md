@@ -1,0 +1,175 @@
+import {test,before,after} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {PGlite} from '@electric-sql/pglite';
+const pg=new PGlite();
+const read=f=>readFileSync(new URL(f,import.meta.url),'utf8');
+const exec=q=>pg.exec(q);
+const scalar=async(q,params=[])=>Object.values((await pg.query(q,params)).rows[0])[0];
+const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const admin=(a,p={})=>scalar('select public.admin_accounts($1,$2::jsonb)',[a,JSON.stringify(p)]);
+const worker=(a,p={})=>scalar('select public.account_cleanup_worker($1,$2::jsonb)',[a,JSON.stringify(p)]);
+const review=(kind,n)=>admin('preview',{kind,id:id(n)});
+const act=(a,p,delta={})=>admin(a,{kind:p.kind,id:p.id,token:p.token,confirmation:p.challenge,reason:'testing',...delta});
+const size=async(t,n)=>assert.equal(await scalar('select count(*)::int from '+t),n,t);
+const login=(n,s=n)=>exec("set mock.user_id='"+id(n)+"';set mock.session_id='"+id(s)+"'");
+before(async()=>{
+ await exec(read('fixture.sql'));
+ await exec(read('../../sql/20261213213731_account_lifecycle.sql'));
+ await exec(read('seed.sql'));
+});
+after(()=>pg.close());
+function scenario(title,fn){test(title,async()=>{
+ await exec('begin');
+ try{await fn()}finally{await exec('rollback')}
+})}
+scenario('active admin only, paginated directory filters, no worker rights',async()=>{
+ assert.equal((await admin('list',{kind:'business',query:'one'})).rows.length,1);
+ assert.equal((await admin('list',{kind:'person'})).rows.length,5);
+ assert.equal(await scalar("select has_function_privilege('anon','public.admin_accounts(text,jsonb)','execute')"),false);
+ assert.equal(await scalar("select has_function_privilege('authenticated','private.account_erase_person(uuid,uuid)','execute')"),false);
+ await assert.rejects(worker('take'),/Worker only/);
+});
+scenario('ordinary login denied',async()=>{await login(32);await assert.rejects(review('person',32),/administrator/)});
+scenario('expired admin session denied',async()=>{
+ await exec("update auth.sessions set not_after=now()-interval '1 minute'");await assert.rejects(review('person',32),/administrator/)
+});
+scenario('deletion never accepts a stale impact preview',async()=>{
+ const p=await review('business',4);
+ await exec("insert into items(id,business_id) values(gen_random_uuid(),'"+id(4)+"')");
+ await assert.rejects(act('delete',p),/changed/);
+});
+scenario('incorrect challenge fails',async()=>await assert.rejects(act('delete',await review('business',4),{confirmation:'DELETE'}),/blocked/));
+scenario('wrong target rejected even with correct token',async()=>await assert.rejects(act('suspend',await review('business',4),{id:id(5)}),/changed/));
+scenario('business suspension and restore preserve catalogue and prior state',async()=>{
+ await exec("update businesses set access_status='paused' where slug='one'");
+ await act('suspend',await review('business',4));
+ assert.equal((await review('business',4)).status,'suspended');
+ assert.equal((await act('restore',await review('business',4))).status,'paused');
+ await size('items',2);await size('private.account_holds',0);
+});
+scenario('affiliate suspension and restoration never approve pending application',async()=>{
+ await exec("update private.affiliate_accounts set status='pending'");
+ await act('suspend',await review('affiliate',11));
+ assert.equal((await act('restore',await review('affiliate',11))).status,'pending');
+ await size('private.affiliate_referrals',1);
+});
+scenario('suspend login, revoke sessions and restore only our own ban',async()=>{
+ await act('suspend',await review('person',32));
+ await size("auth.sessions where user_id='"+id(32)+"'",0);
+ await act('restore',await review('person',32));
+ await size('auth.users where banned_until is not null',0);
+});
+scenario('admin and all shared identities are protected',async()=>{
+ for(const n of [1,2,3,31])assert.ok(['administrator','shared_login'].includes((await review('person',n)).blocked));
+ await assert.rejects(act('delete',await review('person',2)),/Protected/);
+});
+scenario('visitor self-delete rejects affiliate even with valid session',async()=>{
+ await login(2,16);await assert.rejects(exec('select private.delete_visitor_account()'),/Separate deletion/);
+});
+scenario('standalone visitor self-delete keeps boolean contract',async()=>{
+ await login(32);assert.equal(await scalar('select private.delete_visitor_account()'),true);await size('auth.users',4);
+});
+scenario('standalone personal deletion clears login, session and selections only for intended ID',async()=>{
+ await exec("insert into saved_selections(kind,user_id,target_key) values('web','"+id(32)+"','one')");
+ await act('delete',await review('person',32));
+ await size('auth.users',4);await size('auth.sessions',2);await size('saved_selections',2);await size('businesses',3);
+});
+scenario('unpaid balance or pending payout blocks affiliate deletion',async()=>{
+ await exec("update private.affiliate_commissions set amount_bani=100");
+ assert.equal((await review('affiliate',11)).blocked,'settlement');
+ await exec("update private.affiliate_commissions set amount_bani=0;insert into private.affiliate_payout_requests(id,status,affiliate_id) values(gen_random_uuid(),'pending','"+id(11)+"')");
+ await assert.rejects(act('delete',await review('affiliate',11)),/blocked/);
+});
+scenario('affiliate erasure severs attribution, leaves customers and paid receipts',async()=>{
+ await act('delete',await review('affiliate',11));await size('private.affiliate_accounts',0);
+ await size('private.affiliate_signup_claims',0);await size('private.affiliate_referrals',0);await size('private.affiliate_clicks',0);
+ await size('private.affiliate_subscription_receipts',1);await size('businesses',3);await size('auth.users',5);
+});
+scenario('media with mismatched owner or shared reference blocks deletion',async()=>{
+ await exec("update storage.objects set owner_id='"+id(3)+"'");
+ assert.equal((await review('business',4)).blocked,'media_conflict');
+ await exec("update storage.objects set owner_id='"+id(1)+"';update businesses set logo_url='/"+id(1)+"/"+id(4)+"/image.jpg' where slug='two'");
+ assert.equal((await review('business',4)).blocked,'media_conflict');
+});
+scenario('missing worker heartbeat blocks destructive business action',async()=>{
+ await exec('update private.account_control set heartbeat=null');
+ await assert.rejects(act('delete',await review('business',4)),/blocked/);
+});
+scenario('one business only, same owner preserved, foreign keys and scoped storage retry',async()=>{
+ await exec("insert into private.access_audit(id,business_id) values(gen_random_uuid(),'"+id(4)+"');insert into private.billing_notes(id,business_id) values(gen_random_uuid(),'"+id(4)+"');insert into private.sms_jobs(id,campaign_id,user_id,status) values(gen_random_uuid(),'"+id(9)+"','"+id(2)+"','queued')");
+ await exec("insert into storage.objects(id,owner_id,name) select gen_random_uuid(),owner_id,replace(name,'"+id(4)+"','"+id(5)+"') from storage.objects");
+ const p=await review('business',4);
+ assert.equal(p.counts.media,1);
+ assert.equal((await act('delete',p)).state,'pending');
+ await size("businesses where slug in ('two','three')",2);
+ await size('businesses',2);await size('items',1);await size('auth.users',5);
+ await size('saved_selections',1);await size('subscriptions',1);await size('private.device_push_jobs',0);
+ await size('private.device_push_subscriptions',1);await size('private.sms_jobs',0);
+ await size('private.affiliate_commissions',1);await size('private.affiliate_referrals',0);
+ await size('private.affiliate_signup_claims',0);await size('private.affiliate_clicks',0);
+ await size('private.affiliate_accounts',1);await size('private.account_evidence',4);
+ assert.equal((await admin('history')).rows[0].state,'pending');
+ await exec("set mock.role='service_role';update private.account_events set due=now()");
+ const first=await worker('take');assert.equal(first.paths.length,1);assert.equal(first.business,id(4));
+ assert.deepEqual(await worker('take'),{});
+ assert.equal((await worker('fail',first)).state,'pending');
+ await exec("update private.account_events set due=now()");
+ const second=await worker('take');assert.notEqual(second.lease,first.lease);
+ // Test-only mock of a successful Storage API response in the in-memory fixture.
+ await pg.query('delete from storage.objects where name=$1',[second.paths[0]]);
+ assert.equal((await worker('ack',second)).state,'complete');await size('storage.objects',1);
+ await size('private.account_cleanup',0);
+ await assert.rejects(worker('ack',first),/Stale lease/);
+});
+
+
+scenario('disabled controls allow review but refuse admin mutations',async()=>{
+ await exec('update private.account_control set enabled=false');
+ const p=await review('affiliate',11);
+ assert.equal(p.enabled,false);await assert.rejects(act('suspend',p),/unavailable/);
+});
+scenario('suspension invalidates the original login even after restoration',async()=>{
+ await act('suspend',await review('person',32));
+ await act('restore',await review('person',32));await login(32);
+ await assert.rejects(exec('select private.account_request_check()'),/expired/);
+});
+scenario('suspended affiliate cannot operate the portal but retains personal access',async()=>{
+ await act('suspend',await review('affiliate',11));
+ await login(2,16);await exec("set request.path='/rpc/visitor_inbox';select private.account_request_check()");
+ await exec("set request.path='/rpc/affiliate_portal'");
+ await assert.rejects(exec('select private.account_request_check()'),/suspended/);
+});
+scenario('archive payment identity, prohibit recycling a deleted referral code',async()=>{
+ await act('delete',await review('affiliate',11));
+ await size('private.account_evidence',1);
+ await assert.rejects(exec("insert into private.affiliate_referral_codes(code,affiliate_id) values('exampleaffiliate',gen_random_uuid())"),/Retired/);
+});
+scenario('a delivery lease or unsettled credits blocks business deletion',async()=>{
+ await exec("update private.notification_worker_control set campaign_id='"+id(10)+"',lease_until=now()+interval '2 minutes'");
+ assert.equal((await review('business',4)).blocked,'in_flight');
+ await exec("insert into private.business_billing(business_id,balance_bani,source) values('"+id(4)+"',100,'manual')");
+ assert.equal((await review('business',4)).blocked,'settlement');
+});
+scenario('eight consecutive worker failures need explicit retry, without duplicating the deletion',async()=>{
+ const response=await act('delete',await review('business',4));
+ await exec("set mock.role='service_role'");
+ for(let n=1;n<=8;n++){
+  await exec("update private.account_events set due=now()");
+  const job=await worker('take');assert.equal(job.id,response.event);
+  assert.equal((await worker('fail',job)).state,n===8?'failed':'pending');
+ }
+ assert.deepEqual(await worker('take'),{});
+ await exec("set mock.role='authenticated'");
+ assert.equal((await admin('retry',{id:response.event})).state,'pending');
+ await size('private.account_events',1);await size('private.account_cleanup',1);
+});
+scenario('an unexpected downstream blocker rolls back the entire business transaction',async()=>{
+ await exec("create table test_guard(bid uuid references businesses);insert into test_guard values ('"+id(4)+"')");
+ const p=await review('business',4);
+ await exec('savepoint pre_delete');
+ await assert.rejects(act('delete',p),e=>e.code==='23503');
+ await exec('rollback to pre_delete');
+ await size('businesses',3);await size('private.affiliate_signup_claims',1);
+ await size('private.account_cleanup',0);await size('private.account_events',0);await size('saved_selections',2);
+});

@@ -12,3 +12,11 @@ All existing and future business-owned features must integrate with the central 
 - Every feature PR must identify ownership, deletion behaviour and retention exceptions, update the central cleanup integration where needed, and include tests proving deletion removes its business-owned resources without harming other accounts. Review existing features against the same standard before launch.
 
 A feature is not complete until its account lifecycle and deletion behaviour are implemented and verified. Documentation alone is not implementation.
+
+## All account types and ongoing release checks
+
+Apply the preceding rules to personal logins, businesses, affiliates, and every new account type. The administrator panel and visitor self-service must use the same server-side ownership checks. Never delete an authentication identity as a side effect of removing one role. Protect administrators, other owners, independent roles, shared resources and unresolved money.
+
+For every new feature, identify the canonical owner for every table, non-FK reference, JSON payload, storage key, queued job, cache and provider record. Register new tables in documentation/account-ownership.json. Prefer scoped foreign keys, explicit cleanup for exceptions, and an idempotent outbox for remote work. Update the review summary, suspension, restoration, erasure, verification and retention behavior. Treat an unknown owner or unresolved external subscription as a blocker. Never implement a second destructive UI route.
+
+Add a synthetic test with a second, unrelated account and a shared login. Compare what is preserved before and after, include partial failure and retries, and verify prior status on restoration. Run the lifecycle PostgreSQL suite, worker tests, source checks and mocked browser suite. The SQL source inventory check cannot infer ownership for dynamic SQL, JSON, third-party services or future business semantics. Review those explicitly in the pull request. Follow documentation/account-lifecycle.md for isolated deployment and activation.
