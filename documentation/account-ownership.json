@@ -1,0 +1,115 @@
+[
+  {
+    "owner": "business",
+    "policy": "Delete via business or item FK. Preserve other businesses and all logins.",
+    "tables": [
+      "public.businesses",
+      "public.items",
+      "public.brochure_design_drafts",
+      "public.brosura_public_revisions",
+      "public.brosura_workspace_drafts",
+      "public.campaigns",
+      "private.brochure_daily_statistics",
+      "private.brochure_notification_events",
+      "private.brochure_url_registry",
+      "private.brosura_stat_budget",
+      "private.business_audience_summary_cache",
+      "private.business_campaign_frequency",
+      "private.notification_campaigns",
+      "private.campaign_counters",
+      "private.device_push_jobs",
+      "private.notification_archive_audit",
+      "private.notification_delivery_queue",
+      "private.notification_recipient_queue"
+    ]
+  },
+  {
+    "owner": "business",
+    "policy": "Block unsettled balances and providers. Minimize audit evidence, remove eligible rows.",
+    "tables": [
+      "private.access_audit",
+      "private.billing_notes",
+      "private.billing_audit",
+      "private.billing_provider_events",
+      "private.business_billing",
+      "private.sms_credit_ledger",
+      "private.sms_credit_reservations"
+    ]
+  },
+  {
+    "owner": "person",
+    "policy": "Login FK. Preserve on role-only deletions.",
+    "tables": [
+      "public.profiles",
+      "private.device_push_subscriptions",
+      "private.verified_contacts",
+      "private.visitor_identity_preference",
+      "private.visitor_inbox_preferences",
+      "private.visitor_interests"
+    ]
+  },
+  {
+    "owner": "shared",
+    "policy": "Delete affected relationship only. Preserve independent endpoints. Check canonical slugs, campaign references and user identifiers.",
+    "tables": [
+      "public.saved_selections",
+      "public.subscriptions",
+      "public.favorites",
+      "private.notification_recipients",
+      "private.audience_identity_permissions",
+      "private.visitor_notification_reads",
+      "private.sms_jobs"
+    ]
+  },
+  {
+    "owner": "affiliate",
+    "policy": "Resolve any unpaid amounts first. Remove attribution, terms and account, retain minimized settlement evidence.",
+    "tables": [
+      "private.affiliate_accounts",
+      "private.affiliate_adjustments",
+      "private.affiliate_clicks",
+      "private.affiliate_commissions",
+      "private.affiliate_payout_requests",
+      "private.affiliate_payouts",
+      "private.affiliate_referral_codes",
+      "private.affiliate_terms"
+    ]
+  },
+  {
+    "owner": "shared",
+    "policy": "Explicit cleanup of attribution and claims. Separate paid receipts from deleted businesses. Redact linked audit fields.",
+    "tables": [
+      "private.affiliate_audit",
+      "private.affiliate_signup_claims",
+      "private.affiliate_referrals",
+      "private.affiliate_subscription_receipts"
+    ]
+  },
+  {
+    "owner": "platform",
+    "policy": "Keep shared settings and admin identities. Clear obsolete campaign lease references.",
+    "tables": [
+      "homepage_preview_private.homepage_preview_settings",
+      "private.admin_users",
+      "private.billing_settings",
+      "private.device_push_keys",
+      "private.interest_categories",
+      "private.notification_control",
+      "private.notification_retention_policy",
+      "private.notification_worker_control",
+      "private.account_control"
+    ]
+  },
+  {
+    "owner": "lifecycle",
+    "policy": "Clear transient reviews, holds and cleanup identifiers. Restrict minimal history, replay markers and financial evidence.",
+    "tables": [
+      "private.account_holds",
+      "private.account_reviews",
+      "private.account_events",
+      "private.account_cleanup",
+      "private.account_evidence",
+      "private.retired_references"
+    ]
+  }
+]

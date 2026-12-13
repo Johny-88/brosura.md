@@ -963,3 +963,37 @@ test('normal admin business list displays a red A only for affiliate-referred bu
  await page.locator('#language').click();await page.locator('[data-language="ru"]').click();await expect(badge).toHaveAttribute('title','Через партнёра');
  verify();
 });
+
+test('account management protects shared logins and distinguishes pending cleanup from completion',async({page})=>{
+ const verify=await setup(page,{authenticatedRole:'admin',adminCatalogue:[]});
+ const id=business.id,actions=[];
+ await page.route('**/rpc/admin_accounts',async route=>{
+  const req=route.request(),headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
+  if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+  const {p_action:a,p_data:p}=req.postDataJSON();actions.push([a,p]);
+  const row={kind:p.kind,id,label:'<b>Demo A</b>',email:'demo@example.invalid',status:'active'};
+  let json={enabled:true,worker:true,rows:[row]};
+  if(a==='preview')json={...row,token:'review-only',challenge:'DELETE 00000011',counts:{items:7},preserve_login:p.kind!=='person',enabled:true,worker:true,blocked:p.kind==='person'?'shared_login':null};
+  if(a==='delete')json={state:'pending'};
+  if(a==='history')json={rows:[{id,kind:'business',action:'delete',state:'pending',reason:'request'}]};
+  return route.fulfill({headers,json});
+ });
+ await mockSignIn(page,'/admin');
+ const button=(action,key='')=>page.locator('[data-action="admin-account-'+action+'"]'+(key?'[data-key="'+key+'"]':''));
+ await page.locator('[data-action="admin-area"][data-key="accounts"]').click();
+ await expect(button('preview')).toBeVisible();
+ await button('tab','person').click();await button('preview').click();
+ await expect(button('delete')).toHaveCount(0);await expect(button('suspend')).toBeDisabled();
+ await button('tab','business').click();await button('preview').click();
+ await expect(page.locator('.account-review h2')).toHaveText('<b>Demo A</b>');
+ await expect(page.locator('.account-review h2 b')).toHaveCount(0);
+ await page.locator('#account-reason').selectOption('request');
+ await page.locator('#account-confirm').fill('DELETE WRONG');await button('delete').click();
+ expect(actions.filter(([a])=>a==='delete')).toHaveLength(0);
+ await page.locator('#account-confirm').fill('DELETE 00000011');
+ page.once('dialog',d=>d.accept());await button('delete').click();
+ await expect(page.locator('.account-panel [role="status"]')).toContainText('în curs');
+ expect(actions.filter(([a])=>a==='delete')).toEqual([['delete',{id,kind:'business',reason:'request',token:'review-only',confirmation:'DELETE 00000011'}]]);
+ await button('tab','history').click();await expect(page.locator('.account-panel article')).toContainText('În așteptare');
+ expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy();verify();
+});
