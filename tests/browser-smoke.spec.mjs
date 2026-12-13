@@ -737,6 +737,9 @@ test('affiliate Sub-ID link generator, report filters, and two dimensions render
   return route.abort();
  });
  await page.goto(origin+'/affiliate-test');
+ await page.locator('#portal-language').selectOption('en');await expect(page.getByRole('heading',{name:'Sub-ID link generator'})).toBeVisible();await page.getByRole('button',{name:'What are Sub-IDs?'}).click();await expect(page.getByRole('dialog')).toContainText('optional labels');await page.getByRole('button',{name:'Got it'}).click();
+ await page.locator('#portal-language').selectOption('ru');await expect(page.getByRole('heading',{name:'Генератор ссылок Sub-ID'})).toBeVisible();await page.getByRole('button',{name:'Что такое Sub-ID?'}).click();await expect(page.getByRole('dialog')).toContainText('необязательные метки');await page.getByRole('button',{name:'Понятно'}).click();
+ await page.locator('#portal-language').selectOption('ro');await expect(page.getByRole('heading',{name:'Generator linkuri Sub-ID'})).toBeVisible();
  await page.locator('input[name="subid1"]').fill('tiktok');
  await page.locator('input[name="subid2"]').fill('video_01');
  const link=page.getByLabel('Link de recomandare cu Sub-ID');
