@@ -744,10 +744,16 @@ test('affiliate Sub-ID link generator, report filters, and two dimensions render
   return route.abort();
  });
  await page.goto(origin+'/affiliate-test');
- await page.locator('#portal-language').selectOption('en');await expect(page.getByRole('heading',{name:'Sub-ID link generator'})).toBeVisible();await page.getByRole('button',{name:'What are Sub-IDs?'}).click();await expect(page.getByRole('dialog')).toContainText('optional labels');await page.getByRole('button',{name:'Got it'}).click();
+ await expect(page.locator('#language')).toHaveText('RO');
+ await expect(page.locator('#language')).toHaveCSS('border-radius','50%');
+ await expect(page.locator('#language')).toHaveCSS('width','38px');
+ await expect(page.locator('#language-options')).toBeHidden();
+ await page.locator('#language').click();await expect(page.locator('#language-options')).toBeVisible();await expect(page.locator('[data-language="ro"]')).toBeHidden();await page.keyboard.press('Escape');await expect(page.locator('#language-options')).toBeHidden();
+ await page.locator('#language').click();await page.locator('.brand').click();await expect(page.locator('#language-options')).toBeHidden();
+ await page.locator('#language').click();await page.locator('[data-language="en"]').click();await expect(page.getByRole('heading',{name:'Sub-ID link generator'})).toBeVisible();await page.getByRole('button',{name:'What are Sub-IDs?'}).click();await expect(page.getByRole('dialog')).toContainText('optional labels');await page.getByRole('button',{name:'Got it'}).click();
  await page.locator('input[name="subid1"]').fill('test_channel');
- await page.locator('#portal-language').selectOption('ru');await expect(page.getByRole('heading',{name:'Генератор ссылок Sub-ID'})).toBeVisible();await page.getByRole('button',{name:'Что такое Sub-ID?'}).click();await expect(page.getByRole('dialog')).toContainText('необязательные метки');await page.getByRole('button',{name:'Понятно'}).click();await expect(page.locator('input[name="subid1"]')).toHaveValue('test_channel');
- await page.locator('#portal-language').selectOption('ro');await expect(page.getByRole('heading',{name:'Generator linkuri Sub-ID'})).toBeVisible();
+ await page.locator('#language').click();await page.locator('[data-language="ru"]').click();await expect(page.getByRole('heading',{name:'Генератор ссылок Sub-ID'})).toBeVisible();await page.getByRole('button',{name:'Что такое Sub-ID?'}).click();await expect(page.getByRole('dialog')).toContainText('необязательные метки');await page.getByRole('button',{name:'Понятно'}).click();await expect(page.locator('input[name="subid1"]')).toHaveValue('test_channel');
+ await page.locator('#language').click();await page.locator('[data-language="ro"]').click();await expect(page.getByRole('heading',{name:'Generator linkuri Sub-ID'})).toBeVisible();
  await page.locator('input[name="subid1"]').fill('tiktok');
  await page.locator('input[name="subid2"]').fill('video_01');
  const link=page.getByLabel('Link de recomandare cu Sub-ID');
@@ -797,13 +803,16 @@ test('affiliate public registration, questionnaire and administrator screens hon
   return route.abort();
  });
  await page.goto(origin+'/affiliate-test?lang=en');
+ await expect(page.locator('#language')).toHaveText('EN');await expect(page.locator('#language')).toHaveCSS('border-radius','50%');
+ await page.setViewportSize({width:1440,height:900});await expect(page.locator('#language')).toHaveCSS('width','42px');
+ await page.setViewportSize({width:390,height:844});await expect(page.locator('#language')).toHaveCSS('width','38px');
  await expect(page.getByRole('heading',{name:'Create an account'})).toBeVisible();
  await page.getByRole('button',{name:'Already have an account? Sign in'}).click();
  await expect(page.getByRole('heading',{name:'Welcome'})).toBeVisible();
  await page.getByRole('button',{name:'New here? Create an account'}).click();
  await expect(page.getByLabel('Full name')).toBeVisible();
  await page.getByLabel('Full name').fill('Test Name');
- await page.locator('#portal-language').selectOption('ru');
+ await page.locator('#language').click();await page.locator('[data-language="ru"]').click();
  await expect(page.getByLabel('Ваше имя')).toHaveValue('Test Name');
  await expect(page.getByRole('button',{name:'Создать аккаунт'})).toBeVisible();
  await page.locator('input[name="email"]').fill('fixture@example.invalid');await page.locator('input[name="phone"]').fill('069123456');await page.locator('input[name="password"]').fill('SyntheticTestOnly123!');await page.getByRole('button',{name:'Создать аккаунт'}).click();await expect(page.getByRole('heading',{name:'Добро пожаловать'})).toBeVisible();await page.reload();await expect(page.getByRole('heading',{name:'Добро пожаловать'})).toBeVisible();
@@ -819,7 +828,7 @@ test('affiliate public registration, questionnaire and administrator screens hon
  await expect(page.getByRole('heading',{name:'Commission terms'})).toBeVisible();
  await page.getByLabel('Referral code',{exact:true}).fill('Ion-Brand');await expect(page.getByLabel('Link preview')).toHaveValue(origin+'/business?ref=ion-brand');await page.getByRole('button',{name:'Save referral link'}).click();await expect(page.getByText('Referral link updated.',{exact:true})).toBeVisible();await expect(page.getByLabel('Referral code',{exact:true})).toHaveValue('ion-brand');
  await page.getByLabel('Referral code',{exact:true}).fill('reserved');await page.getByRole('button',{name:'Save referral link'}).click();await expect(page.getByText('This code is already reserved for another affiliate, including as an old link. Choose another code.')).toBeVisible();
- await page.locator('#portal-language').selectOption('ru');
+ await page.locator('#language').click();await page.locator('[data-language="ru"]').click();
  await expect(page.getByRole('heading',{name:'Условия комиссий'})).toBeVisible();
 });
 
