@@ -843,6 +843,7 @@ function registerCoverPickerFrames(frames){
 
 // Content flows in normal document layout, never in fixed-height text panels.
 function matchedCoverRender(b,d,p,mini=false){
+ ensureResidenceIndexStyles(p.id);
  const inside=coverInteriorPairs[p.id]||'',rawTitle=templateCopy(d,'coverTitle',b.name),rawSub=templateCopy(d,'coverSubtitle',contentText(b.headline)||''),category=templateCopy(d,'coverCategory',contentText(b.coverExampleCategory)||text(categories[b.cat]||categories.other)),city=templateCopy(d,'coverCity',b.city||'');
  const photo=d.coverImage||b.coverPhoto;
  const image='<span class="mc-photo">'+(photo?'<img src="'+esc(photo)+'" alt="" loading="lazy" decoding="async">':art(b.cat))+'</span>';
