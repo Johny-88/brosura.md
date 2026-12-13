@@ -19,7 +19,7 @@ function loadAccountStyles(){
 .account-panel .account-danger{background:#a32132;color:#fff;border-color:#a32132}
 .account-panel code{user-select:all;font-size:1rem;font-weight:bold;white-space:nowrap}
 .account-panel .btn:disabled{opacity:.55;cursor:default}
-@media(min-width:800px){.admin-dashboard .admin-dashboard-nav{grid-template-columns:repeat(7,minmax(0,1fr))}}
+@media(min-width:800px){.admin-dashboard .admin-dashboard-nav{grid-template-columns:repeat(8,minmax(0,1fr))}}
 `;
  document.head.append(styles);
 }
@@ -136,3 +136,52 @@ async function accountAction(action,key){
   if(current()){v.error=true;v.review=null;v.rows=null;v.message=ad('Nu s-a putut verifica rezultatul. Verifică istoricul și actualizează pagina.','Не удалось проверить результат. Проверьте журнал и обновите страницу.','Unable to verify the result. Check History and refresh.')}
  }finally{v.busy=false;if(current())render()}
 }
+
+// Admin chunk only. One bounded snapshot on opening / explicit refresh; no polling.
+let issueState=null;
+function issueLabels(){return {
+ push_failed:ad('Livrări push eșuate','Ошибки доставки push','Failed push deliveries'),
+ push_queue:ad('Livrare push întârziată','Задержка push','Overdue push queue'),
+ push_worker_error:ad('Eroare coadă push','Ошибка очереди push','Push queue error'),
+ inbox_queue:ad('Notificări interne întârziate','Задержка уведомлений','Overdue inbox queue'),
+ sms_failed:ad('SMS eșuate','Ошибки SMS','Failed SMS'),
+ payout_overdue:ad('Retrageri restante peste 7 zile','Выплаты ожидают более 7 дней','Payouts pending over 7 days'),
+ deletion_failed:ad('Ștergere incompletă','Удаление не завершено','Account cleanup failed'),
+ deletion_stalled:ad('Ștergere întârziată','Задержка удаления','Account cleanup overdue'),
+ cleanup_worker:ad('Serviciu media fără semnal','Нет сигнала очистки','Media cleanup heartbeat stale'),
+ cleanup_disabled:ad('Ștergere dezactivată','Удаление отключено','Account deletion disabled'),
+ scheduler_failures:ad('Erori planificator · 24h','Ошибки планировщика · 24ч','Scheduler failures · 24h'),
+ notification_worker_off:ad('Worker notificări oprit','Обработчик отключён','Notification worker disabled'),
+ expired_worker_lease:ad('Sarcină întreruptă','Задача прервана','Expired worker lease'),
+ database_connections:ad('Conexiuni DB peste 80%','Соединения БД выше 80%','Database connections above 80%'),
+ traffic_threshold:ad('Trafic aproape de limită','Трафик близок к лимиту','Brochure statistics near rate limit')
+}}
+function issueCategories(){return {
+ push:ad('Push','Push','Push'),inbox:ad('Notificări interne','Уведомления','Internal notifications'),
+ sms:'SMS',billing:ad('Facturare','Оплата','Billing'),affiliate:ad('Afiliați','Партнёры','Affiliates'),
+ advertising:ad('Publicitate','Реклама','Advertising'),account:ad('Conturi','Аккаунты','Account deletion'),
+ storage:ad('Stocare','Хранилище','Storage'),database:ad('Baza de date','База данных','Database'),
+ infrastructure:ad('Infrastructură','Инфраструктура','Infrastructure'),security:ad('Securitate','Безопасность','Security'),
+ traffic:ad('Trafic','Трафик','Traffic')
+}}
+function resetIssuePanel(){issueState={uid:session?.user?.id,data:null,busy:false,error:false,filter:'all'}}
+async function issueLoad(){
+ if(!adminAllowed||!session||path()!=='/admin'||adminArea!=='issues')return;
+ if(!issueState||issueState.uid!==session.user.id)resetIssuePanel();
+ const s=issueState;if(s.busy)return;s.busy=true;s.error=false;render();
+ try{const d=await designApi('rpc/admin_issue_centre','POST','',{},true,'return=representation',15000);
+ if(s===issueState&&session?.user?.id===s.uid)s.data=d;
+ }catch{if(s===issueState){s.error=true;s.data=null}}
+ finally{s.busy=false;if(s===issueState&&session?.user?.id===s.uid&&adminArea==='issues'&&path()==='/admin')render()}
+}
+function issuePanel(){
+ loadAccountStyles();
+ if(!issueState||issueState.uid!==session?.user?.id)resetIssuePanel();
+ const s=issueState,labels=issueLabels(),cats=issueCategories(),rows=s.data?.issues||[];
+ if(!s.data&&!s.busy&&!s.error)queueMicrotask(()=>{if(s===issueState&&!s.busy&&!s.data)void issueLoad()});
+ const btn=(key,label)=>'<button class="btn secondary" type="button" data-action="admin-issue-filter" data-key="'+esc(key)+'" aria-pressed="'+(s.filter===key)+'">'+esc(label)+'</button>';
+ const warning=ad('Indicatori din datele existente și erori raportate de servicii. SMS, plăți și publicitate necesită conectarea furnizorilor. Nu este o monitorizare completă a atacurilor sau a disponibilității externe.','Показатели из текущих данных и сообщения сервисов. SMS, платежи и реклама требуют интеграции. Это не полный мониторинг атак или внешней доступности.','Indicators from existing records and service-reported errors. SMS, payment and advertising providers require integration. This is not comprehensive attack or external availability monitoring.');
+ const cards=rows.filter(r=>s.filter==='all'||r.category===s.filter).map(r=>'<article><div><b>'+esc(labels[r.code]||cats[r.category]+' · '+ad('Eroare raportată','Ошибка сервиса','Reported service error'))+'</b><small>'+esc(cats[r.category]||r.category)+' · '+esc(r.source==='reported'?ad('Raport istoric · fereastră de 30 zile','История · окно 30 дней','Historical report · 30-day window'):ad('Indicator curent / istoric disponibil','Текущий показатель / история','Current indicator / available history'))+'</small>'+(r.last_seen?'<small>'+esc(adminDate(r.last_seen))+'</small>':'')+(r.refs?.length?'<small>'+esc(r.refs.join(' · '))+'</small>':'')+'</div><div><b>'+esc(r.severity==='critical'?ad('Critic','Критично','Critical'):ad('Avertizare','Предупреждение','Warning'))+'</b><small>'+adminNum(r.count)+(r.count===501?'+':'')+'</small></div></article>').join('');
+ return '<div class="account-panel"><p>'+esc(warning)+'</p><div class="account-counts"><span>'+ad('Critice','Критические','Critical')+' <b>'+rows.filter(r=>r.severity==='critical').length+'</b></span><span>'+ad('Avertizări','Предупреждения','Warnings')+' <b>'+rows.filter(r=>r.severity==='warning').length+'</b></span></div><div class="account-bar">'+btn('all',ad('Toate','Все','All'))+Object.entries(cats).map(([k,v])=>btn(k,v)).join('')+'</div><p role="status">'+esc(s.busy?ad('Se verifică…','Проверка…','Checking…'):s.error?ad('Verificarea a eșuat. Actualizează.','Проверка не удалась. Обновите.','Check failed. Refresh.'):s.data?ad('Verificat: ','Проверено: ','Checked: ')+adminDate(s.data.checked_at):'')+'</p><div class="sheet">'+(cards||(!s.busy&&!s.error?'<p>'+ad('Niciun indicator detectat în această categorie.','Нет обнаруженных показателей в этой категории.','No indicators detected in this category.')+'</p>':''))+'</div></div>';
+}
+function issueFilter(k){if(!issueState||!adminAllowed||adminArea!=='issues'||!['all',...Object.keys(issueCategories())].includes(k))return;issueState.filter=k;render()}
