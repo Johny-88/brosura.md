@@ -737,6 +737,10 @@ test('affiliate Sub-ID link generator, report filters, and two dimensions render
   return route.abort();
  });
  await page.goto(origin+'/affiliate-test');
+ await page.locator('#portal-language').selectOption('en');await expect(page.getByRole('heading',{name:'Sub-ID link generator'})).toBeVisible();await page.getByRole('button',{name:'What are Sub-IDs?'}).click();await expect(page.getByRole('dialog')).toContainText('optional labels');await page.getByRole('button',{name:'Got it'}).click();
+ await page.locator('input[name="subid1"]').fill('test_channel');
+ await page.locator('#portal-language').selectOption('ru');await expect(page.getByRole('heading',{name:'Генератор ссылок Sub-ID'})).toBeVisible();await page.getByRole('button',{name:'Что такое Sub-ID?'}).click();await expect(page.getByRole('dialog')).toContainText('необязательные метки');await page.getByRole('button',{name:'Понятно'}).click();await expect(page.locator('input[name="subid1"]')).toHaveValue('test_channel');
+ await page.locator('#portal-language').selectOption('ro');await expect(page.getByRole('heading',{name:'Generator linkuri Sub-ID'})).toBeVisible();
  await page.locator('input[name="subid1"]').fill('tiktok');
  await page.locator('input[name="subid2"]').fill('video_01');
  const link=page.getByLabel('Link de recomandare cu Sub-ID');
@@ -759,4 +763,47 @@ test('affiliate Sub-ID link generator, report filters, and two dimensions render
  expect((await downloadPromise).suggestedFilename()).toBe('brosura-subid.csv');
  await page.getByRole('button',{name:'Afaceri',exact:true}).click();
  await expect(page.getByRole('cell',{name:'video_01',exact:true})).toBeVisible();
+});
+
+
+test('affiliate public registration, questionnaire and administrator screens honour language',async({page})=>{
+ const {portalHtml,portalScript,portalCss}=await import('../api/affiliate-portal.mjs');
+ const account={id:'77000000-0000-4000-8000-000000000123',display_name:'Fixture Partner',status:'pending',referral_code:'example123456'};
+ await page.context().route('**/*',async route=>{
+  const u=new URL(route.request().url());
+  if(u.origin===origin){
+   if(u.searchParams.get('asset')==='js')return route.fulfill({contentType:'application/javascript',body:portalScript});
+   if(u.searchParams.get('asset')==='css')return route.fulfill({contentType:'text/css',body:portalCss});
+   return route.fulfill({contentType:'text/html',body:portalHtml({url:backend,key:env.BROSURA_TEST_SUPABASE_KEY,businessUrl:origin+'/business',lang:u.searchParams.get('lang')},u.pathname==='/affiliate-admin')});
+  }
+  if(u.origin!==backend)return route.abort();
+  const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
+  if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+  if(u.pathname.endsWith('/affiliate_portal')){
+   const action=route.request().postDataJSON().p_action;
+   return route.fulfill({headers,json:action==='admin_list'?{total:1,accounts:[{...account,referrals:0,totals:{}}]}:action==='admin_detail'?{account,totals:{},referrals:[],application:{experience:'no',strategy:'Test strategy',channels:'Direct',submitted_at:'2026-12-01'}}:{account:null,is_admin:true}});
+  }
+  if(u.pathname.endsWith('/affiliate_click_count'))return route.fulfill({headers,json:0});
+  return route.abort();
+ });
+ await page.goto(origin+'/affiliate-test?lang=en');
+ await expect(page.getByRole('heading',{name:'Welcome'})).toBeVisible();
+ await page.getByRole('button',{name:'New here? Create an account'}).click();
+ await expect(page.getByLabel('Full name')).toBeVisible();
+ await page.getByLabel('Full name').fill('Test Name');
+ await page.locator('#portal-language').selectOption('ru');
+ await expect(page.getByLabel('Ваше имя')).toHaveValue('Test Name');
+ await expect(page.getByRole('button',{name:'Создать аккаунт'})).toBeVisible();
+ await page.evaluate(()=>localStorage.setItem('brosura-affiliate-auth-v1',JSON.stringify({access_token:'fixture',expires_at:4102444800})));
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Заявка на сотрудничество'})).toBeVisible();
+ await expect(page.getByLabel('Как вы планируете продвигать Broșura.md? Какова ваша стратегия?')).toBeVisible();
+ await page.evaluate(()=>localStorage.setItem('brosura-auth-v1',JSON.stringify({access_token:'fixture',expires_at:4102444800})));
+ await page.goto(origin+'/affiliate-admin?lang=en');
+ await expect(page.getByRole('heading',{name:'Affiliate programme'})).toBeVisible();
+ await page.getByRole('button',{name:'Open',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Partnership application'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Commission terms'})).toBeVisible();
+ await page.locator('#portal-language').selectOption('ru');
+ await expect(page.getByRole('heading',{name:'Условия комиссий'})).toBeVisible();
 });
