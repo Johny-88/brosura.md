@@ -28,10 +28,12 @@ async function affiliateReferralRpc(name,body,accessToken=null){const {res,data}
 async function captureAffiliateReferral(){
  if(!businessHost)return null;
  const old=readAffiliateReferral(),url=new URL(location.href),code=url.searchParams.get('ref');
+ const subid1=url.searchParams.get('subid1')??url.searchParams.get('subid'),subid2=url.searchParams.get('subid2');
+ const clearReferralParams=()=>{for(const k of ['ref','subid','subid1','subid2'])url.searchParams.delete(k);history.replaceState(history.state,'',url.pathname+url.search+url.hash)};
  // First valid touch wins for 30 days; repeated visits do not inflate click counts.
  if(!code||!/^[a-z0-9]{12,64}$/.test(code))return old?.token||null;
- if(old){url.searchParams.delete('ref');history.replaceState(history.state,'',url.pathname+url.search+url.hash);return old.token}
- try{const token=await affiliateReferralRpc('affiliate_click',{p_code:code,p_existing_token:null});if(!affiliateTokenPattern.test(token||''))return null;try{localStorage.setItem(affiliateReferralKey,JSON.stringify({token,expires:Date.now()+30*86400000}))}catch{}if(location.pathname===url.pathname){url.searchParams.delete('ref');history.replaceState(history.state,'',url.pathname+url.search+url.hash)}return token}catch{return null}
+ if(old){clearReferralParams();return old.token}
+ try{const token=await affiliateReferralRpc('affiliate_click_v2',{p_code:code,p_existing_token:null,p_subid1:subid1,p_subid2:subid2});if(!affiliateTokenPattern.test(token||''))return null;try{localStorage.setItem(affiliateReferralKey,JSON.stringify({token,expires:Date.now()+30*86400000}))}catch{}if(location.pathname===url.pathname){clearReferralParams()}return token}catch{return null}
 }
 const affiliateReferralReady=captureAffiliateReferral();
 async function currentAffiliateReferral(){return (await affiliateReferralReady)||readAffiliateReferral()?.token||null}
