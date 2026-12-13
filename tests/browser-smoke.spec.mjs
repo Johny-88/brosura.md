@@ -446,12 +446,12 @@ test('all matched brochure templates render published products and services at m
    if(inside==='the-index')await expect(page.locator('.premium-item-numbered-index .index-number')).toHaveCount(2);
    expect(dimensions.scroll,inside+' at '+width).toBeLessThanOrEqual(dimensions.viewport+2);
    expect(dimensions.shortcuts.map(b=>b.kind),inside).toEqual(['contacts','hours','address']);
-   if(['orbit-atelier','the-fold','the-dossier','marquee-studio'].includes(inside)){
+   if(['orbit-atelier','the-fold','the-dossier','marquee-studio','the-canopy','cameo-house','ribbon-studio','quadrant-house'].includes(inside)){
     expect(dimensions.toolbarCount,inside).toBe(1);
     expect(dimensions.actions,inside).toEqual(['contacts','hours','address','favorites','webFollows','alerts','share']);
     const header=page.locator('.premium-hero-'+inside);
     await expect(header).toHaveCount(1);
-    const composition={'orbit-atelier':'.orbit-scene .orbit-disc','the-fold':'.fold-spread .fold-type','the-dossier':'.dossier-file .dossier-identity','marquee-studio':'.marquee-stage .marquee-dock'}[inside];
+    const composition={'the-canopy':'.canopy-hero .canopy-plaque','cameo-house':'.cameo-shell .cameo-type','ribbon-studio':'.ribbon-frame .ribbon-band','quadrant-house':'.quadrant-board .quadrant-seal','orbit-atelier':'.orbit-scene .orbit-disc','the-fold':'.fold-spread .fold-type','the-dossier':'.dossier-file .dossier-identity','marquee-studio':'.marquee-stage .marquee-dock'}[inside];
     await expect(header.locator(composition)).toBeVisible();
     const controls=await header.locator('.brochure-header-tools button').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect(),s=getComputedStyle(n);return {label:n.getAttribute('aria-label')||n.title,w:r.width,h:r.height,visible:s.visibility==='visible',enabled:!n.disabled}}));
     expect(controls.length,inside).toBe(7);
@@ -636,12 +636,12 @@ test('profile and contacts use desktop cards and retain the mobile form flow',as
  expect(mobile).toEqual({stacked:true,overflow:false});await expect(form.getByRole('button',{name:'Salvează',exact:true})).toBeVisible();verify();
 });
 
-test('four new template headers retain their own photo geometry and actions in real demo rendering',async({page},testInfo)=>{
+test('eight new template headers retain their own photo geometry and actions in real demo rendering',async({page},testInfo)=>{
  test.setTimeout(90000);
  const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
  const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
  await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
- const ids=['orbit-atelier','the-fold','the-dossier','marquee-studio'];
+ const ids=['orbit-atelier','the-fold','the-dossier','marquee-studio','the-canopy','cameo-house','ribbon-studio','quadrant-house'];
  const photo=origin+'/assets/nocturne-amber.svg';
  for(const width of [320,390,1440]){
   await page.setViewportSize({width,height:844});
@@ -667,6 +667,10 @@ test('four new template headers retain their own photo geometry and actions in r
     if(id==='the-fold'&&hasPhoto)expect(actual.title.x,id).toBeGreaterThanOrEqual(actual.photo.right-1);
     if(id==='the-dossier'){expect(actual.buttons[0].x,id).toBeGreaterThanOrEqual(actual.title.right-2);await expect(page.locator('.dossier-actions .bespoke-tool-label')).toHaveCount(7)}
     if(id==='marquee-studio'&&hasPhoto){expect(actual.photo.y,id).toBeGreaterThanOrEqual(actual.title.bottom-1);expect(actual.buttons[0].x,id).toBeGreaterThanOrEqual(actual.photo.right-1)}
+    if(id==='the-canopy'&&hasPhoto){expect(actual.buttons[0].y,id).toBeLessThan(actual.title.y);expect(actual.photo.y,id).toBeLessThan(actual.title.y);expect(actual.photo.bottom,id).toBeGreaterThanOrEqual(actual.title.bottom)}
+    if(id==='cameo-house'&&hasPhoto){expect(actual.photo.h,id).toBeGreaterThan(actual.photo.w);expect(actual.title.right,id).toBeLessThanOrEqual(actual.photo.x+2)}
+    if(id==='ribbon-studio'&&hasPhoto){expect(actual.title.y,id).toBeGreaterThan(actual.photo.y);expect(actual.buttons[0].y,id).toBeGreaterThan(actual.title.bottom)}
+    if(id==='quadrant-house'&&hasPhoto){expect(actual.title.right,id).toBeLessThanOrEqual(actual.photo.x+2);expect(actual.buttons[0].y,id).toBeGreaterThan(actual.title.y)}
     if(width===390&&hasPhoto)await testInfo.attach(id+'-mobile-render',{body:await page.locator('header.sig-hero').screenshot(),contentType:'image/png'});
    }
   }
