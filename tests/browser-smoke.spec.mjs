@@ -635,3 +635,41 @@ test('profile and contacts use desktop cards and retain the mobile form flow',as
  const mobile=await form.evaluate(f=>{const p=f.querySelector('[name="name"]').getBoundingClientRect(),c=f.querySelector('#biz-phone-list input').getBoundingClientRect();return {stacked:c.top>p.bottom,overflow:f.scrollWidth>f.clientWidth+1}});
  expect(mobile).toEqual({stacked:true,overflow:false});await expect(form.getByRole('button',{name:'Salvează',exact:true})).toBeVisible();verify();
 });
+
+test('four new template headers retain their own photo geometry and actions in real demo rendering',async({page},testInfo)=>{
+ test.setTimeout(90000);
+ const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
+ await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
+ const ids=['orbit-atelier','the-fold','the-dossier','marquee-studio'];
+ const photo=origin+'/assets/nocturne-amber.svg';
+ for(const width of [320,390,1440]){
+  await page.setViewportSize({width,height:844});
+  for(const id of ids){
+   for(const hasPhoto of [true,false]){
+    const actual=await page.evaluate(({id,photo,hasPhoto})=>{
+     const b=templateExampleBusiness('inside',id);
+     b.name='International Atelier & Design Studio';
+     b.design={...b.design,banner:photo,showBanner:hasPhoto,logo:'',sections:['profile','social','announcement','products','services','about','gallery']};
+     b.items=b.items.map((i,n)=>i.map((v,k)=>k===6&&n<2?photo:v));
+     const app=document.querySelector('#app');app.className='public-brochure-page';app.innerHTML=signatureBrochure(b,true);
+     const root=app.querySelector('.signature-'+id),h=root.querySelector('header.sig-hero'),rect=n=>n.getBoundingClientRect(),r=rect(root),head=rect(h),buttons=[...h.querySelectorAll('.brochure-header-tools button')].map(n=>{const q=rect(n);return {x:q.x,y:q.y,right:q.right,bottom:q.bottom,w:q.width,h:q.height,enabled:!n.disabled}});
+     const title=rect(h.querySelector('.sig-brand')),logo=rect(h.querySelector('.sig-logo')),banner=h.querySelector('.sig-banner'),pic=banner?rect(banner):null;
+     return {root:{x:r.x,right:r.right},header:{x:head.x,right:head.right,top:head.top,bottom:head.bottom},title:{x:title.x,y:title.y,right:title.right,bottom:title.bottom},logo:{x:logo.x,y:logo.y,right:logo.right,bottom:logo.bottom},photo:pic&&{x:pic.x,y:pic.y,right:pic.right,bottom:pic.bottom,w:pic.width,h:pic.height},buttons,scroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,items:root.querySelectorAll('.premium-item-'+id).length};
+    },{id,photo,hasPhoto});
+    expect(actual.scroll,id+' page width '+width).toBeLessThanOrEqual(actual.viewport+2);
+    expect(actual.buttons.length,id).toBe(7);
+    for(const q of actual.buttons){expect(q.w,id+' control width').toBeGreaterThanOrEqual(23);expect(q.h,id+' control height').toBeGreaterThanOrEqual(23);expect(q.x,id+' control left').toBeGreaterThanOrEqual(actual.root.x-1);expect(q.right,id+' control right').toBeLessThanOrEqual(actual.root.right+1);expect(q.enabled,id).toBe(true)}
+    expect(actual.title.right,id+' title').toBeLessThanOrEqual(actual.root.right+1);
+    expect(actual.items,id).toBeGreaterThan(0);
+    expect(!!actual.photo,id).toBe(hasPhoto);
+    if(id==='orbit-atelier'&&hasPhoto){expect(Math.abs(actual.photo.w-actual.photo.h),id).toBeLessThan(2);expect(actual.buttons[0].right,id).toBeLessThanOrEqual(actual.photo.x+2);expect(actual.buttons[3].x,id).toBeGreaterThanOrEqual(actual.photo.right-2)}
+    if(id==='the-fold'&&hasPhoto)expect(actual.title.x,id).toBeGreaterThanOrEqual(actual.photo.right-1);
+    if(id==='the-dossier'){expect(actual.buttons[0].x,id).toBeGreaterThanOrEqual(actual.title.right-2);await expect(page.locator('.dossier-actions .bespoke-tool-label')).toHaveCount(7)}
+    if(id==='marquee-studio'&&hasPhoto){expect(actual.photo.y,id).toBeGreaterThanOrEqual(actual.title.bottom-1);expect(actual.buttons[0].x,id).toBeGreaterThanOrEqual(actual.photo.right-1)}
+    if(width===390&&hasPhoto)await testInfo.attach(id+'-mobile-render',{body:await page.locator('header.sig-hero').screenshot(),contentType:'image/png'});
+   }
+  }
+ }
+ verify();
+});
