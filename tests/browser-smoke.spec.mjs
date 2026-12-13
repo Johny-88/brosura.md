@@ -764,7 +764,7 @@ test('affiliate Sub-ID link generator, report filters, and two dimensions render
  await info.click();await help.getByRole('button',{name:'Am înțeles'}).click();await expect(help).not.toBeVisible();await expect(link).toHaveValue(origin+'/business?ref=example123456&subid1=tiktok&subid2=video_01');
  await page.getByRole('button',{name:'Rapoarte',exact:true}).click();
  await expect(page.getByRole('cell').filter({hasText:'Link standard'})).toContainText('ref=example123456');
- const campaignRow=page.getByRole('row').filter({hasText:'video_01'});await expect(campaignRow).toContainText('ref=old-brand');await expect(campaignRow.getByRole('cell',{name:'10%',exact:true})).toBeVisible();await expect(campaignRow.getByRole('cell',{name:'5%',exact:true})).toBeVisible();await expect(campaignRow.getByRole('cell',{name:'50%',exact:true})).toBeVisible();
+ const campaignRow=page.getByRole('row').filter({hasText:'video_01'});await expect(campaignRow).toContainText('ref=old-brand');await expect(campaignRow.getByRole('cell',{name:/^10\s*%$/})).toBeVisible();await expect(campaignRow.getByRole('cell',{name:/^5\s*%$/})).toBeVisible();await expect(campaignRow.getByRole('cell',{name:/^50\s*%$/})).toBeVisible();
  await expect(page.getByRole('cell',{name:'video_01',exact:true})).toBeVisible();
  await expect(page.getByRole('cell',{name:'tiktok',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Ce sunt Sub-ID-urile?',exact:true}).click();await expect(page.getByRole('dialog')).toBeVisible();await page.getByRole('button',{name:'Închide explicația'}).click();await expect(page.getByRole('dialog')).not.toBeVisible();
