@@ -740,7 +740,7 @@ test('affiliate Sub-ID link generator, report filters, and two dimensions render
   if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
   if(u.pathname.endsWith('/affiliate_portal'))return route.fulfill({headers,json:data});
   if(u.pathname.endsWith('/affiliate_click_count'))return route.fulfill({headers,json:1});
-  if(u.pathname.endsWith('/affiliate_subid_report')){reportCalls.push(route.request().postDataJSON());return route.fulfill({headers,json:{total:1,rows:[{subid1:'tiktok',subid2:'video_01',clicks:1,registrations:1,converted:1,commission_bani:36500}]}});}
+  if(u.pathname.endsWith('/affiliate_link_report')){reportCalls.push(route.request().postDataJSON());return route.fulfill({headers,json:{total:2,totals:{clicks:120,registrations:12,converted:3,commission_bani:36500},rows:[{referral_code:'example123456',is_standard:true,subid1:null,subid2:null,clicks:100,registrations:10,converted:2,commission_bani:20000},{referral_code:'old-brand',subid1:'tiktok',subid2:'video_01',clicks:20,registrations:2,converted:1,commission_bani:16500}]}});}
   return route.abort();
  });
  await page.goto(origin+'/affiliate-test');
@@ -759,10 +759,12 @@ test('affiliate Sub-ID link generator, report filters, and two dimensions render
  const link=page.getByLabel('Link de recomandare cu Sub-ID');
  await expect(link).toHaveValue(origin+'/business?ref=example123456&subid1=tiktok&subid2=video_01');
  const info=page.getByRole('button',{name:'Ce sunt Sub-ID-urile?',exact:true});
- await info.click();const help=page.getByRole('dialog',{name:'Ce sunt Sub-ID-urile?'});await expect(help).toBeVisible();await expect(help).toContainText('video_01');await expect(help).toContainText('Rapoarte Sub-ID');
+ await info.click();const help=page.getByRole('dialog',{name:'Ce sunt Sub-ID-urile?'});await expect(help).toBeVisible();await expect(help).toContainText('video_01');await expect(help).toContainText('Rapoarte');
  await page.keyboard.press('Escape');await expect(help).not.toBeVisible();await expect(info).toBeFocused();
  await info.click();await help.getByRole('button',{name:'Am înțeles'}).click();await expect(help).not.toBeVisible();await expect(link).toHaveValue(origin+'/business?ref=example123456&subid1=tiktok&subid2=video_01');
- await page.getByRole('button',{name:'Rapoarte Sub-ID',exact:true}).click();
+ await page.getByRole('button',{name:'Rapoarte',exact:true}).click();
+ await expect(page.getByRole('cell').filter({hasText:'Link standard'})).toContainText('ref=example123456');
+ const campaignRow=page.getByRole('row').filter({hasText:'video_01'});await expect(campaignRow).toContainText('ref=old-brand');await expect(campaignRow.getByRole('cell',{name:/^10\s*%$/})).toBeVisible();await expect(campaignRow.getByRole('cell',{name:/^5\s*%$/})).toBeVisible();await expect(campaignRow.getByRole('cell',{name:/^50\s*%$/})).toBeVisible();
  await expect(page.getByRole('cell',{name:'video_01',exact:true})).toBeVisible();
  await expect(page.getByRole('cell',{name:'tiktok',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Ce sunt Sub-ID-urile?',exact:true}).click();await expect(page.getByRole('dialog')).toBeVisible();await page.getByRole('button',{name:'Închide explicația'}).click();await expect(page.getByRole('dialog')).not.toBeVisible();
@@ -773,7 +775,7 @@ test('affiliate Sub-ID link generator, report filters, and two dimensions render
  expect(reportCalls.at(-1).p_to).toBe('2026-12-31');
  const downloadPromise=page.waitForEvent('download');
  await page.getByRole('button',{name:'Exportă pagina CSV'}).click();
- expect((await downloadPromise).suggestedFilename()).toBe('brosura-subid.csv');
+ expect((await downloadPromise).suggestedFilename()).toBe('brosura-reports.csv');
  await page.getByRole('button',{name:'Afaceri',exact:true}).click();
  await expect(page.getByRole('cell',{name:'video_01',exact:true})).toBeVisible();
 });
