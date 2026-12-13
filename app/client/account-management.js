@@ -201,6 +201,7 @@ async function adminMfaAction(action){
  if(path()!=='/admin'||!adminAllowed||!session)return;
  if(!adminMfaState||adminMfaState.uid!==session.user.id||adminMfaState.token!==session.access_token)adminMfaReset();
  const s=adminMfaState;if(s.busy)return;
+ if(action==='copy'&&s.pending?.secret){const input=$('#admin-mfa-key');try{await navigator.clipboard.writeText(s.pending.secret);toast(mfaWords('Cheie copiată.','Ключ скопирован.','Setup key copied.'))}catch{input?.focus();input?.select()}return}
  if(action==='cancel'&&s.status&&!s.status.required){s.pending=null;s.setup=false;s.error='';render();return}
  const code=$('#admin-mfa-code')?.value.trim(),chosen=$('#admin-mfa-factor')?.value;
  if(action==='verify'&&!/^\d{6}$/.test(code||'')){s.error=mfaWords('Introdu codul de 6 cifre.','Введите шестизначный код.','Enter the six-digit code.');render();return}
@@ -244,6 +245,20 @@ async function adminMfaAction(action){
  }catch{if(adminMfaCurrent(s))s.error=mfaWords('Operațiunea MFA nu a reușit. Verifică codul sau reîncearcă.','Не удалось выполнить MFA. Проверьте код или повторите попытку.','MFA operation failed. Check your code or try again.')}
  finally{s.busy=false;if(adminMfaCurrent(s))render()}
 }
+// Render Auth's SVG as an inert, locally encoded image, never inline markup or a remote QR service.
+function adminMfaQrSrc(raw){
+ if(typeof raw!=='string'||raw.length>200000)return '';
+ let svg=raw.trim();
+ const prefix=svg.match(/^data:image\/svg\+xml(?:;(?:utf-?8|charset=utf-?8))?,/i);
+ if(prefix){
+  svg=svg.slice(prefix[0].length);
+  if(/^\s*%3c/i.test(svg))try{svg=decodeURIComponent(svg)}catch{return ''}
+ }
+ const root=svg.search(/<svg(?:\s|>)/i),end=svg.lastIndexOf('</svg>');
+ if(root<0||end<root)return '';
+ svg=svg.slice(root,end+6);
+ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
 function adminMfaGate(){
  if(!adminMfaState||adminMfaState.uid!==session?.user?.id||adminMfaState.token!==session?.access_token)adminMfaReset();
  const s=adminMfaState,d=s.status;
@@ -253,8 +268,9 @@ function adminMfaGate(){
  const verified=d.factors.filter(f=>f.status==='verified');
  if(s.setup||d.required&&!d.elevated){
   const p=s.pending;
-  const qr=p?.qr?.trim().startsWith('<svg')?'<img width="200" height="200" alt="QR" src="data:image/svg+xml,'+esc(encodeURIComponent(p.qr))+'">':'';
-  const setup=p?'<p>'+mfaWords('Scanează codul QR sau adaugă manual cheia în aplicația Authenticator. Nu distribui cheia.','Отсканируйте QR или добавьте ключ вручную. Не передавайте ключ.','Scan the QR or enter the key manually in your authenticator app. Never share the key.')+'</p>'+qr+'<p><code style="overflow-wrap:anywhere;user-select:all">'+esc(p.secret)+'</code></p>':'';
+  const qrSrc=adminMfaQrSrc(p?.qr);
+  const qr=qrSrc?'<img id="admin-mfa-qr" width="240" height="240" alt="Authenticator QR code" style="display:block;background:white;padding:12px;max-width:100%;height:auto" src="'+esc(qrSrc)+'">':'';
+  const setup=p?'<p>'+mfaWords('Scanează codul QR sau adaugă manual cheia în aplicația Authenticator. Nu distribui cheia.','Отсканируйте QR или добавьте ключ вручную. Не передавайте ключ.','Scan the QR or enter the key manually in your authenticator app. Never share the key.')+'</p>'+qr+'<label class="field">'+mfaWords('Cheie de configurare manuală','Ключ ручной настройки','Manual setup key')+'<input id="admin-mfa-key" type="text" readonly autocomplete="off" spellcheck="false" value="'+esc(p.secret)+'"></label>'+btn('copy',mfaWords('Copiază cheia','Копировать ключ','Copy setup key')):'';
   const choose=verified.length>1&&!p?'<label class="field">'+mfaWords('Dispozitiv','Устройство','Authenticator')+'<select id="admin-mfa-factor">'+verified.map(f=>'<option value="'+esc(f.id)+'">'+esc(f.name||'Authenticator')+'</option>').join('')+'</select></label>':'';
   return '<section class="sheet"><h2>'+mfaWords('Autentificare în doi pași','Двухфакторная аутентификация','Two-factor authentication')+'</h2>'+err+setup+(p||verified.length?choose+'<label class="field">'+mfaWords('Cod de 6 cifre','Шестизначный код','Six-digit code')+'<input id="admin-mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></label>'+btn('verify',mfaWords('Verifică','Проверить','Verify')):btn('begin',mfaWords('Configurează Authenticator','Настроить Authenticator','Set up Authenticator')))+(d.required?'':btn('cancel',mfaWords('Anulează','Отмена','Cancel')))+' <button class="btn secondary" data-action="logout">'+mfaWords('Ieșire','Выход','Sign out')+'</button><p class="muted">'+mfaWords('Păstrează o copie sigură a autentificatorului. Pentru recuperare, folosește consola Supabase autorizată.','Сохраните безопасную копию аутентификатора. Для восстановления используйте авторизованную консоль Supabase.','Keep a secure authenticator backup. For recovery, use the authorized Supabase console.')+'</p></section>';
  }
