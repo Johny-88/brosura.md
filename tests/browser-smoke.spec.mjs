@@ -424,14 +424,18 @@ test('all matched brochure templates render published products and services at m
  await expect(page.locator('#app')).toContainText(item.title_ro);
  const pairs=await page.evaluate(()=>Object.entries(interiorCoverPairs));
  expect(pairs.length).toBeGreaterThan(20);
- const service={...item,id:'77000000-0000-4000-8000-000000000022',kind:'service',title_ro:'Serviciu de test',title_en:'Fixture service',price:50,offer_price:null,offer_ends_at:null};
+ const longDescription='Short introduction to this item. '+ 'A detailed explanation of the materials and benefits. '.repeat(4)+'FULL DESCRIPTION END';
+ const product={...item,description_ro:longDescription};
+ const service={...product,id:'77000000-0000-4000-8000-000000000022',kind:'service',title_ro:'Serviciu de test',title_en:'Fixture service',price:50,offer_price:null,offer_ends_at:null};
  const reports=[];
  for(const [inside,cover] of pairs){
   const b={...business,contact_details:{addressPublic:true,address:'12 Example Street, Chișinău, Moldova'},design:{inside,cover,sections:['profile','products','services']}};
-  const r=renderPublicPage('/architecture-fixture',[b],[item,service],previewConfig(env));
+  const r=renderPublicPage('/architecture-fixture',[b],[product,service],previewConfig(env));
   expect(r.found,inside).toBe(true);
   expect(r.html,inside).toContain(item.title_ro);
   expect(r.html,inside).toContain(service.title_ro);
+  expect(r.html,inside).not.toContain('FULL DESCRIPTION END');
+  expect(r.html,inside).toContain('item-details-link');
   reports.push({inside,cover,htmlBytes:Buffer.byteLength(r.html)});
  }
  // Exercise actual template markup in a browser; no real accounts or network.
@@ -440,10 +444,12 @@ test('all matched brochure templates render published products and services at m
   await page.setViewportSize({width,height:844});
   for(const [inside,cover] of pairs){
    const b={...business,contact_details:{addressPublic:true,address:'12 Example Street, Chișinău, Moldova'},design:{inside,cover,sections:['profile','products','services']}};
-   const r=renderPublicPage('/architecture-fixture',[b],[item,service],previewConfig(env));
+   const r=renderPublicPage('/architecture-fixture',[b],[product,service],previewConfig(env));
    const dimensions=await page.evaluate(({markup,inside})=>{
     ensureResidenceIndexStyles(inside);
     const app=document.querySelector('#app');app.classList.add('public-brochure-page');app.innerHTML=markup;
+    const details=[...app.querySelectorAll('a.item-details-link')].map(a=>({path:a.getAttribute('data-route'),visible:a.getBoundingClientRect().width>0&&a.getBoundingClientRect().height>0&&getComputedStyle(a).visibility==='visible'}));
+    if(details.length!==2||details.some(x=>!x.visible))throw Error('Details links missing or hidden: '+inside+' '+JSON.stringify(details));
     const shortcuts=[...app.querySelectorAll('.profile-popup-btn')];const headers=[...app.querySelectorAll('header.sig-hero')];
     const gap=headers.flatMap(h=>{const buttons=[...h.querySelectorAll('.brochure-header-tools button')];return buttons.length&&parseFloat(getComputedStyle(h).borderBottomWidth)>0?[h.getBoundingClientRect().bottom-Math.max(...buttons.map(b=>b.getBoundingClientRect().bottom))]:[]});
     const toolbar=app.querySelector('.brochure-header-tools');const toolButtons=[...toolbar.querySelectorAll('button')],rects=toolButtons.map(b=>b.getBoundingClientRect()),divider=toolbar.querySelector('.brochure-tools-divider').getBoundingClientRect();return {toolbarCount:app.querySelectorAll('.brochure-header-tools').length,actions:toolButtons.map(b=>b.dataset.kind||b.dataset.action),sameRow:rects.every(r=>Math.abs(r.top-rects[0].top)<1),toolWidths:rects.map(r=>r.width),glyphs:toolButtons.map(b=>{const svg=b.querySelector(':scope > .icon'),r=svg.getBoundingClientRect(),p=b.getBoundingClientRect();return {width:r.width,height:r.height,dx:Math.abs(r.left+r.width/2-p.left-p.width/2),dy:Math.abs(r.top+r.height/2-p.top-p.height/2)}}),centerError:(()=>{const r=toolbar.getBoundingClientRect(),p=toolbar.parentElement.getBoundingClientRect(),s=getComputedStyle(toolbar.parentElement);return Math.abs(r.left+r.width/2-(p.left+p.width/2+(parseFloat(s.paddingLeft)-parseFloat(s.paddingRight))/2+(parseFloat(s.borderLeftWidth)-parseFloat(s.borderRightWidth))/2))})(),divider:{width:divider.width,height:divider.height,between:divider.left>=rects[2].right&&divider.right<=rects[3].left,leftGap:divider.left-rects[2].right,rightGap:rects[3].left-divider.right},toolHeight:rects[0].height,viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,shortcuts:shortcuts.map(b=>({kind:b.dataset.kind,label:b.getAttribute('aria-label'),text:b.textContent.trim(),width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height,radius:parseFloat(getComputedStyle(b).borderTopLeftRadius)})),gap};
