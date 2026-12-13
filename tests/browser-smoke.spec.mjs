@@ -446,12 +446,12 @@ test('all matched brochure templates render published products and services at m
    if(inside==='the-index')await expect(page.locator('.premium-item-numbered-index .index-number')).toHaveCount(2);
    expect(dimensions.scroll,inside+' at '+width).toBeLessThanOrEqual(dimensions.viewport+2);
    expect(dimensions.shortcuts.map(b=>b.kind),inside).toEqual(['contacts','hours','address']);
-   if(['orbit-atelier','the-fold','the-dossier','marquee-studio','the-canopy','cameo-house','ribbon-studio','quadrant-house'].includes(inside)){
+   if(['orbit-atelier','the-fold','the-dossier','marquee-studio','the-canopy','cameo-house','ribbon-studio','quadrant-house','aperture-house','the-letter','capsule-studio','the-spine'].includes(inside)){
     expect(dimensions.toolbarCount,inside).toBe(1);
     expect(dimensions.actions,inside).toEqual(['contacts','hours','address','favorites','webFollows','alerts','share']);
     const header=page.locator('.premium-hero-'+inside);
     await expect(header).toHaveCount(1);
-    const composition={'the-canopy':'.canopy-hero .canopy-plaque','cameo-house':'.cameo-shell .cameo-type','ribbon-studio':'.ribbon-frame .ribbon-band','quadrant-house':'.quadrant-board .quadrant-seal','orbit-atelier':'.orbit-scene .orbit-disc','the-fold':'.fold-spread .fold-type','the-dossier':'.dossier-file .dossier-identity','marquee-studio':'.marquee-stage .marquee-dock'}[inside];
+    const composition={'aperture-house':'.aperture-frame .aperture-identity','the-letter':'.letter-envelope .letter-paper','capsule-studio':'.capsule-frame .capsule-lens','the-spine':'.spine-board .spine-rail','the-canopy':'.canopy-hero .canopy-plaque','cameo-house':'.cameo-shell .cameo-type','ribbon-studio':'.ribbon-frame .ribbon-band','quadrant-house':'.quadrant-board .quadrant-seal','orbit-atelier':'.orbit-scene .orbit-disc','the-fold':'.fold-spread .fold-type','the-dossier':'.dossier-file .dossier-identity','marquee-studio':'.marquee-stage .marquee-dock'}[inside];
     await expect(header.locator(composition)).toBeVisible();
     const controls=await header.locator('.brochure-header-tools button').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect(),s=getComputedStyle(n);return {label:n.getAttribute('aria-label')||n.title,w:r.width,h:r.height,visible:s.visibility==='visible',enabled:!n.disabled}}));
     expect(controls.length,inside).toBe(7);
@@ -636,12 +636,12 @@ test('profile and contacts use desktop cards and retain the mobile form flow',as
  expect(mobile).toEqual({stacked:true,overflow:false});await expect(form.getByRole('button',{name:'Salvează',exact:true})).toBeVisible();verify();
 });
 
-test('eight new template headers retain their own photo geometry and actions in real demo rendering',async({page},testInfo)=>{
+test('twelve new template headers retain their own photo geometry and actions in real demo rendering',async({page},testInfo)=>{
  test.setTimeout(90000);
  const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
  const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
  await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
- const ids=['orbit-atelier','the-fold','the-dossier','marquee-studio','the-canopy','cameo-house','ribbon-studio','quadrant-house'];
+ const ids=['orbit-atelier','the-fold','the-dossier','marquee-studio','the-canopy','cameo-house','ribbon-studio','quadrant-house','aperture-house','the-letter','capsule-studio','the-spine'];
  const photo=origin+'/assets/nocturne-amber.svg';
  for(const width of [320,390,1440]){
   await page.setViewportSize({width,height:844});
@@ -671,9 +671,30 @@ test('eight new template headers retain their own photo geometry and actions in 
     if(id==='cameo-house'&&hasPhoto){expect(actual.photo.h,id).toBeGreaterThan(actual.photo.w);expect(actual.title.right,id).toBeLessThanOrEqual(actual.photo.x+2)}
     if(id==='ribbon-studio'&&hasPhoto){expect(actual.title.y,id).toBeGreaterThan(actual.photo.y);expect(actual.buttons[0].y,id).toBeGreaterThan(actual.title.bottom)}
     if(id==='quadrant-house'&&hasPhoto){expect(actual.title.right,id).toBeLessThanOrEqual(actual.photo.x+2);expect(actual.buttons[0].y,id).toBeGreaterThan(actual.title.y)}
+    if(id==='aperture-house'&&hasPhoto){expect(actual.title.right,id).toBeLessThanOrEqual(actual.photo.x+2);expect(actual.buttons[0].y,id).toBeLessThan(actual.title.y)}
+    if(id==='the-letter'&&hasPhoto){expect(actual.photo.bottom,id).toBeLessThanOrEqual(actual.title.y+2);expect(actual.buttons[0].y,id).toBeGreaterThan(actual.title.bottom)}
+    if(id==='capsule-studio'&&hasPhoto){expect(actual.photo.w,id).toBeGreaterThan(actual.photo.h);expect(actual.photo.y,id).toBeGreaterThan(actual.title.bottom);expect(actual.buttons[0].y,id).toBeGreaterThanOrEqual(actual.photo.bottom)}
+    if(id==='the-spine'&&hasPhoto){expect(actual.buttons[0].right,id).toBeLessThanOrEqual(actual.title.x+2);expect(actual.title.right,id).toBeLessThanOrEqual(actual.photo.x+2);expect(actual.photo.h,id).toBeGreaterThan(actual.photo.w)}
     if(width===390&&hasPhoto)await testInfo.attach(id+'-mobile-render',{body:await page.locator('header.sig-hero').screenshot(),contentType:'image/png'});
    }
   }
  }
+ verify();
+});
+
+test('four sculptural covers are selectable and rendered by the matched cover renderer',async({page})=>{
+ const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
+ await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
+ const result=await page.evaluate(()=>{
+  const ids=['aperture-house','the-letter','capsule-studio','the-spine'];
+  const insideIds=availableTemplatePresets('inside').map(p=>p.id),coverIds=availableTemplatePresets('cover').map(p=>p.id);
+  return ids.map(id=>{
+   const cid=interiorCoverPairs[id],b=templateExampleBusiness('cover',cid),p=coverPreset(cid);
+   const root=document.createElement('div');root.innerHTML=matchedCoverRender(b,b.design,p,true);
+   const cover=root.querySelector('.mc-'+cid);return {id,cid,inside:insideIds.includes(id),cover:coverIds.includes(cid),matched:cover?.dataset.matchingInterior===id,title:!!cover?.querySelector('.mc-title')?.textContent,photo:!!cover?.querySelector('.mc-photo')};
+  });
+ });
+ expect(result).toEqual(['aperture-house','the-letter','capsule-studio','the-spine'].map(id=>({id,cid:'cv-'+id,inside:true,cover:true,matched:true,title:true,photo:true})));
  verify();
 });
