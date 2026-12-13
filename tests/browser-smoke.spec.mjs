@@ -432,15 +432,21 @@ test('all matched brochure templates render published products and services at m
   for(const [inside,cover] of pairs){
    const b={...business,contact_details:{addressPublic:true,address:'12 Example Street, Chișinău, Moldova'},design:{inside,cover,sections:['profile','products','services']}};
    const r=renderPublicPage('/architecture-fixture',[b],[item,service],previewConfig(env));
-   const dimensions=await page.evaluate(markup=>{
+   const dimensions=await page.evaluate(({markup,inside})=>{
+    ensureResidenceIndexStyles(inside);
     const app=document.querySelector('#app');app.classList.add('public-brochure-page');app.innerHTML=markup;
     const shortcuts=[...app.querySelectorAll('.profile-popup-btn')];const headers=[...app.querySelectorAll('header.sig-hero')];
     const gap=headers.flatMap(h=>{const buttons=[...h.querySelectorAll('.brochure-header-tools button')];return buttons.length&&parseFloat(getComputedStyle(h).borderBottomWidth)>0?[h.getBoundingClientRect().bottom-Math.max(...buttons.map(b=>b.getBoundingClientRect().bottom))]:[]});
     const toolbar=app.querySelector('.brochure-header-tools');const toolButtons=[...toolbar.querySelectorAll('button')],rects=toolButtons.map(b=>b.getBoundingClientRect()),divider=toolbar.querySelector('.brochure-tools-divider').getBoundingClientRect();return {toolbarCount:app.querySelectorAll('.brochure-header-tools').length,actions:toolButtons.map(b=>b.dataset.kind||b.dataset.action),sameRow:rects.every(r=>Math.abs(r.top-rects[0].top)<1),toolWidths:rects.map(r=>r.width),glyphs:toolButtons.map(b=>{const svg=b.querySelector(':scope > .icon'),r=svg.getBoundingClientRect(),p=b.getBoundingClientRect();return {width:r.width,height:r.height,dx:Math.abs(r.left+r.width/2-p.left-p.width/2),dy:Math.abs(r.top+r.height/2-p.top-p.height/2)}}),centerError:(()=>{const r=toolbar.getBoundingClientRect(),p=toolbar.parentElement.getBoundingClientRect(),s=getComputedStyle(toolbar.parentElement);return Math.abs(r.left+r.width/2-(p.left+p.width/2+(parseFloat(s.paddingLeft)-parseFloat(s.paddingRight))/2+(parseFloat(s.borderLeftWidth)-parseFloat(s.borderRightWidth))/2))})(),divider:{width:divider.width,height:divider.height,between:divider.left>=rects[2].right&&divider.right<=rects[3].left,leftGap:divider.left-rects[2].right,rightGap:rects[3].left-divider.right},toolHeight:rects[0].height,viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,shortcuts:shortcuts.map(b=>({kind:b.dataset.kind,label:b.getAttribute('aria-label'),text:b.textContent.trim(),width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height,radius:parseFloat(getComputedStyle(b).borderTopLeftRadius)})),gap};
-   },r.html);
+   },{markup:r.html,inside});
+   if(inside==='the-residence'){
+    const geometry=await page.locator('.residence-layout').evaluate(root=>{const a=root.querySelector('.residence-aside').getBoundingClientRect(),b=root.querySelector('.residence-main').getBoundingClientRect();return {sideBySide:b.left>=a.right&&Math.abs(a.top-b.top)<2,stacked:b.top>=a.bottom&&Math.abs(a.left-b.left)<2}});
+    expect(width===1440?geometry.sideBySide:geometry.stacked,'Residence reflow '+width).toBe(true);
+   }
+   if(inside==='the-index')await expect(page.locator('.premium-item-numbered-index .index-number')).toHaveCount(2);
    expect(dimensions.scroll,inside+' at '+width).toBeLessThanOrEqual(dimensions.viewport+2);
    expect(dimensions.shortcuts.map(b=>b.kind),inside).toEqual(['contacts','hours','address']);
-   const bespoke=['atelier-magazine','heritage-arch','nouveau-bento','alabaster-glass'].includes(inside);
+   const bespoke=['atelier-magazine','heritage-arch','nouveau-bento','alabaster-glass'].includes(inside)||(inside==='the-residence'&&width===1440);
    if(bespoke){
     expect(dimensions.toolbarCount,inside).toBe(1);
     expect(dimensions.actions,inside).toEqual(['contacts','hours','address','favorites','webFollows','alerts','share']);
@@ -576,7 +582,7 @@ test('template cards show only names and all interior thumbnails begin at the ac
  const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
  const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
  await page.setViewportSize({width:390,height:844});await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();await page.locator('.workspace-sub-nav [data-key="design"]').click();await page.locator('[data-action="design-side"][data-key="inside"]').click();
- const result=await page.evaluate(()=>{const root=document.createElement('div');return availableTemplatePresets('inside').map(p=>{root.innerHTML=templateThumbnailHTML('inside',p.id);const stage=root.querySelector('.legacy-preview-stage'),first=stage?.querySelector('.signature-interior')?.firstElementChild;return {id:p.id,profile:first?.classList.contains('sig-section-profile')===true,brand:!!first?.querySelector('.sig-brand'),toolbar:!!first?.querySelector('.brochure-header-tools')}})});
+ const result=await page.evaluate(()=>{const root=document.createElement('div');return availableTemplatePresets('inside').map(p=>{root.innerHTML=templateThumbnailHTML('inside',p.id);const stage=root.querySelector('.legacy-preview-stage'),first=p.id==='the-residence'?stage?.querySelector('.residence-layout > .residence-aside > .sig-section-profile'):stage?.querySelector('.signature-interior')?.firstElementChild;return {id:p.id,profile:first?.classList.contains('sig-section-profile')===true,brand:!!first?.querySelector('.sig-brand'),toolbar:!!first?.querySelector('.brochure-header-tools')}})});
  expect(result.length).toBeGreaterThan(50);for(const r of result){expect(r.profile,r.id).toBe(true);expect(r.brand,r.id).toBe(true);expect(r.toolbar,r.id).toBe(true)}
  for(const side of ['inside','cover']){await page.locator('[data-action="design-side"][data-key="'+side+'"]').click();const cards=await page.locator('.preset-grid .preset-choice').evaluateAll(nodes=>nodes.map(n=>({children:[...n.children].map(x=>x.classList.contains('template-thumbnail-slot')?'thumbnail':x.tagName.toLowerCase()),name:n.querySelector(':scope > small')?.textContent.trim()})));expect(cards.length).toBeGreaterThan(40);for(const c of cards){expect(c.children).toEqual(['thumbnail','small']);expect(c.name).toBeTruthy()}}
  verify();
