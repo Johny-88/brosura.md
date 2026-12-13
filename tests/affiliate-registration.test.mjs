@@ -5,7 +5,7 @@ import {portalScript} from '../api/affiliate-portal.mjs';
 function harness(mode,adminMode=false){
  const fields=[],calls=[],notes=[];let submit;
  const node=()=>({replaceChildren(){},append(){}});
- const context={tr:s=>s,lang:'ro',authRedirect:()=> 'https://affiliates.brosura.md/?lang=ro',root:node(),headActions:node(),h:node,authMode:mode,adminMode,recovery:false,location:{origin:'https://affiliates.brosura.md',pathname:'/'},formPanel:(title,desc,build,label,handler)=>{build({});submit=handler;return node()},field:(f,label,name,type,value,opts)=>{const x={name,type,opts};fields.push(x);return x},button:node,note:s=>notes.push(s),auth:async(path,body)=>{calls.push({path,body});return {}},save(){},load:async()=>{}};
+ const context={tr:s=>s,lang:'ro',rememberAccount(){},authRedirect:()=> 'https://affiliates.brosura.md/?lang=ro',root:node(),headActions:node(),h:node,authMode:mode,adminMode,recovery:false,location:{origin:'https://affiliates.brosura.md',pathname:'/'},formPanel:(title,desc,build,label,handler)=>{build({});submit=handler;return node()},field:(f,label,name,type,value,opts)=>{const x={name,type,opts};fields.push(x);return x},button:node,note:s=>notes.push(s),auth:async(path,body)=>{calls.push({path,body});return {}},save(){},load:async()=>{}};
  vm.createContext(context);
  const a=portalScript.indexOf('function normalizePhone('),b=portalScript.indexOf('function header()',a);
  assert(a>=0&&b>a);vm.runInContext(portalScript.slice(a,b)+'\nshowAuth();',context);

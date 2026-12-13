@@ -7,7 +7,7 @@ const origin='https://'+env.VERCEL_URL, backend=env.BROSURA_TEST_SUPABASE_URL;
 const {html,assets}=buildApplication(previewConfig(env));
 const business={id:'77000000-0000-4000-8000-000000000011',slug:'architecture-fixture',name:'Architecture Fixture Shop',category_key:'other',city:'Chișinău',published:true,access_status:'active',design:{},contact_details:{},brochure_content:{},description_ro:'Descriere de test',description_en:'Fixture description',slug_aliases:[]};
 const item={id:'77000000-0000-4000-8000-000000000021',business_id:business.id,kind:'product',category:'',title_ro:'Produs de test',title_en:'Fixture product',title_ru:'Тестовый товар',price:100,offer_price:80,offer_ends_at:'2099-01-01T00:00:00Z',published:true,moderation_hidden:false,deleted_at:null,sort_position:0,created_at:'2026-01-01T00:00:00Z'};
-async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueRequests=[],discoveryBusinesses=[business],discoveryItems=[item],authenticatedRole=null,savedSelections=[],sessionRequests=[],ownerWorkspace=null}={}){
+async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueRequests=[],discoveryBusinesses=[business],discoveryItems=[item],authenticatedRole=null,signupAccepted=false,savedSelections=[],sessionRequests=[],ownerWorkspace=null}={}){
  const productionRequests=[];const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  await page.context().route('**/*',async route=>{
@@ -24,6 +24,7 @@ async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueReq
    const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET, POST, PATCH, DELETE, OPTIONS'};
    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
    if(url.pathname.endsWith('/authorize')){authRequests.push(url.href);return route.fulfill({status:200,headers,contentType:'text/plain',body:'Mocked OAuth endpoint'});}
+   if(url.pathname.endsWith('/signup')&&signupAccepted){authRequests.push(url.href);return route.fulfill({headers,json:{user:{id:'77000000-0000-4000-8000-000000000098'}}})}
    if(url.pathname.endsWith('/token')){authRequests.push(url.href);if(authenticatedRole){const user={id:'77000000-0000-4000-8000-000000000099',email:'fixture@example.invalid',user_metadata:{}};return route.fulfill({status:200,headers,json:{access_token:'mock-fixture-session-not-a-real-token',refresh_token:'mock-fixture-refresh',expires_in:3600,user}})}return route.fulfill({status:400,headers,json:{error_code:'invalid_credentials',msg:'Invalid login credentials'}});}
    if(authenticatedRole&&url.pathname.endsWith('/auth/v1/user'))return route.fulfill({headers,json:{id:'77000000-0000-4000-8000-000000000099',email:'fixture@example.invalid',user_metadata:{}}});
    if(authenticatedRole&&url.pathname.endsWith('/logout')){sessionRequests.push('logout');return route.fulfill({status:204,headers,body:''})}
@@ -103,6 +104,9 @@ test('business registration form and consumer sign-in are separated',async({page
  const verify=await setup(page);
  await page.goto(origin+'/business/cabinet');
  await expect(page.locator('#auth-form input[name="email"]')).toBeVisible();
+ await expect(page.locator('#auth-form input[name="business_name"]')).toBeVisible();
+ await page.locator('[data-action="auth-switch"]').click();
+ await expect(page.locator('#auth-form input[name="business_name"]')).toHaveCount(0);
  await page.locator('[data-action="auth-switch"]').click();
  await expect(page.locator('#auth-form input[name="business_name"]')).toBeVisible();
  await page.goto(origin+'/cabinet');
@@ -120,6 +124,7 @@ test('missing brochure renders unavailable state',async({page})=>{
 test('mocked sign-in failure remains on isolated backend',async({page})=>{
  const authRequests=[];const verify=await setup(page,{authRequests});
  await page.goto(origin+'/cabinet');
+ await page.locator('[data-action="auth-switch"]').click();
  await page.locator('#auth-form input[name="email"]').fill('fixture@example.invalid');
  await page.locator('#auth-form input[name="password"]').fill('SyntheticTestOnly123!');
  await page.locator('#auth-form button').click();
@@ -272,6 +277,8 @@ test('scoped public revalidation removes a suspended brochure, not stale content
 
 async function mockSignIn(page,route){
  await page.goto(origin+route);
+ await expect(page.locator('#auth-form')).toBeVisible();
+ if(await page.locator('#auth-form input[name="name"]').count())await page.locator('[data-action="auth-switch"]').click();
  await page.locator('#auth-form input[name="email"]').fill('fixture@example.invalid');
  await page.locator('#auth-form input[name="password"]').fill('SyntheticTestOnly123!');
  await page.locator('#auth-form button').click();
@@ -779,6 +786,8 @@ test('affiliate public registration, questionnaire and administrator screens hon
   if(u.origin!==backend)return route.abort();
   const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
   if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+  if(u.pathname.endsWith('/signup'))return route.fulfill({headers,json:{user:{id:account.id}}});
+  if(u.pathname.endsWith('/logout'))return route.fulfill({status:204,headers,body:''});
   if(u.pathname.endsWith('/affiliate_portal')){
    const payload=route.request().postDataJSON(),action=payload.p_action;
    if(action==='admin_referral_code'){if(payload.p_data.code==='reserved')return route.fulfill({status:400,headers,json:{message:'Referral code already reserved',code:'23505'}});account.referral_code=payload.p_data.code;return route.fulfill({headers,json:{ok:true}})}
@@ -788,6 +797,8 @@ test('affiliate public registration, questionnaire and administrator screens hon
   return route.abort();
  });
  await page.goto(origin+'/affiliate-test?lang=en');
+ await expect(page.getByRole('heading',{name:'Create an account'})).toBeVisible();
+ await page.getByRole('button',{name:'Already have an account? Sign in'}).click();
  await expect(page.getByRole('heading',{name:'Welcome'})).toBeVisible();
  await page.getByRole('button',{name:'New here? Create an account'}).click();
  await expect(page.getByLabel('Full name')).toBeVisible();
@@ -795,6 +806,7 @@ test('affiliate public registration, questionnaire and administrator screens hon
  await page.locator('#portal-language').selectOption('ru');
  await expect(page.getByLabel('Ваше имя')).toHaveValue('Test Name');
  await expect(page.getByRole('button',{name:'Создать аккаунт'})).toBeVisible();
+ await page.locator('input[name="email"]').fill('fixture@example.invalid');await page.locator('input[name="phone"]').fill('069123456');await page.locator('input[name="password"]').fill('SyntheticTestOnly123!');await page.getByRole('button',{name:'Создать аккаунт'}).click();await expect(page.getByRole('heading',{name:'Добро пожаловать'})).toBeVisible();await page.reload();await expect(page.getByRole('heading',{name:'Добро пожаловать'})).toBeVisible();
  await page.evaluate(()=>localStorage.setItem('brosura-affiliate-auth-v1',JSON.stringify({access_token:'fixture',expires_at:4102444800})));
  await page.reload();
  await expect(page.getByRole('heading',{name:'Заявка на сотрудничество'})).toBeVisible();
@@ -809,4 +821,22 @@ test('affiliate public registration, questionnaire and administrator screens hon
  await page.getByLabel('Referral code',{exact:true}).fill('reserved');await page.getByRole('button',{name:'Save referral link'}).click();await expect(page.getByText('This code is already reserved for another affiliate, including as an old link. Choose another code.')).toBeVisible();
  await page.locator('#portal-language').selectOption('ru');
  await expect(page.getByRole('heading',{name:'Условия комиссий'})).toBeVisible();
+});
+
+
+test('new visitors register first, admins sign in first, accepted business signup is remembered',async({page})=>{
+ const authRequests=[],verify=await setup(page,{signupAccepted:true,authRequests});
+ await page.goto(origin+'/cabinet');await expect(page.locator('#auth-form input[name="name"]')).toBeVisible();
+ await page.goto(origin+'/admin');await expect(page.locator('#auth-form input[name="name"]')).toHaveCount(0);await expect(page.locator('[data-action="auth-switch"]')).toHaveCount(0);
+ await page.goto(origin+'/business/cabinet');await expect(page.locator('#auth-form input[name="business_name"]')).toBeVisible();
+ await page.locator('#auth-form input[name="name"]').fill('Fixture Name');await page.locator('#auth-form input[name="business_name"]').fill('Fixture Business');await page.locator('#auth-form input[name="email"]').fill('fixture@example.invalid');await page.locator('#auth-form input[name="phone"]').fill('069123456');await page.locator('#auth-form input[name="password"]').fill('SyntheticTestOnly123!');await page.locator('#auth-form button').click();
+ await expect(page.locator('#auth-form [role="status"]')).toContainText('Verifică emailul');expect(authRequests.some(x=>x.includes('/signup?'))).toBe(true);
+ await page.reload();await expect(page.locator('#auth-form input[name="email"]')).toBeVisible();await expect(page.locator('#auth-form input[name="name"]')).toHaveCount(0);expect(await page.evaluate(()=>localStorage.getItem('brosura-account-seen-v1'))).toBe('1');
+ await page.locator('[data-action="auth-switch"]').click();await expect(page.locator('#auth-form input[name="business_name"]')).toBeVisible();verify();
+});
+
+test('successful consumer sign-in is remembered after session removal',async({page})=>{
+ const verify=await setup(page,{authenticatedRole:'consumer'});await mockSignIn(page,'/cabinet');await expect(page.locator('.visitor-cabinet')).toBeVisible();
+ expect(await page.evaluate(()=>localStorage.getItem('brosura-account-seen-v1'))).toBe('1');
+ await page.evaluate(()=>localStorage.removeItem('brosura-auth-v1'));await page.goto(origin+'/cabinet');await expect(page.locator('#auth-form input[name="email"]')).toBeVisible();await expect(page.locator('#auth-form input[name="name"]')).toHaveCount(0);verify();
 });
