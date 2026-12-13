@@ -185,3 +185,79 @@ function issuePanel(){
  return '<div class="account-panel"><p>'+esc(warning)+'</p><div class="account-counts"><span>'+ad('Critice','Критические','Critical')+' <b>'+rows.filter(r=>r.severity==='critical').length+'</b></span><span>'+ad('Avertizări','Предупреждения','Warnings')+' <b>'+rows.filter(r=>r.severity==='warning').length+'</b></span></div><div class="account-bar">'+btn('all',ad('Toate','Все','All'))+Object.entries(cats).map(([k,v])=>btn(k,v)).join('')+'</div><p role="status">'+esc(s.busy?ad('Se verifică…','Проверка…','Checking…'):s.error?ad('Verificarea a eșuat. Actualizează.','Проверка не удалась. Обновите.','Check failed. Refresh.'):s.data?ad('Verificat: ','Проверено: ','Checked: ')+adminDate(s.data.checked_at):'')+'</p><div class="sheet">'+(cards||(!s.busy&&!s.error?'<p>'+ad('Niciun indicator detectat în această categorie.','Нет обнаруженных показателей в этой категории.','No indicators detected in this category.')+'</p>':''))+'</div></div>';
 }
 function issueFilter(k){if(!issueState||!adminAllowed||adminArea!=='issues'||!['all',...Object.keys(issueCategories())].includes(k))return;issueState.filter=k;render()}
+
+// Native administrator TOTP; setup secrets exist only in this admin chunk's transient state.
+let adminMfaState=null;
+const mfaWords=(ro,ru,en)=>ad(ro,ru,en);
+function adminMfaReset(){adminMfaState={uid:session?.user?.id,token:session?.access_token,status:null,pending:null,setup:false,busy:false,error:''}}
+function adminMfaCurrent(s){return s===adminMfaState&&s.uid===session?.user?.id&&s.token===session?.access_token&&path()==='/admin'&&adminAllowed}
+async function adminMfaStatus(s){
+ const d=await designApi('rpc/admin_mfa_status','POST','',{},true,'return=representation',12000);
+ if(!d||d.is_admin!==true||typeof d.required!=='boolean'||typeof d.elevated!=='boolean'||!Array.isArray(d.factors))throw Error('MFA status unavailable');
+ if(adminMfaCurrent(s))s.status=d;
+ return d;
+}
+async function adminMfaAction(action){
+ if(path()!=='/admin'||!adminAllowed||!session)return;
+ if(!adminMfaState||adminMfaState.uid!==session.user.id||adminMfaState.token!==session.access_token)adminMfaReset();
+ const s=adminMfaState;if(s.busy)return;
+ if(action==='cancel'&&s.status&&!s.status.required){s.pending=null;s.setup=false;s.error='';render();return}
+ const code=$('#admin-mfa-code')?.value.trim(),chosen=$('#admin-mfa-factor')?.value;
+ if(action==='verify'&&!/^\d{6}$/.test(code||'')){s.error=mfaWords('Introdu codul de 6 cifre.','Введите шестизначный код.','Enter the six-digit code.');render();return}
+ s.busy=true;s.error='';render();
+ try{
+  if(action==='status'){await adminMfaStatus(s);return}
+  if(!s.status)await adminMfaStatus(s);
+  if(!adminMfaCurrent(s))return;
+  if(action==='begin'){
+   s.setup=true;
+   // Only abandon our own incomplete TOTP enrollments; never remove a verified factor.
+   const incomplete=s.status.factors.filter(f=>f.status==='unverified');
+   for(const f of incomplete.slice(0,10))if(/^[0-9a-f-]{36}$/i.test(f.id))await authRequest('/factors/'+f.id,null,s.token,'DELETE');
+   if(!adminMfaCurrent(s))return;
+   const d=await authRequest('/factors',{factor_type:'totp',friendly_name:'Brosura.md admin '+Date.now(),issuer:'Brosura.md'},s.token);
+   if(!adminMfaCurrent(s))return;
+   if(!/^[0-9a-f-]{36}$/i.test(d.id||'')||!d.totp?.secret)throw Error('Enrollment unavailable');
+   s.pending={id:d.id,secret:d.totp.secret,qr:d.totp.qr_code||''};return;
+  }
+  if(action==='verify'){
+   const id=s.pending?.id||s.status.factors.find(f=>f.status==='verified'&&f.id===chosen)?.id||s.status.factors.find(f=>f.status==='verified')?.id;
+   if(!/^[0-9a-f-]{36}$/i.test(id||''))throw Error('Factor unavailable');
+   const ch=await authRequest('/factors/'+id+'/challenge',{},s.token);
+   if(!adminMfaCurrent(s))return;
+   const result=await authRequest('/factors/'+id+'/verify',{challenge_id:ch.id,code},s.token);
+   if(!adminMfaCurrent(s))return;
+   if(!result.access_token||!result.refresh_token)throw Error('Verification unavailable');
+   const user=result.user||await authRequest('/user',null,result.access_token,'GET');
+   if(!adminMfaCurrent(s)||user?.id!==s.uid)return;
+   s.pending=null;setSession({...result,user});adminMfaReset();
+   const next=adminMfaState;next.busy=true;
+   try{const status=await adminMfaStatus(next);if(status.elevated&&!status.activated){if(await designApi('rpc/admin_mfa_activate','POST','',{},true,'return=representation',12000)!==true)throw Error('Activation unavailable');await adminMfaStatus(next)}}
+   catch{if(adminMfaCurrent(next))next.error=mfaWords('Verificarea a reușit, dar confirmarea protecției necesită reîncercare.','Проверка выполнена, повторите подтверждение защиты.','Verification succeeded, but protection confirmation needs a retry.')}
+   finally{next.busy=false;if(adminMfaCurrent(next))render()}
+   return;
+  }
+  if(action==='activate'&&s.status.elevated){
+   if(await designApi('rpc/admin_mfa_activate','POST','',{},true,'return=representation',12000)!==true)throw Error('Activation unavailable');
+   await adminMfaStatus(s);return;
+  }
+ }catch{if(adminMfaCurrent(s))s.error=mfaWords('Operațiunea MFA nu a reușit. Verifică codul sau reîncearcă.','Не удалось выполнить MFA. Проверьте код или повторите попытку.','MFA operation failed. Check your code or try again.')}
+ finally{s.busy=false;if(adminMfaCurrent(s))render()}
+}
+function adminMfaGate(){
+ if(!adminMfaState||adminMfaState.uid!==session?.user?.id||adminMfaState.token!==session?.access_token)adminMfaReset();
+ const s=adminMfaState,d=s.status;
+ const btn=(action,label)=>'<button type="button" class="btn secondary" data-action="admin-mfa-'+action+'" '+(s.busy?'disabled':'')+'>'+esc(label)+'</button>';
+ const err=s.error?'<p role="alert">'+esc(s.error)+'</p>':'';
+ if(!d){if(!s.busy&&!s.error)queueMicrotask(()=>{if(adminMfaCurrent(s)&&!s.status&&!s.busy)void adminMfaAction('status')});return '<section class="sheet"><h2>MFA</h2>'+err+'<p role="status">'+mfaWords('Se verifică protecția contului…','Проверяется защита аккаунта…','Checking account protection…')+'</p>'+btn('status',mfaWords('Reîncearcă','Повторить','Retry'))+' <button class="btn secondary" data-action="logout">'+mfaWords('Ieșire','Выход','Sign out')+'</button></section>'}
+ const verified=d.factors.filter(f=>f.status==='verified');
+ if(s.setup||d.required&&!d.elevated){
+  const p=s.pending;
+  const qr=p?.qr?.trim().startsWith('<svg')?'<img width="200" height="200" alt="QR" src="data:image/svg+xml,'+esc(encodeURIComponent(p.qr))+'">':'';
+  const setup=p?'<p>'+mfaWords('Scanează codul QR sau adaugă manual cheia în aplicația Authenticator. Nu distribui cheia.','Отсканируйте QR или добавьте ключ вручную. Не передавайте ключ.','Scan the QR or enter the key manually in your authenticator app. Never share the key.')+'</p>'+qr+'<p><code style="overflow-wrap:anywhere;user-select:all">'+esc(p.secret)+'</code></p>':'';
+  const choose=verified.length>1&&!p?'<label class="field">'+mfaWords('Dispozitiv','Устройство','Authenticator')+'<select id="admin-mfa-factor">'+verified.map(f=>'<option value="'+esc(f.id)+'">'+esc(f.name||'Authenticator')+'</option>').join('')+'</select></label>':'';
+  return '<section class="sheet"><h2>'+mfaWords('Autentificare în doi pași','Двухфакторная аутентификация','Two-factor authentication')+'</h2>'+err+setup+(p||verified.length?choose+'<label class="field">'+mfaWords('Cod de 6 cifre','Шестизначный код','Six-digit code')+'<input id="admin-mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></label>'+btn('verify',mfaWords('Verifică','Проверить','Verify')):btn('begin',mfaWords('Configurează Authenticator','Настроить Authenticator','Set up Authenticator')))+(d.required?'':btn('cancel',mfaWords('Anulează','Отмена','Cancel')))+' <button class="btn secondary" data-action="logout">'+mfaWords('Ieșire','Выход','Sign out')+'</button><p class="muted">'+mfaWords('Păstrează o copie sigură a autentificatorului. Pentru recuperare, folosește consola Supabase autorizată.','Сохраните безопасную копию аутентификатора. Для восстановления используйте авторизованную консоль Supabase.','Keep a secure authenticator backup. For recovery, use the authorized Supabase console.')+'</p></section>';
+ }
+ const status='<section class="sheet"><p><b>'+ (d.activated&&d.elevated?mfaWords('MFA activă','MFA включена','MFA active'):d.elevated?mfaWords('Confirmă activarea MFA','Подтвердите включение MFA','Confirm MFA activation'):mfaWords('Protejează contul de administrator cu MFA','Защитите аккаунт администратора с MFA','Protect your administrator account with MFA'))+'</b></p>'+err+(d.activated&&d.elevated?'':btn(d.elevated?'activate':'begin',d.elevated?mfaWords('Activează','Включить','Activate'):mfaWords('Configurează MFA','Настроить MFA','Set up MFA')))+'</section>';
+ return status+adminDashboard();
+}

@@ -28,6 +28,7 @@ async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueReq
    if(url.pathname.endsWith('/token')){authRequests.push(url.href);if(authenticatedRole){const user={id:'77000000-0000-4000-8000-000000000099',email:'fixture@example.invalid',user_metadata:{}};return route.fulfill({status:200,headers,json:{access_token:'mock-fixture-session-not-a-real-token',refresh_token:'mock-fixture-refresh',expires_in:3600,user}})}return route.fulfill({status:400,headers,json:{error_code:'invalid_credentials',msg:'Invalid login credentials'}});}
    if(authenticatedRole&&url.pathname.endsWith('/auth/v1/user'))return route.fulfill({headers,json:{id:'77000000-0000-4000-8000-000000000099',email:'fixture@example.invalid',user_metadata:{}}});
    if(authenticatedRole&&url.pathname.endsWith('/logout')){sessionRequests.push('logout');return route.fulfill({status:204,headers,body:''})}
+   if(url.pathname.endsWith('/rpc/admin_mfa_status'))return route.fulfill({headers,json:{is_admin:authenticatedRole==='admin',required:false,elevated:false,activated:false,factors:[]}});
    if(url.pathname.endsWith('/rpc/is_brochure_admin')){sessionRequests.push('admin-role');return route.fulfill({headers,json:authenticatedRole==='admin'})}
    if(url.pathname.endsWith('/rpc/get_visitor_interests'))return route.fulfill({headers,json:['accessories','accounting','agriculture']});
    if(url.pathname.endsWith('/saved_selections')){sessionRequests.push('selections:'+req.method());return route.fulfill({headers,json:savedSelections})}
@@ -804,6 +805,7 @@ test('affiliate public registration, questionnaire and administrator screens hon
   if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
   if(u.pathname.endsWith('/signup'))return route.fulfill({headers,json:{user:{id:account.id}}});
   if(u.pathname.endsWith('/logout'))return route.fulfill({status:204,headers,body:''});
+  if(u.pathname.endsWith('/admin_mfa_status'))return route.fulfill({headers,json:{is_admin:true,required:false,elevated:false,activated:false,factors:[]}});
   if(u.pathname.endsWith('/affiliate_portal')){
    const payload=route.request().postDataJSON(),action=payload.p_action;
    if(action==='admin_referral_code'){if(payload.p_data.code==='reserved')return route.fulfill({status:400,headers,json:{message:'Referral code already reserved',code:'23505'}});account.referral_code=payload.p_data.code;return route.fulfill({headers,json:{ok:true}})}
@@ -877,6 +879,7 @@ for(const admin of [false,true])test('affiliate empty sections, recovery, reload
   if(u.origin!==backend)return route.abort();
   const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
   if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+  if(u.pathname.endsWith('/admin_mfa_status'))return route.fulfill({headers,json:{is_admin:true,required:false,elevated:false,activated:false,factors:[]}});
   if(u.pathname.endsWith('/affiliate_portal')){
    const action=route.request().postDataJSON().p_action;
    if(failData&&(!admin||action==='admin_detail'))return route.fulfill({status:503,headers,json:{message:'Synthetic data unavailable'}});
@@ -923,6 +926,7 @@ test('affiliate payout threshold, confirmation and admin queue',async({page})=>{
   const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
   if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
   if(u.pathname.endsWith('/affiliate_click_count'))return route.fulfill({headers,json:0});
+  if(u.pathname.endsWith('/admin_mfa_status'))return route.fulfill({headers,json:{is_admin:true,required:false,elevated:false,activated:false,factors:[]}});
   if(u.pathname.endsWith('/affiliate_portal')){
    const {p_action,p_data}=route.request().postDataJSON();
    if(p_action==='request_payout'){requests=[{id:account.id,affiliate_id:account.id,amount_bani:balance,status:'pending',requested_at:'2026-12-13T10:00:00Z',display_name:account.display_name}];return route.fulfill({headers,json:{ok:true}})}
@@ -996,4 +1000,23 @@ test('account management protects shared logins and distinguishes pending cleanu
  expect(actions.filter(([a])=>a==='delete')).toEqual([['delete',{id,kind:'business',reason:'request',token:'review-only',confirmation:'DELETE 00000011'}]]);
  await button('tab','history').click();await expect(page.locator('.account-panel article')).toContainText('În așteptare');
  expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy();verify();
+});
+
+test('enrolled administrator cannot open dashboard until second factor is verified',async({page})=>{
+ const verify=await setup(page,{authenticatedRole:'admin',adminCatalogue:[]});
+ const id='77000000-0000-4000-8000-000000000077';
+ let elevated=false,activated=false,attempts=0;
+ const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, GET, OPTIONS'};
+ await page.route('**/rpc/admin_mfa_status',route=>route.request().method()==='OPTIONS'?route.fulfill({status:204,headers}):route.fulfill({headers,json:{is_admin:true,required:true,elevated,activated,factors:[{id,status:'verified'}]}}));
+ await page.route('**/auth/v1/factors/'+id+'/challenge',route=>route.request().method()==='OPTIONS'?route.fulfill({status:204,headers}):route.fulfill({headers,json:{id:'fixture-challenge'}}));
+ await page.route('**/auth/v1/factors/'+id+'/verify',route=>{if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});attempts++;if(route.request().postDataJSON().code!=='123456')return route.fulfill({status:422,headers,json:{message:'Invalid code'}});elevated=true;return route.fulfill({headers,json:{access_token:'fixture-elevated',refresh_token:'fixture-refresh',expires_in:3600,user:{id:'77000000-0000-4000-8000-000000000099',email:'fixture@example.invalid'}}})});
+ await page.route('**/rpc/admin_mfa_activate',route=>{if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});activated=true;return route.fulfill({headers,json:true})});
+ await mockSignIn(page,'/admin');
+ await expect(page.locator('#admin-mfa-code')).toBeVisible();
+ await expect(page.locator('.admin-dashboard-nav')).toHaveCount(0);
+ await page.locator('#admin-mfa-code').fill('111111');await page.locator('[data-action="admin-mfa-verify"]').click();
+ await expect(page.locator('[role="alert"]')).toBeVisible();
+ await page.locator('#admin-mfa-code').fill('123456');await page.locator('[data-action="admin-mfa-verify"]').click();
+ await expect(page.locator('.admin-dashboard-nav')).toBeVisible();
+ expect(attempts).toBe(2);expect(activated).toBe(true);verify();
 });
