@@ -111,5 +111,12 @@
       "private.account_evidence",
       "private.retired_references"
     ]
+  },
+  {
+    "owner": "platform",
+    "policy": "Bounded anonymous category-only operational counts. No personal identifiers or account data. Expire the visible aggregate after 30 days; reset on next report.",
+    "tables": [
+      "private.ops_incidents"
+    ]
   }
 ]
