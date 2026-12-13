@@ -901,3 +901,33 @@ for(const admin of [false,true])test('affiliate empty sections, recovery, reload
  await page.locator('#language').click();await page.locator('[data-language="ro"]').click();await expect(page.getByText('Nu există încă comisioane.',{exact:false})).toBeVisible();
  if(admin){await page.getByRole('button',{name:'Înapoi la afiliați'}).click();await expect(page.getByRole('heading',{name:'Program de afiliați'})).toBeVisible();await expect(page.getByRole('button',{name:'Deschide',exact:true})).toBeVisible()}
 });
+
+
+test('affiliate payout threshold, confirmation and admin queue',async({page})=>{
+ const {portalHtml,portalScript,portalCss}=await import('../api/affiliate-portal.mjs');
+ const account={id:'77000000-0000-4000-8000-000000000123',display_name:'Payout Partner',status:'active',referral_code:'example123456'};
+ let balance=19999,requests=[],admin=false;
+ await page.addInitScript(()=>{for(const key of ['brosura-auth-v1','brosura-affiliate-auth-v1'])localStorage.setItem(key,JSON.stringify({access_token:'fixture',expires_at:4102444800}))});
+ await page.context().route('**/*',async route=>{
+  const u=new URL(route.request().url());
+  if(u.origin===origin){if(u.searchParams.get('asset')==='js')return route.fulfill({contentType:'application/javascript',body:portalScript});if(u.searchParams.get('asset')==='css')return route.fulfill({contentType:'text/css',body:portalCss});return route.fulfill({contentType:'text/html',body:portalHtml({url:backend,key:env.BROSURA_TEST_SUPABASE_KEY,businessUrl:origin+'/business',lang:'en'},u.pathname==='/affiliate-admin')})}
+  if(u.origin!==backend)return route.abort();
+  const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
+  if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+  if(u.pathname.endsWith('/affiliate_click_count'))return route.fulfill({headers,json:0});
+  if(u.pathname.endsWith('/affiliate_portal')){
+   const {p_action,p_data}=route.request().postDataJSON();
+   if(p_action==='request_payout'){requests=[{id:account.id,affiliate_id:account.id,amount_bani:balance,status:'pending',requested_at:'2026-12-13T10:00:00Z',display_name:account.display_name}];return route.fulfill({headers,json:{ok:true}})}
+   if(p_action==='admin_payout'){expect(p_data.request_id).toBe(account.id);expect(p_data.amount_bani).toBe(20000);requests[0].status='paid';balance=0;return route.fulfill({headers,json:{ok:true}})}
+   const data={account,is_admin:admin,totals:{balance_bani:balance},payout_requests:requests,referrals:[{business_name:'Fixture Business',registered_at:'2026-12-10T10:00:00Z',attributed_at:'2026-12-11T10:00:00Z'}],referral_count:1};
+   return route.fulfill({headers,json:p_action==='admin_list'?{total:1,accounts:[account],pending_payout_count:requests.filter(r=>r.status==='pending').length,pending_payout_requests:requests.filter(r=>r.status==='pending')}:data});
+  }return route.abort();
+ });
+ await page.goto(origin+'/affiliate-test?lang=en');
+ await page.getByRole('button',{name:'Businesses',exact:true}).click();await expect(page.getByRole('columnheader',{name:'Registration date'})).toBeVisible();await expect(page.getByRole('cell',{name:'10/12/2026'})).toBeVisible();
+ await page.getByRole('button',{name:'Payouts',exact:true}).click();await expect(page.getByRole('button',{name:'Request payout',exact:true})).toBeDisabled();
+ balance=20000;await page.getByRole('button',{name:'Refresh'}).click();await expect(page.getByRole('button',{name:'Request payout',exact:true})).toBeEnabled();
+ await page.getByRole('button',{name:'Request payout',exact:true}).click();await page.getByRole('button',{name:'Confirm request'}).click();await expect(page.getByRole('dialog',{name:'Request submitted'})).toContainText('72 hours');await page.getByRole('dialog',{name:'Request submitted'}).getByRole('button',{name:'Close'}).click();await expect(page.getByRole('button',{name:'Request payout',exact:true})).toBeDisabled();
+ admin=true;await page.goto(origin+'/affiliate-admin?lang=en');await expect(page.getByRole('heading',{name:'Pending payout requests'})).toBeVisible();await page.getByRole('button',{name:'Review request'}).click();await expect(page.getByRole('button',{name:'Payouts',exact:true})).toHaveAttribute('aria-current','page');await expect(page.getByRole('spinbutton')).toHaveValue('200');
+ await page.locator('input[name="reference"]').fill('fixture-transfer');await page.locator('input[name="reason"]').fill('Test completed transfer');page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Confirm completed transfer'}).click();await expect(page.getByRole('cell',{name:'Paid',exact:true})).toBeVisible();
+});
