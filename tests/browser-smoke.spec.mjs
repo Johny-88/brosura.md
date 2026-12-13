@@ -780,7 +780,8 @@ test('affiliate public registration, questionnaire and administrator screens hon
   const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
   if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
   if(u.pathname.endsWith('/affiliate_portal')){
-   const action=route.request().postDataJSON().p_action;
+   const payload=route.request().postDataJSON(),action=payload.p_action;
+   if(action==='admin_referral_code'){if(payload.p_data.code==='reserved')return route.fulfill({status:400,headers,json:{message:'Referral code already reserved',code:'23505'}});account.referral_code=payload.p_data.code;return route.fulfill({headers,json:{ok:true}})}
    return route.fulfill({headers,json:action==='admin_list'?{total:1,accounts:[{...account,referrals:0,totals:{}}]}:action==='admin_detail'?{account,totals:{},referrals:[],application:{experience:'no',strategy:'Test strategy',channels:'Direct',submitted_at:'2026-12-01'}}:{account:null,is_admin:true}});
   }
   if(u.pathname.endsWith('/affiliate_click_count'))return route.fulfill({headers,json:0});
@@ -804,6 +805,8 @@ test('affiliate public registration, questionnaire and administrator screens hon
  await page.getByRole('button',{name:'Open',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Partnership application'})).toBeVisible();
  await expect(page.getByRole('heading',{name:'Commission terms'})).toBeVisible();
+ await page.getByLabel('Referral code',{exact:true}).fill('Ion-Brand');await expect(page.getByLabel('Link preview')).toHaveValue(origin+'/business?ref=ion-brand');await page.getByRole('button',{name:'Save referral link'}).click();await expect(page.getByText('Referral link updated.',{exact:true})).toBeVisible();await expect(page.getByLabel('Referral code',{exact:true})).toHaveValue('ion-brand');
+ await page.getByLabel('Referral code',{exact:true}).fill('reserved');await page.getByRole('button',{name:'Save referral link'}).click();await expect(page.getByText('This code is already reserved for another affiliate, including as an old link. Choose another code.')).toBeVisible();
  await page.locator('#portal-language').selectOption('ru');
  await expect(page.getByRole('heading',{name:'Условия комиссий'})).toBeVisible();
 });
