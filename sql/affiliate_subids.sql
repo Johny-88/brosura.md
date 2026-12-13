@@ -14,29 +14,8 @@ begin
  if not found then return null;end if;
  if not exists(select 1 from private.affiliate_terms where affiliate_id=a) then return null;end if;
  if p_existing_token is not null and exists(select 1 from private.affiliate_clicks where token=p_existing_token and affiliate_id=a and expires_at>now() and claimed_by is null) then return p_existing_token;end if;
- -- Safety ceiling per affiliate; external abuse/rate limiting remains a release requirement.
  if (select count(*) from private.affiliate_clicks where affiliate_id=a and clicked_at>now()-interval '1 minute')>=300 then return null;end if;
- insert into private.affiliate_clicks(affiliate_id,subid1,subid2) values(a,case when p_subid1 ~ '^[A-Za-z0-9_.-]{1,80} returning token into t;
- return t;
-end $$;
-create function public.affiliate_click_v2(p_code text,p_existing_token uuid default null,p_subid1 text default null,p_subid2 text default null)
-returns uuid language sql security invoker set search_path='' as $$
- select private.affiliate_click_v2_api(p_code,p_existing_token,p_subid1,p_subid2)
-$$;
-revoke all on function private.affiliate_click_v2_api(text,uuid,text,text),public.affiliate_click_v2(text,uuid,text,text) from public,anon,authenticated,service_role;
-grant execute on function private.affiliate_click_v2_api(text,uuid,text,text),public.affiliate_click_v2(text,uuid,text,text) to anon,authenticated;
-
- then p_subid1 end,case when p_subid2 ~ '^[A-Za-z0-9_.-]{1,80} returning token into t;
- return t;
-end $$;
-create function public.affiliate_click_v2(p_code text,p_existing_token uuid default null,p_subid1 text default null,p_subid2 text default null)
-returns uuid language sql security invoker set search_path='' as $$
- select private.affiliate_click_v2_api(p_code,p_existing_token,p_subid1,p_subid2)
-$$;
-revoke all on function private.affiliate_click_v2_api(text,uuid,text,text),public.affiliate_click_v2(text,uuid,text,text) from public,anon,authenticated,service_role;
-grant execute on function private.affiliate_click_v2_api(text,uuid,text,text),public.affiliate_click_v2(text,uuid,text,text) to anon,authenticated;
-
- then p_subid2 end) returning token into t;
+ insert into private.affiliate_clicks(affiliate_id,subid1,subid2) values(a,case when p_subid1 ~ '^[A-Za-z0-9_.-]{1,80}$' then p_subid1 end,case when p_subid2 ~ '^[A-Za-z0-9_.-]{1,80}$' then p_subid2 end) returning token into t;
  return t;
 end $$;
 create function public.affiliate_click_v2(p_code text,p_existing_token uuid default null,p_subid1 text default null,p_subid2 text default null)
