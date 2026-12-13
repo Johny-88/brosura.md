@@ -7,7 +7,7 @@ const origin='https://'+env.VERCEL_URL, backend=env.BROSURA_TEST_SUPABASE_URL;
 const {html,assets}=buildApplication(previewConfig(env));
 const business={id:'77000000-0000-4000-8000-000000000011',slug:'architecture-fixture',name:'Architecture Fixture Shop',category_key:'other',city:'Chișinău',published:true,access_status:'active',design:{},contact_details:{},brochure_content:{},description_ro:'Descriere de test',description_en:'Fixture description',slug_aliases:[]};
 const item={id:'77000000-0000-4000-8000-000000000021',business_id:business.id,kind:'product',category:'',title_ro:'Produs de test',title_en:'Fixture product',title_ru:'Тестовый товар',price:100,offer_price:80,offer_ends_at:'2099-01-01T00:00:00Z',published:true,moderation_hidden:false,deleted_at:null,sort_position:0,created_at:'2026-01-01T00:00:00Z'};
-async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueRequests=[],discoveryBusinesses=[business],discoveryItems=[item],authenticatedRole=null,signupAccepted=false,savedSelections=[],sessionRequests=[],ownerWorkspace=null}={}){
+async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueRequests=[],discoveryBusinesses=[business],discoveryItems=[item],authenticatedRole=null,signupAccepted=false,savedSelections=[],sessionRequests=[],ownerWorkspace=null,adminCatalog=null}={}){
  const productionRequests=[];const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  await page.context().route('**/*',async route=>{
@@ -45,6 +45,8 @@ async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueReq
    }
    if(ownerWorkspace&&url.pathname.endsWith('/rpc/business_billing'))return route.fulfill({headers,json:{effective_plan:ownerWorkspace.plan||'standard',can_campaign:ownerWorkspace.plan==='plus',can_push:true,access_status:'active'}});
    if(ownerWorkspace&&url.pathname.endsWith('/rpc/business_notice'))return route.fulfill({headers,json:{enabled:true,brochure_published:true,business_campaigns_enabled:true,testing_mode:false,next_available_by_channel:{push:null,web:null,sms:null},web_subscribers:3,push_subscribers:2,campaigns:[]}});
+   if(adminCatalog&&url.pathname.endsWith('/rpc/admin_dashboard'))return route.fulfill({headers,json:{accounts:{},businesses:{},items:{},traffic:{},campaign_totals:{},recent_audit:[],business_rank:[]}});
+   if(adminCatalog&&url.pathname.endsWith('/rpc/brosura_admin_catalog'))return route.fulfill({headers,json:{businesses:adminCatalog,total:adminCatalog.length,totals:{businesses:adminCatalog.length},sms_price_bani:0}});
    if(url.pathname.endsWith('/rpc/admin_dashboard'))return route.fulfill({status:503,headers,json:{message:'Synthetic admin data unavailable'}});
    if(url.pathname.endsWith('/rpc/brosura_discovery_page_v2')){
     const body=req.postDataJSON(),all=discoveryBusinesses.filter(b=>body.p_category==='all'||body.p_category===b.category_key);
@@ -936,4 +938,16 @@ test('affiliate payout threshold, confirmation and admin queue',async({page})=>{
  await expect(row.getByRole('button',{name:'Payment',exact:true})).toBeVisible();
  await page.locator('#language').click();await page.locator('[data-language="ro"]').click();await expect(page.locator('thead th').filter({hasText:'Data înregistrării'})).toBeVisible();
  await page.locator('#language').click();await page.locator('[data-language="ru"]').click();await expect(page.locator('thead th').filter({hasText:'Дата регистрации'})).toBeVisible();
+});
+
+test('main admin catalogue marks only affiliate-referred businesses',async({page})=>{
+ const catalog=[{...business,name:'Referred Fixture',affiliate_referred:true,items:[],item_total:0},{...business,id:'77000000-0000-4000-8000-000000000012',name:'Direct Fixture',slug:'direct-fixture',affiliate_referred:false,items:[],item_total:0}];
+ const verify=await setup(page,{authenticatedRole:'admin',adminCatalog:catalog});
+ await mockSignIn(page,'/admin');
+ await page.locator('[data-action="admin-area"][data-key="businesses"]').click();
+ const referred=page.locator('.admin-business').filter({has:page.getByRole('heading',{name:/Referred Fixture/})});
+ const direct=page.locator('.admin-business').filter({has:page.getByRole('heading',{name:'Direct Fixture',exact:true})});
+ const badge=referred.locator('h2 .admin-affiliate-indicator');
+ await expect(badge).toHaveText('A');await expect(badge).toHaveCSS('border-radius','50%');await expect(badge).toHaveCSS('background-color','rgb(197, 34, 50)');await expect(badge).toHaveCSS('width','21px');await expect(direct).toBeVisible();await expect(direct.locator('.admin-affiliate-indicator')).toHaveCount(0);
+ await expect(page.locator('.admin-affiliate-indicator')).toHaveCount(1);verify();
 });
