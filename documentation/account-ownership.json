@@ -118,5 +118,12 @@
     "tables": [
       "private.ops_incidents"
     ]
+  },
+  {
+    "owner": "affiliate",
+    "policy": "Retain minimal referral display name, attribution, status date and administrative reason for dispute and financial records using a fresh surrogate identifier; never retain the deleted business ID, owner or brochure content. Remove on affiliate deletion through the affiliate-account FK; review retention under the applicable privacy policy.",
+    "tables": [
+      "private.affiliate_referral_history"
+    ]
   }
 ]
