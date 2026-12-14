@@ -1049,7 +1049,7 @@ test('all brochure templates keep contact and audience actions visibly separated
   await page.setViewportSize({width,height:844});
   for(const id of ids){
    for(const address of [true,false]){
-    const b={...business,contact_details:{addressPublic:address,address:address?'12 Example Street, Chișinău, Moldova':''},design:{inside:id,cover:id,showBanner:address,sections:['profile','products','services']}};
+    const b={...business,contact_details:{addressPublic:address,address:address?'12 Example Street, Chișinău, Moldova':''},design:{inside:id,cover:id,banner:origin+'/assets/nocturne-amber.svg',showBanner:address,sections:['profile','products','services']}};
     const rendered=renderPublicPage('/architecture-fixture',[b],[item],previewConfig(env));
     await page.evaluate(({html,id})=>{ensureResidenceIndexStyles(id);const app=document.querySelector('#app');app.className='public-brochure-page';app.innerHTML=html},{html:rendered.html,id});
     const toolbar=page.locator('#app .brochure-header-tools');
