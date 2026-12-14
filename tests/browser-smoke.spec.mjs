@@ -23,6 +23,8 @@ async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueReq
   if(url.origin===backend){
    const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET, POST, PATCH, DELETE, OPTIONS'};
    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+   if(url.pathname.endsWith('/recover')){authRequests.push(url.href);return route.fulfill({headers,json:{}})}
+   if(url.pathname.endsWith('/auth/v1/user')&&req.method()==='PUT'){sessionRequests.push('password-update:'+req.headers()['authorization']);return route.fulfill({headers,json:{id:'77000000-0000-4000-8000-000000000099',email:'fixture@example.invalid'}})}
    if(url.pathname.endsWith('/authorize')){authRequests.push(url.href);return route.fulfill({status:200,headers,contentType:'text/plain',body:'Mocked OAuth endpoint'});}
    if(url.pathname.endsWith('/signup')&&signupAccepted){authRequests.push(url.href);return route.fulfill({headers,json:{user:{id:'77000000-0000-4000-8000-000000000098'}}})}
    if(url.pathname.endsWith('/token')){authRequests.push(url.href);if(authenticatedRole){const user={id:'77000000-0000-4000-8000-000000000099',email:'fixture@example.invalid',user_metadata:{}};return route.fulfill({status:200,headers,json:{access_token:'mock-fixture-session-not-a-real-token',refresh_token:'mock-fixture-refresh',expires_in:3600,user}})}return route.fulfill({status:400,headers,json:{error_code:'invalid_credentials',msg:'Invalid login credentials'}});}
@@ -1062,4 +1064,45 @@ test('all brochure templates keep contact and audience actions visibly separated
   }
  }
  verify();
+});
+
+for(const [route,target] of [['/cabinet','/login'],['/business/cabinet','/business/cabinet']]){
+ test('password recovery request stays on isolated backend '+route,async({page})=>{
+  const authRequests=[],verify=await setup(page,{authRequests});
+  await page.goto(origin+route);
+  await expect(page.locator('#auth-form')).toBeVisible();
+  if(await page.locator('#auth-form input[name="name"]').count())await page.locator('[data-action="auth-switch"]').click();
+  await page.locator('[data-action="auth-forgot"]').click();
+  await page.locator('#password-recovery-form input[name="email"]').fill('fixture@example.invalid');
+  await page.locator('#password-recovery-form button').click();
+  await expect(page.locator('#auth-form [role="status"]')).toContainText('Dacă adresa este înregistrată');
+  const url=new URL(authRequests.find(x=>x.includes('/recover?')));
+  expect(url.origin).toBe(backend);expect(url.searchParams.get('redirect_to')).toBe(origin+target);verify();
+ });
+ test('recovery link requires new password before dashboard '+target,async({page})=>{
+  const sessionRequests=[],verify=await setup(page,{authenticatedRole:'consumer',sessionRequests});
+  await page.goto(origin+target+'#type=recovery&access_token=mock-recovery-token&refresh_token=mock-recovery-refresh');
+  const form=page.locator('#password-recovery-form');
+  await expect(form).toBeVisible();
+  await expect(page).toHaveURL(origin+target);
+  expect(await page.evaluate(()=>localStorage.getItem('brosura-auth-v1'))).toBeNull();
+  await form.locator('[name="password"]').fill('SyntheticTestOnly123!');
+  await form.locator('[name="confirm_password"]').fill('DifferentPassword123!');
+  await form.locator('button').click();
+  await expect(form.locator('[role="status"]')).toContainText('Parolele trebuie să coincidă');
+  expect(sessionRequests).not.toContain('password-update:Bearer mock-recovery-token');
+  await form.locator('[name="password"]').fill('SyntheticTestOnly123!');
+  await form.locator('[name="confirm_password"]').fill('SyntheticTestOnly123!');
+  await form.locator('button').click();
+  await expect(page.locator('#auth-form [role="status"]')).toContainText('Parola a fost actualizată');
+  expect(sessionRequests).toContain('password-update:Bearer mock-recovery-token');
+  expect(sessionRequests).toContain('logout');
+  expect(await page.evaluate(()=>localStorage.getItem('brosura-auth-v1'))).toBeNull();verify();
+ });
+}
+test('recovery without token never opens a reset form or dashboard',async({page})=>{
+ const verify=await setup(page);
+ await page.goto(origin+'/login#type=recovery');
+ await expect(page.locator('#auth-form [role="status"]')).toContainText('Linkul este invalid sau a expirat');
+ await expect(page.locator('#password-recovery-form')).toHaveCount(0);verify();
 });
