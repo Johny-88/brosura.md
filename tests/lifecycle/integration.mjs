@@ -16,6 +16,7 @@ const login=(n,s=n)=>exec("set mock.user_id='"+id(n)+"';set mock.session_id='"+i
 before(async()=>{
  await exec(read('fixture.sql'));
  await exec(read('../../sql/20261213213731_account_lifecycle.sql'));
+ await exec(read('../../sql/20261214165000_account_email_block.sql'));
  await exec(read('seed.sql'));
 });
 after(()=>pg.close());
@@ -172,4 +173,45 @@ scenario('an unexpected downstream blocker rolls back the entire business transa
  await exec('rollback to pre_delete');
  await size('businesses',3);await size('private.affiliate_signup_claims',1);
  await size('private.account_cleanup',0);await size('private.account_events',0);await size('saved_selections',2);
+});
+
+scenario('permanent email block revokes sessions, survives deletion and rejects case-insensitive re-registration',async()=>{
+ await exec("update auth.users set email='BlockMe@example.invalid' where id='"+id(32)+"'");
+ const p=await review('person',32);
+ assert.equal(p.can_block,true);
+ assert.equal((await act('block',p,{confirmation:p.block_challenge})).status,'blocked');
+ await size("auth.sessions where user_id='"+id(32)+"'",0);
+ assert.equal((await review('person',32)).status,'blocked');
+ assert.equal((await review('person',32)).can_restore,false);
+ assert.equal((await admin('list',{kind:'person',query:'BlockMe'})).rows[0].status,'blocked');
+ await act('delete',await review('person',32));
+ await size("auth.users where id='"+id(32)+"'",0);
+ await size("private.retired_references where kind='blocked_email'",1);
+ await exec("insert into auth.users(id,email) values(gen_random_uuid(),'another@example.invalid')");
+ await assert.rejects(exec("insert into auth.users(id,email) values(gen_random_uuid(),'blockme@EXAMPLE.invalid')"),/unavailable/);
+});
+scenario('blocked identity cannot be unsuspended',async()=>{
+ await exec("update auth.users set email='block@example.invalid' where id='"+id(32)+"'");
+ const p=await review('person',32);await act('block',p,{confirmation:p.block_challenge});
+ await assert.rejects(act('restore',await review('person',32)),/Permanent email block/);
+});
+scenario('ordinary deletion leaves email available for registration',async()=>{
+ await exec("update auth.users set email='reuse@example.invalid' where id='"+id(32)+"'");
+ await act('delete',await review('person',32));
+ await exec("insert into auth.users(id,email) values(gen_random_uuid(),'reuse@example.invalid')");
+ await size("auth.users where email='reuse@example.invalid'",1);
+});
+scenario('protected shared login cannot be blocked',async()=>{
+ await exec("update auth.users set email='shared@example.invalid' where id='"+id(2)+"'");
+ const p=await review('person',2);assert.equal(p.can_block,false);
+ await assert.rejects(act('block',p,{confirmation:p.block_challenge}),/Protected identity/);
+});
+scenario('block requires its own exact confirmation',async()=>{
+ await exec("update auth.users set email='wrong@example.invalid' where id='"+id(32)+"'");
+ const p=await review('person',32);await assert.rejects(act('block',p),/Email block not allowed/);
+});
+scenario('blocked email cannot be assigned to another existing account',async()=>{
+ await exec("update auth.users set email='blocked@example.invalid' where id='"+id(32)+"'");
+ const p=await review('person',32);await act('block',p,{confirmation:p.block_challenge});
+ await assert.rejects(exec("update auth.users set email='BLOCKED@example.invalid' where id='"+id(2)+"'"),/unavailable/);
 });

@@ -102,7 +102,7 @@
   },
   {
     "owner": "lifecycle",
-    "policy": "Clear transient reviews, holds and cleanup identifiers. Restrict minimal history, replay markers and financial evidence.",
+    "policy": "Clear transient reviews, holds and cleanup identifiers. Restrict minimal history, replay markers and financial evidence. Preserve permanent blocked-email digests across login deletion and recovery, subject to lawful retention policy.",
     "tables": [
       "private.account_holds",
       "private.account_reviews",

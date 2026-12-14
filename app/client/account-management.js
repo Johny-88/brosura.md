@@ -18,6 +18,8 @@ function loadAccountStyles(){
 .account-panel .account-permanent{border-top:1px solid var(--line);margin-top:24px;padding-top:18px}
 .account-panel .account-danger{background:#a32132;color:#fff;border-color:#a32132}
 .account-panel code{user-select:all;font-size:1rem;font-weight:bold;white-space:nowrap}
+.account-panel article>.account-row-actions{flex:0 1 auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.account-panel .account-danger{background:#a32132;color:#fff;border-color:#a32132}
 .account-panel .btn:disabled{opacity:.55;cursor:default}
 @media(min-width:800px){.admin-dashboard .admin-dashboard-nav{grid-template-columns:repeat(8,minmax(0,1fr))}}
 `;
@@ -31,8 +33,8 @@ function accountText(key){
  const labels={
   business:ad('Afaceri','Компании','Businesses'),person:ad('Conturi personale','Личные аккаунты','Personal logins'),
   affiliate:ad('Afiliați','Партнёры','Affiliates'),history:ad('Istoric','Журнал','History'),
-  preview:ad('Verifică','Проверить','Review'),suspend:ad('Suspendă','Приостановить','Suspend'),
-  restore:ad('Restabilește','Восстановить','Restore'),delete:ad('Șterge definitiv','Удалить навсегда','Permanently delete'),
+  preview:ad('Editează / gestionează','Управление / редактирование','Edit / manage'),block:ad('Blochează e-mailul','Заблокировать e-mail','Block email'),blocked:ad('Blocat permanent','Заблокирован навсегда','Permanently blocked'),suspend:ad('Suspendă','Приостановить','Suspend'),
+  restore:ad('Anulează suspendarea','Снять приостановку','Unsuspend'),delete:ad('Șterge definitiv','Удалить навсегда','Permanently delete'),
   active:ad('Activ','Активен','Active'),suspended:ad('Suspendat','Приостановлен','Suspended'),
   pending:ad('În așteptare','Ожидание','Pending'),paused:ad('Pauză','Пауза','Paused'),
   failed:ad('Necesită intervenție','Нужна проверка','Needs attention'),working:ad('Se verifică','Проверка','Verifying'),
@@ -58,7 +60,7 @@ function accountText(key){
  return labels[key]||key;
 }
 function accountButton(action,key,label,disabled=false,selected=false){
- return '<button type="button" class="btn '+(action==='delete'?'account-danger':'secondary')+'" data-action="admin-account-'+action+'" data-key="'+esc(key)+'"'+
+ return '<button type="button" class="btn '+(['delete','block'].includes(action)?'account-danger':'secondary')+'" data-action="admin-account-'+action+'" data-key="'+esc(key)+'"'+
   (action==='tab'?' aria-pressed="'+selected+'"':'')+(disabled?' disabled':'')+'>'+esc(label)+'</button>';
 }
 function accountReview(p){
@@ -66,6 +68,7 @@ function accountReview(p){
  const protectedLogin=p.kind==='person'&&(['administrator','shared_login'].includes(p.blocked)||p.id===v.uid);
  const statusAction=p.status==='suspended'?'restore':'suspend';
  const noDelete=protectedLogin||!p.enabled||!!p.blocked||(p.kind==='business'&&!p.worker);
+ const canBlock=p.kind==='person'&&p.enabled&&!protectedLogin&&p.can_block===true&&p.status!=='blocked'&&!!p.block_challenge;
  const warning=p.preserve_login?
   ad('Autentificarea titularului și celelalte roluri se păstrează.','Вход владельца и другие роли сохранятся.','The owner keeps their login and other roles.'):
   ad('Ștergerea elimină datele personale și accesul la cont.','Удаление уберёт личные данные и доступ к аккаунту.','Deletion removes this login and its personal data.');
@@ -76,7 +79,9 @@ function accountReview(p){
   '<label class="field">'+ad('Motiv','Причина','Reason')+'<select id="account-reason"><option value="">—</option>'+
   ['request','duplicate','policy','testing','other'].map(k=>'<option value="'+k+'">'+accountText(k)+'</option>').join('')+'</select></label>'+
   '<div class="account-bar">'+accountButton('back','',ad('Înapoi','Назад','Back'),v.busy)+
-  accountButton(statusAction,p.id,accountText(statusAction),v.busy||!p.enabled||protectedLogin||(statusAction==='restore'&&!p.can_restore))+'</div>'+
+  (p.status==='blocked'?'':accountButton(statusAction,p.id,accountText(statusAction),v.busy||!p.enabled||protectedLogin||(statusAction==='restore'&&!p.can_restore)))+'</div>'+
+  (p.status==='blocked'?'<p role="status">'+ad('E-mailul rămâne blocat chiar și după ștergerea contului.','E-mail останется заблокированным даже после удаления аккаунта.','The email remains blocked even after account deletion.')+'</p>':'')+
+  (canBlock?'<div class="account-permanent"><h3>'+accountText('block')+'</h3><p>'+ad('Blocarea este permanentă. Sesiunile vor fi revocate, iar aceeași adresă nu va putea fi utilizată pentru un cont nou, nici după ștergere.','Блокировка постоянная. Сеансы будут отозваны, и этот адрес нельзя будет использовать для нового аккаунта даже после удаления.','Blocking is permanent. Sessions are revoked and the same email cannot register again, even after deletion.')+'</p><label class="field">'+ad('Pentru blocare scrie','Для блокировки введите','To block, type')+' <code>'+esc(p.block_challenge)+'</code><input id="account-block-confirm" autocomplete="off" spellcheck="false" autocapitalize="off"></label>'+accountButton('block',p.id,accountText('block'),v.busy)+'</div>':'')+
   (noDelete?'':'<div class="account-permanent"><label class="field">'+ad('Pentru ștergere scrie','Для удаления введите','To permanently delete, type')+' <code>'+esc(p.challenge)+'</code>'+
    '<input id="account-confirm" autocomplete="off" spellcheck="false" autocapitalize="off"></label>'+
    accountButton('delete',p.id,accountText('delete'),v.busy)+'</div>')+'</section>';
@@ -93,7 +98,10 @@ function accountPanel(){
  const cards=(v.rows||[]).map(row=>history?
   '<article><div><b>'+esc(accountText(row.kind))+' · '+esc(accountText(row.action))+'</b><small>'+esc(adminDate(row.created_at))+' · '+esc(accountText(row.reason))+'</small><small>'+esc(row.id)+'</small></div><div>'+esc(accountText(row.state))+
   (row.failure?'<small>'+esc(accountText(row.failure))+' ('+adminNum(row.attempts)+')</small>':'')+(row.state==='failed'?accountButton('retry',row.id,accountText('retry'),v.busy):'')+'</div></article>':
-  '<article><div><b>'+esc(row.label)+'</b><small>'+esc(row.email)+' · '+esc(accountText(row.status))+'</small><small>'+esc(row.id)+'</small></div>'+accountButton('preview',row.id,accountText('preview'),v.busy)+'</article>').join('');
+  '<article><div><b>'+esc(row.label)+'</b><small>'+esc(row.email)+' · '+esc(accountText(row.status))+'</small><small>'+esc(row.id)+'</small></div>'+'<div class="account-row-actions">'+accountButton('preview',row.id,accountText('preview'),v.busy)+
+  (row.status==='blocked'?'':accountButton('open-status',row.id,accountText(row.status==='suspended'?'restore':'suspend'),v.busy||!v.enabled))+
+  (v.kind==='person'&&v.emailBlocking&&row.status!=='blocked'?accountButton('open-block',row.id,accountText('block'),v.busy||!v.enabled):'')+
+  accountButton('open-delete',row.id,accountText('delete'),v.busy||!v.enabled)+'</div></article>').join('');
  return '<div class="account-panel"><div class="account-bar">'+nav+'</div>'+
   (!history&&v.rows&&(!v.enabled||(!v.worker&&v.kind==='business'))?'<p role="status">'+ad('Unele acțiuni sunt dezactivate până la verificarea serviciului.','Часть действий отключена до проверки сервиса.','Some actions are disabled until the service is verified.')+'</p>':'')+
   '<p role="status">'+esc(v.busy?ad('Se verifică…','Проверка…','Checking…'):v.message)+'</p>'+
@@ -109,11 +117,12 @@ async function accountAction(action,key){
  if(action==='search'){v.query=$('#account-query')?.value.trim()||'';v.offset=0}
  if(action==='next'||action==='previous')v.offset=Math.max(0,v.offset+(action==='next'?20:-20));
  let body={kind:v.kind,id:key};
- const mutation=['suspend','restore','delete'].includes(action);
+ const opening=['open-status','open-block','open-delete'].includes(action);
+ const mutation=['suspend','restore','delete','block'].includes(action);
  if(mutation){
-  const p=v.review,reason=$('#account-reason')?.value,confirmation=$('#account-confirm')?.value;
+  const p=v.review,reason=$('#account-reason')?.value,confirmation=$(action==='block'?'#account-block-confirm':'#account-confirm')?.value;
   if(!p||p.id!==key||p.kind!==v.kind)return;
-  if(!reason||(action==='delete'&&confirmation!==p.challenge)){
+  if(!reason||(action==='delete'&&confirmation!==p.challenge)||(action==='block'&&(!p.can_block||confirmation!==p.block_challenge))){
    toast(ad('Alege motivul și verifică textul de confirmare.','Выберите причину и проверьте подтверждение.','Select a reason and check the confirmation text.'));return
   }
   if(!confirm(accountText(action)+' — '+p.label+' ('+p.id+')?'))return;
@@ -121,7 +130,7 @@ async function accountAction(action,key){
  }
  v.busy=true;v.message='';v.error=false;render();
  try{
-  if(action==='preview'){const review=await call(action,body);if(current())v.review=review;return}
+  if(action==='preview'||opening){const review=await call('preview',body);if(current())v.review=review;return}
   if(mutation||action==='retry'){
    const outcome=await call(action,body);
    if(!current())return;
@@ -131,10 +140,10 @@ async function accountAction(action,key){
   }
   v.review=null;
   const res=await call(v.kind==='history'?'history':'list',{kind:v.kind,query:v.query,offset:v.offset});
-  if(current()){v.rows=res.rows.slice(0,20);v.more=!!res.more||res.rows.length>20;v.enabled=res.enabled;v.worker=res.worker}
+  if(current()){v.rows=res.rows.slice(0,20);v.more=!!res.more||res.rows.length>20;v.enabled=res.enabled;v.worker=res.worker;v.emailBlocking=res.email_blocking===true}
  }catch{
   if(current()){v.error=true;v.review=null;v.rows=null;v.message=ad('Nu s-a putut verifica rezultatul. Verifică istoricul și actualizează pagina.','Не удалось проверить результат. Проверьте журнал и обновите страницу.','Unable to verify the result. Check History and refresh.')}
- }finally{v.busy=false;if(current())render()}
+ }finally{v.busy=false;if(current()){render();if(opening&&v.review){const target=$(action==='open-block'?'#account-block-confirm':action==='open-delete'?'#account-confirm':'#account-reason')||$('#account-reason');target?.focus();target?.scrollIntoView({block:'nearest'});}}}
 }
 
 // Admin chunk only. One bounded snapshot on opening / explicit refresh; no polling.

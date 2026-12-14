@@ -1106,3 +1106,35 @@ test('recovery without token never opens a reset form or dashboard',async({page}
  await expect(page.locator('#auth-form [role="status"]')).toContainText('Linkul este invalid sau a expirat');
  await expect(page.locator('#password-recovery-form')).toHaveCount(0);verify();
 });
+
+test('account management displays direct review shortcuts and confirms permanent block separately',async({page})=>{
+ const verify=await setup(page,{authenticatedRole:'admin',adminCatalogue:[]});
+ const id=business.id,actions=[];let status='active';
+ const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
+ await page.route('**/rpc/admin_accounts',async route=>{
+  if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+  const {p_action:a,p_data:p}=route.request().postDataJSON();actions.push([a,p]);
+  const row={kind:p.kind,id,label:'Test account',email:'demo@example.invalid',status};
+  let json={enabled:true,worker:true,email_blocking:true,rows:[row]};
+  if(a==='preview')json={...row,token:'review-only',challenge:'DELETE 00000011',block_challenge:'BLOCK 00000011',can_block:status!=='blocked',can_restore:false,counts:{sessions:2},enabled:true,worker:true,blocked:null};
+  if(a==='block'){status='blocked';json={state:'complete',status}}
+  return route.fulfill({headers,json});
+ });
+ await mockSignIn(page,'/admin');
+ const button=(action)=>page.locator('[data-action="admin-account-'+action+'"]');
+ await page.locator('[data-action="admin-area"][data-key="accounts"]').click();
+ await button('tab').filter({hasText:'Conturi personale'}).click();
+ await expect(button('preview')).toContainText('gestionează');
+ await expect(button('open-status')).toBeVisible();
+ await expect(button('open-delete')).toBeVisible();
+ await button('open-block').click();
+ await expect(page.locator('#account-block-confirm')).toBeFocused();
+ await page.locator('#account-reason').selectOption('testing');
+ await page.locator('#account-block-confirm').fill('BLOCK WRONG');await button('block').click();
+ expect(actions.filter(([a])=>a==='block')).toHaveLength(0);
+ await page.locator('#account-block-confirm').fill('BLOCK 00000011');
+ page.once('dialog',d=>d.accept());await button('block').click();
+ await expect(page.locator('.account-panel article')).toContainText('Blocat permanent');
+ await expect(button('open-status')).toHaveCount(0);await expect(button('open-block')).toHaveCount(0);
+ await expect(button('open-delete')).toBeVisible();verify();
+});
