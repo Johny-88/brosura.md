@@ -1254,3 +1254,43 @@ test('affiliate admin verifies existing authenticator on the same page and gates
  await expect(page.getByText('No affiliates yet. New applications will appear here.')).toBeVisible();
  expect(attempts).toBe(2);expect(privileged).toBe(2);expect(redirects).toBe(0);expect(new URL(page.url()).pathname).toBe('/affiliate-admin');
 });
+
+test('affiliate administrator deletion uses protected review, rejects unsettled balance and requires confirmation',async({page})=>{
+ const {portalHtml,portalScript,portalCss}=await import('../api/affiliate-portal.mjs');
+ const account={id:'77000000-0000-4000-8000-000000000123',display_name:'Deletion Fixture',status:'active',referral_code:'fixture-code',referrals:1};
+ let blocked=true,deleted=false,mutations=0;
+ await page.addInitScript(()=>{for(const key of ['brosura-auth-v1','brosura-affiliate-auth-v1'])localStorage.setItem(key,JSON.stringify({access_token:'fixture',expires_at:4102444800}))});
+ await page.context().route('**/*',async route=>{
+  const u=new URL(route.request().url());
+  if(u.origin===origin){
+   if(u.searchParams.get('asset')==='js')return route.fulfill({contentType:'application/javascript',body:portalScript});
+   if(u.searchParams.get('asset')==='css')return route.fulfill({contentType:'text/css',body:portalCss});
+   return route.fulfill({contentType:'text/html',body:portalHtml({url:backend,key:env.BROSURA_TEST_SUPABASE_KEY,businessUrl:origin+'/business',lang:'en'},true)});
+  }
+  if(u.origin!==backend)return route.abort();
+  const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
+  if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+  if(u.pathname.endsWith('/admin_mfa_status'))return route.fulfill({headers,json:{is_admin:true,required:true,elevated:true,activated:true,factors:[]}});
+  if(u.pathname.endsWith('/affiliate_click_count'))return route.fulfill({headers,json:0});
+  if(u.pathname.endsWith('/affiliate_portal')){
+   const {p_action}=route.request().postDataJSON();
+   return route.fulfill({headers,json:p_action==='admin_list'?{total:deleted?0:1,accounts:deleted?[]:[account]}:{account,is_admin:true,totals:{},referrals:[],referral_count:1}});
+  }
+  if(u.pathname.endsWith('/admin_accounts')){
+   const {p_action,p_data}=route.request().postDataJSON();
+   expect(p_data.kind).toBe('affiliate');expect(p_data.id).toBe(account.id);
+   if(p_action==='preview')return route.fulfill({headers,json:{id:account.id,kind:'affiliate',enabled:true,blocked:blocked?'settlement':null,token:'fresh-review',challenge:'DELETE 00000123',counts:{links:2,referrals:1,payouts:0}}});
+   if(p_action==='delete'){mutations++;expect(p_data).toEqual({kind:'affiliate',id:account.id,token:'fresh-review',reason:'testing',confirmation:'DELETE 00000123'});deleted=true;return route.fulfill({headers,json:{state:'complete'}})}
+  }
+  return route.abort();
+ });
+ await page.goto(origin+'/affiliate-admin?lang=en');await page.getByRole('button',{name:'Open',exact:true}).click();
+ await page.getByRole('button',{name:'Permanently delete affiliate',exact:true}).click();
+ await expect(page.getByRole('alert')).toContainText('Deletion is blocked');expect(mutations).toBe(0);
+ await page.locator('.affiliate-delete-panel').getByRole('button',{name:'Back',exact:true}).click();blocked=false;
+ await page.getByRole('button',{name:'Permanently delete affiliate',exact:true}).click();
+ await page.locator('[name="delete_reason"]').selectOption('testing');
+ await page.locator('[name="delete_confirmation"]').fill('WRONG');await page.getByRole('button',{name:'Permanently delete affiliate',exact:true}).click();expect(mutations).toBe(0);
+ await page.locator('[name="delete_confirmation"]').fill('DELETE 00000123');await page.getByRole('button',{name:'Permanently delete affiliate',exact:true}).click();
+ await expect(page.getByText('No affiliates yet. New applications will appear here.')).toBeVisible();expect(mutations).toBe(1);
+});
