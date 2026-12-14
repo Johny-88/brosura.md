@@ -17,6 +17,7 @@ before(async()=>{
  await exec(read('fixture.sql'));
  await exec(read('../../sql/20261213213731_account_lifecycle.sql'));
  await exec(read('../../sql/20261214165000_account_email_block.sql'));
+ await exec(read('../../sql/20261214173000_admin_account_profile_edit.sql'));
  await exec(read('seed.sql'));
 });
 after(()=>pg.close());
@@ -214,4 +215,29 @@ scenario('blocked email cannot be assigned to another existing account',async()=
  await exec("update auth.users set email='blocked@example.invalid' where id='"+id(32)+"'");
  const p=await review('person',32);await act('block',p,{confirmation:p.block_challenge});
  await assert.rejects(exec("update auth.users set email='BLOCKED@example.invalid' where id='"+id(2)+"'"),/unavailable/);
+});
+
+scenario('admin edits ordinary profile without changing credentials or other metadata',async()=>{
+ await exec("update auth.users set email='fixture@example.invalid',raw_user_meta_data='{\"contact_phone\":\"123\",\"full_name\":\"Old\"}' where id='"+id(32)+"'");
+ const p=await review('person',32);assert.equal(p.details.name,'Old');assert.equal(p.can_edit,true);
+ await act('edit',p,{fields:{name:'Corrected',language:'en'}});
+ const q=await review('person',32);assert.equal(q.details.name,'Corrected');assert.equal(q.details.email,'fixture@example.invalid');assert.equal(q.details.phone,'123');
+ assert.equal(q.details.language,'en');await size("private.account_events where action='edit'",1);
+});
+scenario('profile editing cannot change email or admin identity',async()=>{
+ const p=await review('person',32);await assert.rejects(act('edit',p,{fields:{name:'X',language:'en',email:'other@example.invalid'}}),/Invalid profile fields/);
+});
+scenario('administrator identity cannot be edited using account controls',async()=>{
+ const p=await review('person',31);assert.equal(p.can_edit,false);await assert.rejects(act('edit',p,{fields:{name:'X',language:'en'}}),/Protected/);
+});
+scenario('business profile correction preserves slug, draft and account state',async()=>{
+ const p=await review('business',4);await act('edit',p,{fields:{name:'Corrected business',city:'Chișinău'}});
+ const q=await review('business',4);assert.equal(q.details.name,'Corrected business');assert.equal(q.details.city,'Chișinău');assert.equal(q.details.slug,'one');assert.equal(q.status,'active');await size('items',2);
+});
+scenario('affiliate profile correction preserves referral code and status',async()=>{
+ const p=await review('affiliate',11);await act('edit',p,{fields:{name:'Corrected affiliate'}});
+ const q=await review('affiliate',11);assert.equal(q.details.name,'Corrected affiliate');assert.equal(q.details.referral_code,p.details.referral_code);assert.equal(q.status,p.status);
+});
+scenario('stale profile edits are rejected',async()=>{
+ const p=await review('person',32);await exec("update auth.users set raw_user_meta_data='{\"full_name\":\"Concurrent\"}' where id='"+id(32)+"'");await assert.rejects(act('edit',p,{fields:{name:'X',language:'en'}}),/changed/);
 });

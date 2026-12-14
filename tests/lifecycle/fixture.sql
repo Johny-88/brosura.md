@@ -2,7 +2,7 @@
 -- Column types and relationship keys only. Does not emulate Supabase RLS, storage or delivery.
 create role anon; create role authenticated; create role service_role;
 create schema private; create schema homepage_preview_private; create schema storage; create schema auth;
-create table auth.users (id uuid primary key,email text,raw_user_meta_data jsonb,deleted_at timestamptz,banned_until timestamptz);
+create table auth.users (id uuid primary key,email text,raw_user_meta_data jsonb,deleted_at timestamptz,banned_until timestamptz,phone text,created_at timestamptz,email_confirmed_at timestamptz);
 create table auth.sessions (id uuid primary key,user_id uuid references auth.users on delete cascade,not_after timestamptz);
 create table storage.objects (id uuid primary key,owner uuid,owner_id text,bucket_id text default 'brochure-images',name text);
 create function auth.uid() returns uuid language sql as $$select current_setting('mock.user_id')::uuid$$;
