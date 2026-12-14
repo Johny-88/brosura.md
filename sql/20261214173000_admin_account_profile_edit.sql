@@ -130,7 +130,7 @@ begin
   return (snapshot-'revision'-'owner')||jsonb_build_object('token',nonce,'challenge','DELETE '||right(t::text,8),'enabled',online,'worker',worker_ok,
    'can_restore',previous_state<>'blocked' and (k<>'person' or exists(select from private.account_holds where kind=k and target=t)),
    'can_block',k='person' and t<>actor_id and previous_state<>'blocked' and coalesce(snapshot->>'blocked','') not in ('administrator','shared_login') and exists(select from auth.users where id=t and nullif(btrim(email),'') is not null),
-   'block_challenge','BLOCK '||right(t::text,8),'can_edit',coalesce(online,false) and not (k='person' and (t=actor_id or snapshot->>'blocked'='administrator')) and not coalesce((snapshot->'details'->>'draft_conflict')::boolean,false));
+   'block_challenge','BLOCK '||right(t::text,8),'can_edit',coalesce(online,false) and not (k='person' and (t=actor_id or coalesce(snapshot->>'blocked','')='administrator')) and not coalesce((snapshot->'details'->>'draft_conflict')::boolean,false));
  end if;
  if p_action='edit' then r:='other'; end if;
  if not coalesce(online,false) or r is null or r not in ('request','duplicate','policy','testing','other') then raise exception 'Operation unavailable'; end if;
@@ -142,7 +142,7 @@ begin
   fields:=p_data->'fields';
   if jsonb_typeof(fields) is distinct from 'object' or not (fields ? 'name') then raise exception 'Invalid profile fields'; end if;
   new_name:=btrim(fields->>'name');
-  if nullif(new_name,'') is null or char_length(new_name)>case when k='business' then 100 else 120 end or jsonb_typeof(fields->'name')<>'string' then raise exception 'Invalid name'; end if;
+  if nullif(new_name,'') is null or char_length(new_name)>(case when k='business' then 100 else 120 end) or jsonb_typeof(fields->'name')<>'string' then raise exception 'Invalid name'; end if;
   if k='person' then
    if fields-array['name','language']<>'{}'::jsonb or jsonb_typeof(fields->'language') is distinct from 'string' then raise exception 'Invalid profile fields'; end if;
    new_language:=fields->>'language';
