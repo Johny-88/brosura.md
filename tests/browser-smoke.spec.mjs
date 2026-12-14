@@ -1142,7 +1142,7 @@ test('account management displays direct review shortcuts and confirms permanent
 for(const route of ['/cabinet','/business/cabinet']){
  test('suspended or blocked sign-in shows a visible error dialog: '+route,async({page})=>{
   const verify=await setup(page);
-  await page.route('**/auth/v1/token?grant_type=password',r=>r.fulfill({status:400,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'},json:{error_code:'user_banned',msg:'User is banned'}}));
+  await page.route('**/auth/v1/token?grant_type=password',r=>r.request().method()==='OPTIONS'?r.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'}}):r.fulfill({status:400,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'},json:{error_code:'user_banned',msg:'User is banned'}}));
   await mockSignIn(page,route);
   const dialog=page.getByRole('alertdialog');
   await expect(dialog).toBeVisible();await expect(dialog).toContainText('suspendat sau blocat');await expect(dialog).toContainText('Contactează administratorul');
@@ -1151,7 +1151,7 @@ for(const route of ['/cabinet','/business/cabinet']){
 }
 test('affiliate banned sign-in shows red error dialog',async({page})=>{
  const verify=await setup(page);
- await page.route('**/auth/v1/token?grant_type=password',r=>r.fulfill({status:400,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'},json:{error_code:'user_banned',msg:'User is banned'}}));
+ await page.route('**/auth/v1/token?grant_type=password',r=>r.request().method()==='OPTIONS'?r.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'}}):r.fulfill({status:400,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'},json:{error_code:'user_banned',msg:'User is banned'}}));
  await page.goto(origin+'/affiliate-test?lang=ro');
  if(await page.locator('input[name="name"]').count())await page.getByRole('button',{name:'Ai deja un cont? Autentifică-te'}).click();
  await page.locator('input[name="email"]').fill('fixture@example.invalid');await page.locator('input[name="password"]').fill('SyntheticTestOnly123!');
