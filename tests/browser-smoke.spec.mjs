@@ -1020,3 +1020,46 @@ test('enrolled administrator cannot open dashboard until second factor is verifi
  await expect(page.locator('.admin-dashboard-nav')).toBeVisible();
  expect(attempts).toBe(2);expect(activated).toBe(true);verify();
 });
+
+function assertSeparatedToolbar(geometry, label){
+ expect(geometry.visible,label+' divider visible').toBe(true);
+ expect(geometry.separated,label+' contact and audience groups separated').toBe(true);
+ expect(geometry.thin,label+' divider is one pixel thick').toBe(true);
+}
+function measureSeparatedToolbar(toolbar){
+ const buttons=[...toolbar.querySelectorAll('button,[data-legacy-control]')];
+ const contacts=buttons.filter(b=>b.classList.contains('profile-popup-btn')).map(b=>b.getBoundingClientRect());
+ const actions=buttons.filter(b=>!b.classList.contains('profile-popup-btn')).map(b=>b.getBoundingClientRect());
+ const divider=toolbar.querySelector('.brochure-tools-divider'),r=divider.getBoundingClientRect(),s=getComputedStyle(divider);
+ const vertical=r.height>r.width;
+ const separated=contacts.length>=2&&actions.length===4&&(vertical
+  ?Math.max(...contacts.map(b=>b.right))<=r.left+1&&Math.min(...actions.map(b=>b.left))>=r.right-1
+  :Math.max(...contacts.map(b=>b.bottom))<=r.top+1&&Math.min(...actions.map(b=>b.top))>=r.bottom-1);
+ return {visible:s.display!=='none'&&s.visibility==='visible'&&Number(s.opacity)>0&&r.width>0&&r.height>0,thin:Math.abs(Math.min(r.width,r.height)-1)<.5,separated,contacts:contacts.length,actions:actions.length};
+}
+
+test('all brochure templates keep contact and audience actions visibly separated, including optional address and photo',async({page})=>{
+ test.setTimeout(120000);
+ const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
+ await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
+ const ids=await page.evaluate(()=>availableTemplatePresets('inside').map(p=>p.id));
+ expect(ids.length).toBeGreaterThan(40);
+ for(const width of [320,390,1440]){
+  await page.setViewportSize({width,height:844});
+  for(const id of ids){
+   for(const address of [true,false]){
+    const b={...business,contact_details:{addressPublic:address,address:address?'12 Example Street, Chișinău, Moldova':''},design:{inside:id,cover:id,banner:origin+'/assets/nocturne-amber.svg',showBanner:address,sections:['profile','products','services']}};
+    const rendered=renderPublicPage('/architecture-fixture',[b],[item],previewConfig(env));
+    await page.evaluate(({html,id})=>{ensureResidenceIndexStyles(id);const app=document.querySelector('#app');app.className='public-brochure-page';app.innerHTML=html},{html:rendered.html,id});
+    const toolbar=page.locator('#app .brochure-header-tools');
+    await expect(toolbar,id).toHaveCount(1);
+    const geometry=await toolbar.evaluate(measureSeparatedToolbar);
+    assertSeparatedToolbar(geometry,id+' '+width+' address='+address);
+    expect(geometry.contacts,id).toBe(address?3:2);
+    expect(geometry.actions,id).toBe(4);
+   }
+  }
+ }
+ verify();
+});
