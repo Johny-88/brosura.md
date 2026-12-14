@@ -837,6 +837,7 @@ test('affiliate public registration, questionnaire and administrator screens hon
  await page.evaluate(()=>localStorage.setItem('brosura-auth-v1',JSON.stringify({access_token:'fixture',expires_at:4102444800})));
  await page.goto(origin+'/affiliate-admin?lang=en');
  await expect(page.getByRole('heading',{name:'Affiliate programme'})).toBeVisible();
+ await expect(page.locator('.admin-status-mark')).toHaveAttribute('data-status','pending');
  await page.getByRole('button',{name:'Open',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Partnership application'})).toBeVisible();
  await expect(page.getByRole('heading',{name:'Commission terms'})).toBeVisible();
@@ -961,6 +962,8 @@ test('normal admin business list displays a red A only for affiliate-referred bu
  await page.locator('[data-action="admin-area"][data-key="businesses"]').click();
  const referredCard=page.locator('.admin-business').filter({hasText:'Affiliate Fixture'}),directCard=page.locator('.admin-business').filter({hasText:'Direct Fixture'});
  const badge=referredCard.locator('h2 .admin-affiliate-badge');
+ await expect(referredCard.locator('h2 .admin-status-mark')).toHaveAttribute('data-status','active');
+ await expect(directCard.locator('h2 .admin-status-mark')).toHaveText('✓');
  await expect(badge).toHaveText('A');await expect(badge).toHaveCSS('background-color','rgb(220, 38, 38)');await expect(badge).toHaveCSS('border-radius','50%');await expect(badge).toHaveCSS('width','18px');
  await expect(directCard.locator('.admin-affiliate-badge')).toHaveCount(0);
  await expect(page.locator('.admin-affiliate-badge')).toHaveCount(1);
@@ -1135,6 +1138,7 @@ test('account management displays direct review shortcuts and confirms permanent
  await page.locator('#account-block-confirm').fill('BLOCK 00000011');
  page.once('dialog',d=>d.accept());await button('block').click();
  await expect(page.locator('.account-panel article')).toContainText('Blocat permanent');
+ await expect(page.locator('.account-panel article .admin-status-mark')).toHaveAttribute('data-status','blocked');
  await expect(button('open-status')).toHaveCount(0);await expect(button('open-block')).toHaveCount(0);
  await expect(button('open-delete')).toBeVisible();verify();
 });
@@ -1173,4 +1177,22 @@ test('affiliate banned sign-in shows red error dialog',async({page})=>{
  await expect(page.getByRole('alertdialog')).toContainText('suspendat sau blocat');
  await expect(page.getByRole('alertdialog').getByRole('button')).toBeFocused();
  await page.getByRole('alertdialog').getByRole('button').click();await expect(page.getByRole('alertdialog')).toHaveCount(0);expect(errors).toEqual([]);
+});
+
+test('account directory shows status icons next to names for each account category',async({page})=>{
+ const verify=await setup(page,{authenticatedRole:'admin',adminCatalogue:[]});
+ const states={business:['active','suspended','paused','pending'],person:['active','suspended','blocked'],affiliate:['active','suspended','pending']};
+ await page.route('**/rpc/admin_accounts',async route=>{
+  const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
+  if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+  const {p_data:p}=route.request().postDataJSON();return route.fulfill({headers,json:{enabled:true,worker:true,email_blocking:true,rows:(states[p.kind]||[]).map((status,i)=>({kind:p.kind,id:business.id.slice(0,-1)+i,label:'Fixture '+status,email:'fixture@example.invalid',status}))}});
+ });
+ await mockSignIn(page,'/admin');await page.locator('[data-action="admin-area"][data-key="accounts"]').click();
+ for(const [kind,statuses] of Object.entries(states)){
+  if(kind!=='business')await page.locator('[data-action="admin-account-tab"][data-key="'+kind+'"]').click();
+  for(const status of statuses){
+   const mark=page.locator('.account-panel article b .admin-status-mark[data-status="'+status+'"]');await expect(mark).toBeVisible();await expect(mark).toHaveAttribute('aria-label',/\S+/);
+  }
+ }
+ verify();
 });

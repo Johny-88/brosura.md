@@ -20,6 +20,7 @@ function loadAccountStyles(){
 .account-panel code{user-select:all;font-size:1rem;font-weight:bold;white-space:nowrap}
 .account-panel article>.account-row-actions{flex:0 1 auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .account-panel .account-danger{background:#a32132;color:#fff;border-color:#a32132}
+.admin-status-mark{display:inline-grid;place-items:center;vertical-align:middle;margin-inline-start:7px;width:18px;height:18px;border-radius:50%;font:700 12px/1 system-ui;color:#fff;background:#64748b;flex-shrink:0}.admin-status-mark[data-status="active"]{background:#168047}.admin-status-mark[data-status="suspended"]{background:#b45309}.admin-status-mark[data-status="paused"]{background:#64748b}.admin-status-mark[data-status="blocked"]{background:#b42335}.admin-status-mark[data-status="pending"]{background:#8b6508}
 .account-panel .btn:disabled{opacity:.55;cursor:default}
 @media(min-width:800px){.admin-dashboard .admin-dashboard-nav{grid-template-columns:repeat(8,minmax(0,1fr))}}
 `;
@@ -58,6 +59,13 @@ function accountText(key){
   verification:ad('Verificare eșuată.','Проверка не пройдена.','Verification failed.')
  };
  return labels[key]||key;
+}
+function adminStatusMark(status){
+ loadAccountStyles();
+ const shapes={active:'✓',suspended:'Ⅱ',paused:'Ⅱ',blocked:'⊘',pending:'◷'};
+ const key=Object.hasOwn(shapes,status)?status:'unknown';
+ const label=key==='unknown'?ad('Stare necunoscută','Неизвестный статус','Unknown status'):accountText(key);
+ return '<span class="admin-status-mark" data-status="'+key+'" role="img" aria-label="'+esc(label)+'" title="'+esc(label)+'">'+(shapes[key]||'?')+'</span>';
 }
 function accountButton(action,key,label,disabled=false,selected=false){
  return '<button type="button" class="btn '+(['delete','block'].includes(action)?'account-danger':'secondary')+'" data-action="admin-account-'+action+'" data-key="'+esc(key)+'"'+
@@ -98,7 +106,7 @@ function accountPanel(){
  const cards=(v.rows||[]).map(row=>history?
   '<article><div><b>'+esc(accountText(row.kind))+' · '+esc(accountText(row.action))+'</b><small>'+esc(adminDate(row.created_at))+' · '+esc(accountText(row.reason))+'</small><small>'+esc(row.id)+'</small></div><div>'+esc(accountText(row.state))+
   (row.failure?'<small>'+esc(accountText(row.failure))+' ('+adminNum(row.attempts)+')</small>':'')+(row.state==='failed'?accountButton('retry',row.id,accountText('retry'),v.busy):'')+'</div></article>':
-  '<article><div><b>'+esc(row.label)+'</b><small>'+esc(row.email)+' · '+esc(accountText(row.status))+'</small><small>'+esc(row.id)+'</small></div>'+'<div class="account-row-actions">'+accountButton('preview',row.id,accountText('preview'),v.busy)+
+  '<article><div><b>'+esc(row.label)+adminStatusMark(row.status)+'</b><small>'+esc(row.email)+' · '+esc(accountText(row.status))+'</small><small>'+esc(row.id)+'</small></div>'+'<div class="account-row-actions">'+accountButton('preview',row.id,accountText('preview'),v.busy)+
   (row.status==='blocked'?'':accountButton('open-status',row.id,accountText(row.status==='suspended'?'restore':'suspend'),v.busy||!v.enabled))+
   (v.kind==='person'&&v.emailBlocking&&row.status!=='blocked'?accountButton('open-block',row.id,accountText('block'),v.busy||!v.enabled):'')+
   accountButton('open-delete',row.id,accountText('delete'),v.busy||!v.enabled)+'</div></article>').join('');
