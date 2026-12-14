@@ -133,7 +133,7 @@ test('mocked sign-in failure remains on isolated backend',async({page})=>{
  await page.locator('#auth-form input[name="email"]').fill('fixture@example.invalid');
  await page.locator('#auth-form input[name="password"]').fill('SyntheticTestOnly123!');
  await page.locator('#auth-form button').click();
- await expect(page.locator('#auth-form [role="status"]')).toContainText('Email sau parolă incorectă');
+ await expect(page.getByRole('alertdialog')).toContainText('Email sau parolă incorectă');
  expect(authRequests).toEqual([backend+'/auth/v1/token?grant_type=password']);
  verify();
 });
@@ -1137,4 +1137,25 @@ test('account management displays direct review shortcuts and confirms permanent
  await expect(page.locator('.account-panel article')).toContainText('Blocat permanent');
  await expect(button('open-status')).toHaveCount(0);await expect(button('open-block')).toHaveCount(0);
  await expect(button('open-delete')).toBeVisible();verify();
+});
+
+for(const route of ['/cabinet','/business/cabinet']){
+ test('suspended or blocked sign-in shows a visible error dialog: '+route,async({page})=>{
+  const verify=await setup(page);
+  await page.route('**/auth/v1/token?grant_type=password',r=>r.fulfill({status:400,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'},json:{error_code:'user_banned',msg:'User is banned'}}));
+  await mockSignIn(page,route);
+  const dialog=page.getByRole('alertdialog');
+  await expect(dialog).toBeVisible();await expect(dialog).toContainText('suspendat sau blocat');await expect(dialog).toContainText('Contactează administratorul');
+  await expect(dialog.getByRole('button')).toBeFocused();await dialog.getByRole('button').click();await expect(dialog).toHaveCount(0);verify();
+ });
+}
+test('affiliate banned sign-in shows red error dialog',async({page})=>{
+ const verify=await setup(page);
+ await page.route('**/auth/v1/token?grant_type=password',r=>r.fulfill({status:400,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'},json:{error_code:'user_banned',msg:'User is banned'}}));
+ await page.goto(origin+'/affiliate-test?lang=ro');
+ if(await page.locator('input[name="name"]').count())await page.getByRole('button',{name:'Ai deja un cont? Autentifică-te'}).click();
+ await page.locator('input[name="email"]').fill('fixture@example.invalid');await page.locator('input[name="password"]').fill('SyntheticTestOnly123!');
+ await page.locator('form button[type="submit"]').click();
+ await expect(page.getByRole('alertdialog')).toContainText('suspendat sau blocat');
+ await page.getByRole('alertdialog').getByRole('button').click();await expect(page.getByRole('alertdialog')).toHaveCount(0);verify();
 });
