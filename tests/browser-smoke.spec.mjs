@@ -1254,3 +1254,33 @@ test('affiliate admin verifies existing authenticator on the same page and gates
  await expect(page.getByText('No affiliates yet. New applications will appear here.')).toBeVisible();
  expect(attempts).toBe(2);expect(privileged).toBe(2);expect(redirects).toBe(0);expect(new URL(page.url()).pathname).toBe('/affiliate-admin');
 });
+
+test('affiliate referral history shows deleted and suspended business names without deleted-business actions',async({page})=>{
+ const {portalHtml,portalScript,portalCss}=await import('../api/affiliate-portal.mjs');
+ const account={id:'77000000-0000-4000-8000-000000000123',display_name:'History Fixture',status:'active',referral_code:'history-fixture'};
+ const referrals=[{business_id:null,business_name:'Former Studio',archived:true,access_status:'deleted',status_changed_at:'2026-12-14T12:00:00Z',status_reason:'policy',paid_months:1},{business_id:'77000000-0000-4000-8000-000000000124',business_name:'Current Studio',access_status:'suspended',status_changed_at:'2026-12-13T12:00:00Z'}];
+ await page.addInitScript(()=>{for(const key of ['brosura-auth-v1','brosura-affiliate-auth-v1'])localStorage.setItem(key,JSON.stringify({access_token:'fixture',expires_at:4102444800}))});
+ await page.context().route('**/*',async route=>{
+  const u=new URL(route.request().url());
+  if(u.origin===origin){
+   if(u.searchParams.get('asset')==='js')return route.fulfill({contentType:'application/javascript',body:portalScript});
+   if(u.searchParams.get('asset')==='css')return route.fulfill({contentType:'text/css',body:portalCss});
+   return route.fulfill({contentType:'text/html',body:portalHtml({url:backend,key:env.BROSURA_TEST_SUPABASE_KEY,businessUrl:origin+'/business',lang:'en'},true)});
+  }
+  if(u.origin!==backend)return route.abort();
+  const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
+  if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+  if(u.pathname.endsWith('/admin_mfa_status'))return route.fulfill({headers,json:{is_admin:true,required:true,elevated:true,activated:true,factors:[]}});
+  if(u.pathname.endsWith('/affiliate_click_count'))return route.fulfill({headers,json:0});
+  if(u.pathname.endsWith('/affiliate_portal')){
+   const {p_action}=route.request().postDataJSON();
+   return route.fulfill({headers,json:p_action==='admin_list'?{total:1,accounts:[account]}:{account,is_admin:true,totals:{},referrals,referral_count:2}});
+  }
+  return route.abort();
+ });
+ await page.goto(origin+'/affiliate-admin?lang=en');await page.getByRole('button',{name:'Open',exact:true}).click();
+ await page.getByRole('button',{name:'Businesses',exact:true}).click();
+ const former=page.getByRole('row').filter({hasText:'Former Studio (Deleted)'});
+ await expect(former).toBeVisible();await expect(former).toContainText('Policy violation');await expect(former.getByRole('button')).toHaveCount(0);
+ await expect(page.getByRole('row').filter({hasText:'Current Studio (Suspended)'})).toBeVisible();
+});
