@@ -1217,3 +1217,40 @@ test('administrator edits profile information without destructive action reason'
  await page.locator('[data-action="admin-account-save"]').click();await expect(page.locator('.account-panel article')).toContainText('Corrected customer');
  expect(actions.filter(([a])=>a==='edit')).toEqual([['edit',{kind:'person',id,token:'review-only',fields:{name:'Corrected customer',language:'en'}}]]);verify();
 });
+
+test('affiliate admin verifies existing authenticator on the same page and gates privileged data',async({page})=>{
+ const {portalHtml,portalScript,portalCss}=await import('../api/affiliate-portal.mjs');
+ const id='77000000-0000-4000-8000-000000000077',uid='77000000-0000-4000-8000-000000000099';
+ let elevated=false,attempts=0,privileged=0,redirects=0;
+ await page.addInitScript(({uid})=>{for(const key of ['brosura-auth-v1','brosura-affiliate-auth-v1'])localStorage.setItem(key,JSON.stringify({access_token:'fixture',refresh_token:'fixture-refresh',expires_at:4102444800,user:{id:uid}}))},{uid});
+ await page.context().route('**/*',async route=>{
+  const u=new URL(route.request().url());
+  if(u.origin===origin){
+   if(u.pathname==='/admin')redirects++;
+   if(u.searchParams.get('asset')==='js')return route.fulfill({contentType:'application/javascript',body:portalScript});
+   if(u.searchParams.get('asset')==='css')return route.fulfill({contentType:'text/css',body:portalCss});
+   return route.fulfill({contentType:'text/html',body:portalHtml({url:backend,key:env.BROSURA_TEST_SUPABASE_KEY,businessUrl:origin+'/business',lang:'en'},true)});
+  }
+  if(u.origin!==backend)return route.abort();
+  const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, GET, OPTIONS'};
+  if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+  if(u.pathname.endsWith('/admin_mfa_status'))return route.fulfill({headers,json:{is_admin:true,required:true,elevated:elevated&&route.request().headers().authorization==='Bearer elevated-fixture',activated:true,factors:[{id,status:'verified'}]}});
+  if(u.pathname.endsWith('/factors/'+id+'/challenge'))return route.fulfill({headers,json:{id:'challenge-fixture'}});
+  if(u.pathname.endsWith('/factors/'+id+'/verify')){
+   attempts++;if(route.request().postDataJSON().code!=='123456')return route.fulfill({status:422,headers,json:{message:'Invalid code'}});
+   elevated=true;return route.fulfill({headers,json:{access_token:'elevated-fixture',refresh_token:'new-fixture',expires_in:3600,user:{id:uid}}});
+  }
+  if(u.pathname.endsWith('/affiliate_portal')){
+   privileged++;expect(route.request().headers().authorization).toBe('Bearer elevated-fixture');
+   return route.fulfill({headers,json:route.request().postDataJSON().p_action==='admin_list'?{total:0,accounts:[]}:{is_admin:true,account:null}});
+  }
+  return route.abort();
+ });
+ await page.goto(origin+'/affiliate-admin?lang=en');
+ const code=page.locator('#affiliate-admin-mfa-code');
+ await expect(code).toBeVisible();expect(privileged).toBe(0);expect(redirects).toBe(0);
+ await code.fill('111111');await page.getByRole('button',{name:'Verify',exact:true}).click();await expect(page.getByRole('alertdialog')).toContainText('Verification failed');await page.getByRole('alertdialog').getByRole('button').click();expect(privileged).toBe(0);
+ await code.fill('123456');await page.getByRole('button',{name:'Verify',exact:true}).click();
+ await expect(page.getByText('No affiliates yet. New applications will appear here.')).toBeVisible();
+ expect(attempts).toBe(2);expect(privileged).toBe(2);expect(redirects).toBe(0);expect(new URL(page.url()).pathname).toBe('/affiliate-admin');
+});
