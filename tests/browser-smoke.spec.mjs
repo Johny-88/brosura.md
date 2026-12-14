@@ -1150,12 +1150,27 @@ for(const route of ['/cabinet','/business/cabinet']){
  });
 }
 test('affiliate banned sign-in shows red error dialog',async({page})=>{
- const verify=await setup(page);
- await page.route('**/auth/v1/token?grant_type=password',r=>r.request().method()==='OPTIONS'?r.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'}}):r.fulfill({status:400,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'},json:{error_code:'user_banned',msg:'User is banned'}}));
+ const {portalHtml,portalScript,portalCss}=await import('../api/affiliate-portal.mjs');
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.context().route('**/*',async route=>{
+  const u=new URL(route.request().url());
+  if(u.origin===origin){
+   if(u.searchParams.get('asset')==='js')return route.fulfill({contentType:'application/javascript',body:portalScript});
+   if(u.searchParams.get('asset')==='css')return route.fulfill({contentType:'text/css',body:portalCss});
+   return route.fulfill({contentType:'text/html',body:portalHtml({url:backend,key:env.BROSURA_TEST_SUPABASE_KEY,businessUrl:origin+'/business',lang:'ro'},false)});
+  }
+  if(u.origin!==backend)return route.abort();
+  const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
+  if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+  if(u.pathname.endsWith('/token'))return route.fulfill({status:400,headers,json:{error_code:'user_banned',msg:'User is banned'}});
+  return route.abort();
+ });
  await page.goto(origin+'/affiliate-test?lang=ro');
- if(await page.locator('input[name="name"]').count())await page.getByRole('button',{name:'Ai deja un cont? Autentifică-te'}).click();
+ await expect(page.locator('input[name="name"]')).toBeVisible();
+ await page.getByRole('button',{name:'Ai deja un cont? Autentifică-te'}).click();
  await page.locator('input[name="email"]').fill('fixture@example.invalid');await page.locator('input[name="password"]').fill('SyntheticTestOnly123!');
  await page.locator('form button[type="submit"]').click();
  await expect(page.getByRole('alertdialog')).toContainText('suspendat sau blocat');
- await page.getByRole('alertdialog').getByRole('button').click();await expect(page.getByRole('alertdialog')).toHaveCount(0);verify();
+ await expect(page.getByRole('alertdialog').getByRole('button')).toBeFocused();
+ await page.getByRole('alertdialog').getByRole('button').click();await expect(page.getByRole('alertdialog')).toHaveCount(0);expect(errors).toEqual([]);
 });
