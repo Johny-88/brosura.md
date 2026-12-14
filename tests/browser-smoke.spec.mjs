@@ -133,7 +133,7 @@ test('mocked sign-in failure remains on isolated backend',async({page})=>{
  await page.locator('#auth-form input[name="email"]').fill('fixture@example.invalid');
  await page.locator('#auth-form input[name="password"]').fill('SyntheticTestOnly123!');
  await page.locator('#auth-form button').click();
- await expect(page.locator('#auth-form [role="status"]')).toContainText('Email sau parolă incorectă');
+ await expect(page.getByRole('alertdialog')).toContainText('Email sau parolă incorectă');
  expect(authRequests).toEqual([backend+'/auth/v1/token?grant_type=password']);
  verify();
 });
@@ -1105,4 +1105,72 @@ test('recovery without token never opens a reset form or dashboard',async({page}
  await page.goto(origin+'/login#type=recovery');
  await expect(page.locator('#auth-form [role="status"]')).toContainText('Linkul este invalid sau a expirat');
  await expect(page.locator('#password-recovery-form')).toHaveCount(0);verify();
+});
+
+test('account management displays direct review shortcuts and confirms permanent block separately',async({page})=>{
+ const verify=await setup(page,{authenticatedRole:'admin',adminCatalogue:[]});
+ const id=business.id,actions=[];let status='active';
+ const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
+ await page.route('**/rpc/admin_accounts',async route=>{
+  if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+  const {p_action:a,p_data:p}=route.request().postDataJSON();actions.push([a,p]);
+  const row={kind:p.kind,id,label:'Test account',email:'demo@example.invalid',status};
+  let json={enabled:true,worker:true,email_blocking:true,rows:[row]};
+  if(a==='preview')json={...row,token:'review-only',challenge:'DELETE 00000011',block_challenge:'BLOCK 00000011',can_block:status!=='blocked',can_restore:false,counts:{sessions:2},enabled:true,worker:true,blocked:null};
+  if(a==='block'){status='blocked';json={state:'complete',status}}
+  return route.fulfill({headers,json});
+ });
+ await mockSignIn(page,'/admin');
+ const button=(action)=>page.locator('[data-action="admin-account-'+action+'"]');
+ await page.locator('[data-action="admin-area"][data-key="accounts"]').click();
+ await button('tab').filter({hasText:'Conturi personale'}).click();
+ await expect(button('preview')).toContainText('gestionează');
+ await expect(button('open-status')).toBeVisible();
+ await expect(button('open-delete')).toBeVisible();
+ await button('open-block').click();
+ await expect(page.locator('#account-block-confirm')).toBeFocused();
+ await page.locator('#account-reason').selectOption('testing');
+ await page.locator('#account-block-confirm').fill('BLOCK WRONG');await button('block').click();
+ expect(actions.filter(([a])=>a==='block')).toHaveLength(0);
+ await page.locator('#account-block-confirm').fill('BLOCK 00000011');
+ page.once('dialog',d=>d.accept());await button('block').click();
+ await expect(page.locator('.account-panel article')).toContainText('Blocat permanent');
+ await expect(button('open-status')).toHaveCount(0);await expect(button('open-block')).toHaveCount(0);
+ await expect(button('open-delete')).toBeVisible();verify();
+});
+
+for(const route of ['/cabinet','/business/cabinet']){
+ test('suspended or blocked sign-in shows a visible error dialog: '+route,async({page})=>{
+  const verify=await setup(page);
+  await page.route('**/auth/v1/token?grant_type=password',r=>r.request().method()==='OPTIONS'?r.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'}}):r.fulfill({status:400,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'},json:{error_code:'user_banned',msg:'User is banned'}}));
+  await mockSignIn(page,route);
+  const dialog=page.getByRole('alertdialog');
+  await expect(dialog).toBeVisible();await expect(dialog).toContainText('suspendat sau blocat');await expect(dialog).toContainText('Contactează administratorul');
+  await expect(dialog.getByRole('button')).toBeFocused();await dialog.getByRole('button').click();await expect(dialog).toHaveCount(0);verify();
+ });
+}
+test('affiliate banned sign-in shows red error dialog',async({page})=>{
+ const {portalHtml,portalScript,portalCss}=await import('../api/affiliate-portal.mjs');
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.context().route('**/*',async route=>{
+  const u=new URL(route.request().url());
+  if(u.origin===origin){
+   if(u.searchParams.get('asset')==='js')return route.fulfill({contentType:'application/javascript',body:portalScript});
+   if(u.searchParams.get('asset')==='css')return route.fulfill({contentType:'text/css',body:portalCss});
+   return route.fulfill({contentType:'text/html',body:portalHtml({url:backend,key:env.BROSURA_TEST_SUPABASE_KEY,businessUrl:origin+'/business',lang:'ro'},false)});
+  }
+  if(u.origin!==backend)return route.abort();
+  const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
+  if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+  if(u.pathname.endsWith('/token'))return route.fulfill({status:400,headers,json:{error_code:'user_banned',msg:'User is banned'}});
+  return route.abort();
+ });
+ await page.goto(origin+'/affiliate-test?lang=ro');
+ await expect(page.locator('input[name="name"]')).toBeVisible();
+ await page.getByRole('button',{name:'Ai deja un cont? Autentifică-te'}).click();
+ await page.locator('input[name="email"]').fill('fixture@example.invalid');await page.locator('input[name="password"]').fill('SyntheticTestOnly123!');
+ await page.locator('form button[type="submit"]').click();
+ await expect(page.getByRole('alertdialog')).toContainText('suspendat sau blocat');
+ await expect(page.getByRole('alertdialog').getByRole('button')).toBeFocused();
+ await page.getByRole('alertdialog').getByRole('button').click();await expect(page.getByRole('alertdialog')).toHaveCount(0);expect(errors).toEqual([]);
 });
