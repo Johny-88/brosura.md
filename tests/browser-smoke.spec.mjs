@@ -1196,3 +1196,24 @@ test('account directory shows status icons next to names for each account catego
  }
  verify();
 });
+
+test('administrator edits profile information without destructive action reason',async({page})=>{
+ const verify=await setup(page,{authenticatedRole:'admin',adminCatalogue:[]});const id=business.id,actions=[];let name='Initial customer';
+ await page.route('**/rpc/admin_accounts',async route=>{
+  const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
+  if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+  const {p_action:a,p_data:p}=route.request().postDataJSON();actions.push([a,p]);
+  const row={kind:p.kind,id,label:name,email:'demo@example.invalid',status:'active'};
+  let json={enabled:true,worker:true,email_blocking:true,rows:[row]};
+  if(a==='preview')json={...row,token:'review-only',challenge:'DELETE 00000011',can_edit:true,details:{name,email:'demo@example.invalid',phone:'069123456',language:'ro',confirmed:true},counts:{sessions:2},enabled:true,worker:true,blocked:null};
+  if(a==='edit'){name=p.fields.name;json={state:'complete'}}
+  return route.fulfill({headers,json});
+ });
+ await mockSignIn(page,'/admin');await page.locator('[data-action="admin-area"][data-key="accounts"]').click();
+ await page.locator('[data-action="admin-account-tab"][data-key="person"]').click();
+ await page.locator('[data-action="admin-account-preview"]').click();
+ await expect(page.locator('#account-edit-name')).toHaveValue('Initial customer');await expect(page.locator('#account-edit-email')).toHaveAttribute('readonly','');
+ await page.locator('#account-edit-name').fill('Corrected customer');await page.locator('#account-edit-language').selectOption('en');
+ await page.locator('[data-action="admin-account-save"]').click();await expect(page.locator('.account-panel article')).toContainText('Corrected customer');
+ expect(actions.filter(([a])=>a==='edit')).toEqual([['edit',{kind:'person',id,token:'review-only',fields:{name:'Corrected customer',language:'en'}}]]);verify();
+});

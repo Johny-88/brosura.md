@@ -12,7 +12,11 @@ function loadAccountStyles(){
 .account-panel article small{display:block;line-height:1.65}
 .account-panel .account-bar input,.account-panel select,.account-panel .field input{width:100%;min-width:0;max-width:100%;font:inherit;color:inherit;background:var(--paper,#fff);padding:12px;border:1px solid var(--line);border-radius:10px}
 .account-panel .account-bar input{flex:1 1 200px}
-.account-panel .btn{min-width:0;width:auto;min-height:42px;white-space:normal}
+.account-panel .btn{min-width:0;width:auto;min-height:32px;padding:6px 10px;font-size:12px;line-height:1.35;white-space:normal}
+.account-panel .account-bar{gap:7px}.account-panel article>.account-row-actions{gap:6px}
+.account-profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:12px 0}
+.account-profile-grid .field{margin:0}.account-profile-grid input[readonly]{opacity:.8}.account-access-section{border-top:1px solid var(--line);margin-top:24px;padding-top:18px}
+@media(pointer:coarse){.account-panel .btn{min-height:40px}}
 .account-panel .btn[aria-pressed=true]{box-shadow:inset 0 -3px var(--accent);border-color:var(--accent)}
 .account-counts span{border:1px solid var(--line);border-radius:10px;padding:10px}
 .account-panel .account-permanent{border-top:1px solid var(--line);margin-top:24px;padding-top:18px}
@@ -34,7 +38,7 @@ function accountText(key){
  const labels={
   business:ad('Afaceri','Компании','Businesses'),person:ad('Conturi personale','Личные аккаунты','Personal logins'),
   affiliate:ad('Afiliați','Партнёры','Affiliates'),history:ad('Istoric','Журнал','History'),
-  preview:ad('Editează / gestionează','Управление / редактирование','Edit / manage'),block:ad('Blochează e-mailul','Заблокировать e-mail','Block email'),blocked:ad('Blocat permanent','Заблокирован навсегда','Permanently blocked'),suspend:ad('Suspendă','Приостановить','Suspend'),
+  edit:ad('Modificare date','Изменение данных','Profile edit'),save:ad('Salvează modificările','Сохранить изменения','Save changes'),preview:ad('Editează / gestionează','Управление / редактирование','Edit / manage'),block:ad('Blochează e-mailul','Заблокировать e-mail','Block email'),blocked:ad('Blocat permanent','Заблокирован навсегда','Permanently blocked'),suspend:ad('Suspendă','Приостановить','Suspend'),
   restore:ad('Anulează suspendarea','Снять приостановку','Unsuspend'),delete:ad('Șterge definitiv','Удалить навсегда','Permanently delete'),
   active:ad('Activ','Активен','Active'),suspended:ad('Suspendat','Приостановлен','Suspended'),
   pending:ad('În așteptare','Ожидание','Pending'),paused:ad('Pauză','Пауза','Paused'),
@@ -71,6 +75,21 @@ function accountButton(action,key,label,disabled=false,selected=false){
  return '<button type="button" class="btn '+(['delete','block'].includes(action)?'account-danger':'secondary')+'" data-action="admin-account-'+action+'" data-key="'+esc(key)+'"'+
   (action==='tab'?' aria-pressed="'+selected+'"':'')+(disabled?' disabled':'')+'>'+esc(label)+'</button>';
 }
+function accountProfile(p){
+ const v=accountView,d=p.details;if(!d)return '';
+ const label=(ro,ru,en)=>ad(ro,ru,en);
+ const field=(key,title,value,readonly=false,max=120)=>'<label class="field">'+esc(title)+'<input id="account-edit-'+key+'" value="'+esc(String(value??''))+'" maxlength="'+max+'"'+(readonly?' readonly':'')+'></label>';
+ const editable=p.can_edit===true;
+ const name=field('name',p.kind==='business'?label('Numele afacerii','Название компании','Business name'):label('Nume','Имя','Name'),d.name,!editable,p.kind==='business'?100:120);
+ const email=field('email',label('E-mail de autentificare (doar citire)','E-mail для входа (только чтение)','Login email (read only)'),d.email,true);
+ const phone=field('phone',label('Telefon titular (doar citire)','Телефон владельца (только чтение)','Account phone (read only)'),d.phone,true);
+ const langField=p.kind==='person'?'<label class="field">'+label('Limba','Язык','Language')+'<select id="account-edit-language" '+(editable?'':'disabled')+'>'+[['ro','Română'],['ru','Русский'],['en','English']].map(([k,l])=>'<option value="'+k+'" '+(d.language===k?'selected':'')+'>'+l+'</option>').join('')+'</select></label>':'';
+ const business=p.kind==='business'?field('city',label('Localitate','Город','City'),d.city,!editable,100)+field('business-phone',label('Telefon public (doar citire)','Публичный телефон (только чтение)','Public phone (read only)'),d.business_phone,true)+field('slug',label('Adresă broșură','Адрес брошюры','Brochure address'),d.slug,true):'';
+ const affiliate=p.kind==='affiliate'?field('referral-code',label('Cod de recomandare','Реферальный код','Referral code'),d.referral_code,true):'';
+ return '<section class="account-profile"><h3>'+label('Informații cont','Данные аккаунта','Account information')+'</h3><div class="account-profile-grid">'+name+email+phone+langField+business+affiliate+field('created',label('Creat la','Дата создания','Created'),d.created_at?adminDate(d.created_at):'—',true)+field('confirmed',label('E-mail confirmat','E-mail подтверждён','Email confirmed'),d.confirmed?label('Da','Да','Yes'):label('Nu','Нет','No'),true)+'</div>'+
+  (d.draft_conflict?'<p role="alert">'+label('Rezolvă mai întâi modificările de nume sau localitate din schița afacerii.','Сначала устраните конфликт с черновиком компании.','Resolve the business draft name or city changes first.')+'</p>':'')+
+  (editable?accountButton('save',p.id,accountText('save'),v.busy):'')+'<p class="muted">'+label('Datele de autentificare, contactele verificate și plățile se gestionează separat.','Данные входа, проверенные контакты и платежи управляются отдельно.','Login credentials, verified contacts and billing are managed separately.')+'</p></section>';
+}
 function accountReview(p){
  const v=accountView;
  const protectedLogin=p.kind==='person'&&(['administrator','shared_login'].includes(p.blocked)||p.id===v.uid);
@@ -81,7 +100,7 @@ function accountReview(p){
   ad('Autentificarea titularului și celelalte roluri se păstrează.','Вход владельца и другие роли сохранятся.','The owner keeps their login and other roles.'):
   ad('Ștergerea elimină datele personale și accesul la cont.','Удаление уберёт личные данные и доступ к аккаунту.','Deletion removes this login and its personal data.');
  return '<section class="sheet account-review"><h2>'+esc(p.label)+'</h2><small>'+esc(p.id)+' · '+esc(accountText(p.status))+'</small>'+
-  '<p>'+warning+'</p><div class="account-counts">'+Object.entries(p.counts).map(([k,n])=>'<span>'+esc(accountText(k))+' <b>'+adminNum(n)+'</b></span>').join('')+'</div>'+
+  (v.reviewMode==='preview'?accountProfile(p):'')+'<div class="account-access-section"><h3>'+ad('Acces și administrare','Доступ и управление','Access and administration')+'</h3><p>'+warning+'</p><div class="account-counts">'+Object.entries(p.counts).map(([k,n])=>'<span>'+esc(accountText(k))+' <b>'+adminNum(n)+'</b></span>').join('')+'</div>'+
   (p.blocked?'<p role="alert">'+esc(accountText(p.blocked))+'</p>':'')+
   '<p>'+ad('Suspendarea păstrează datele. Ștergerea este ireversibilă. Dovezile financiare și de audit necesare se păstrează.','Приостановка сохраняет данные. Удаление необратимо. Необходимые финансовые записи и журнал сохраняются.','Suspension keeps the data. Deletion is permanent. Required financial and audit records are retained.')+'</p>'+
   '<label class="field">'+ad('Motiv','Причина','Reason')+'<select id="account-reason"><option value="">—</option>'+
@@ -92,7 +111,7 @@ function accountReview(p){
   (canBlock?'<div class="account-permanent"><h3>'+accountText('block')+'</h3><p>'+ad('Blocarea este permanentă. Sesiunile vor fi revocate, iar aceeași adresă nu va putea fi utilizată pentru un cont nou, nici după ștergere.','Блокировка постоянная. Сеансы будут отозваны, и этот адрес нельзя будет использовать для нового аккаунта даже после удаления.','Blocking is permanent. Sessions are revoked and the same email cannot register again, even after deletion.')+'</p><label class="field">'+ad('Pentru blocare scrie','Для блокировки введите','To block, type')+' <code>'+esc(p.block_challenge)+'</code><input id="account-block-confirm" autocomplete="off" spellcheck="false" autocapitalize="off"></label>'+accountButton('block',p.id,accountText('block'),v.busy)+'</div>':'')+
   (noDelete?'':'<div class="account-permanent"><label class="field">'+ad('Pentru ștergere scrie','Для удаления введите','To permanently delete, type')+' <code>'+esc(p.challenge)+'</code>'+
    '<input id="account-confirm" autocomplete="off" spellcheck="false" autocapitalize="off"></label>'+
-   accountButton('delete',p.id,accountText('delete'),v.busy)+'</div>')+'</section>';
+   accountButton('delete',p.id,accountText('delete'),v.busy)+'</div>')+'</div></section>';
 }
 function accountPanel(){
  loadAccountStyles();
@@ -126,7 +145,9 @@ async function accountAction(action,key){
  if(action==='next'||action==='previous')v.offset=Math.max(0,v.offset+(action==='next'?20:-20));
  let body={kind:v.kind,id:key};
  const opening=['open-status','open-block','open-delete'].includes(action);
+ const editing=action==='save';
  const mutation=['suspend','restore','delete','block'].includes(action);
+ if(editing){const p=v.review;if(!p||p.id!==key||!p.can_edit)return;const name=$('#account-edit-name')?.value.trim();if(!name){toast(ad('Introdu numele.','Введите имя.','Enter a name.'));return}const fields={name};if(p.kind==='person')fields.language=$('#account-edit-language')?.value;if(p.kind==='business')fields.city=$('#account-edit-city')?.value.trim()||'';body={...body,token:p.token,fields};}
  if(mutation){
   const p=v.review,reason=$('#account-reason')?.value,confirmation=$(action==='block'?'#account-block-confirm':'#account-confirm')?.value;
   if(!p||p.id!==key||p.kind!==v.kind)return;
@@ -138,11 +159,11 @@ async function accountAction(action,key){
  }
  v.busy=true;v.message='';v.error=false;render();
  try{
-  if(action==='preview'||opening){const review=await call('preview',body);if(current())v.review=review;return}
-  if(mutation||action==='retry'){
-   const outcome=await call(action,body);
+  if(action==='preview'||opening){const review=await call('preview',body);if(current()){v.review=review;v.reviewMode=action}return}
+  if(mutation||editing||action==='retry'){
+   const outcome=await call(editing?'edit':action,body);
    if(!current())return;
-   v.message=outcome.state==='complete'?ad('Operațiune finalizată.','Операция завершена.','Operation complete.'):
+   v.message=editing?ad('Modificările au fost salvate.','Изменения сохранены.','Changes saved.'):outcome.state==='complete'?ad('Operațiune finalizată.','Операция завершена.','Operation complete.'):
     ad('Curățarea fișierelor este în curs. Verifică istoricul.','Идёт очистка файлов. Проверьте журнал.','File cleanup pending. Check History.');
    adminDash=null;adminUserData=null;adminBusinesses=[];adminItems=[];
   }
