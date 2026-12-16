@@ -733,6 +733,30 @@ test('recent fourteen template pairs use distinct industries, catalogues and mat
 });
 
 
+test('every selectable template and matched cover previews the optional before-and-after demonstration in all languages',async({page})=>{
+ const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
+ await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
+ const results=await page.evaluate(()=>{
+  const previous=lang,root=document.createElement('div'),out=[];
+  try{
+   for(const locale of ['ro','ru','en']){
+    lang=locale;
+    for(const side of ['inside','cover'])for(const p of availableTemplatePresets(side)){
+     const b=templateExampleBusiness(side,p.id),pairs=comparisons(b);
+     root.innerHTML=brochure(b,false,true);
+     const section=root.querySelector('.sig-section-comparison'),slider=section?.querySelector('[data-compare-handle]'),images=section?.querySelectorAll('.compare-stage img'),caption=section?.querySelector('.compare-demo-caption')?.textContent||'';
+     out.push({id:p.id,side,locale,sections:b.design.sections.filter(k=>k==='comparison').length,pairs:pairs.length,demonstration:pairs.every(x=>x.demo===true&&x.before===x.after&&!!x.before),slider:slider?.getAttribute('role')==='slider'&&slider?.getAttribute('aria-valuenow')==='50',photos:images?.length===2&&images[0].src===images[1].src,caption:caption.includes({ro:'Secțiunea este opțională. O poți elimina',ru:'Раздел необязателен. Вы можете удалить',en:'This section is optional. You can remove it'}[locale])&&caption.includes({ro:'propriile fotografii reale',ru:'собственные реальные фотографии',en:'your own real photographs'}[locale])});
+    }
+   }
+  }finally{lang=previous}
+  return out;
+ });
+ expect(results.length).toBeGreaterThan(300);
+ for(const r of results){const key=r.locale+' '+r.side+' '+r.id;expect(r.sections,key).toBe(1);expect(r.pairs,key).toBeGreaterThan(0);expect(r.demonstration,key).toBe(true);expect(r.slider,key).toBe(true);expect(r.photos,key).toBe(true);expect(r.caption,key).toBe(true)}
+ verify();
+});
+
 test('affiliate Sub-ID link generator, report filters, and two dimensions render in an actual browser',async({page})=>{
  const {portalHtml,portalScript,portalCss}=await import('../api/affiliate-portal.mjs');
  const account={id:'77000000-0000-4000-8000-000000000123',display_name:'Fixture Partner',status:'active',referral_code:'example123456'};
