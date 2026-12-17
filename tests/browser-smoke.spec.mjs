@@ -329,7 +329,7 @@ test('owner brochure tabs and explicit publish keep saves private; failed publis
  await expect.poll(()=>ownerWorkspace.actions.includes('business')).toBe(true);
  expect(ownerWorkspace.business.name).toBe(business.name);
  expect(ownerWorkspace.business.published).toBe(false);
- for(const tab of ['images','products','sections','design','details']){
+ for(const tab of ['images','products','sections','social','design','details']){
    await page.locator('.workspace-sub-nav [data-key="'+tab+'"]').click();
    await expect(page.locator('.workspace-action-bar button')).toHaveText(['Previzualizare','Publică']);
  }
@@ -348,7 +348,7 @@ test('owner brochure tabs and explicit publish keep saves private; failed publis
 });
 test('business navigation is static and payment entry remains only in products and services',async({page})=>{
  const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
- await mockSignIn(page,'/business/cabinet');const main=page.locator('.workspace-main-nav'),sub=page.locator('.workspace-sub-nav');await expect(main.locator('button')).toHaveCount(4);await expect(main.locator('[data-key="payments"]')).toHaveCount(0);await expect(sub.locator('button')).toHaveCount(5);
+ await mockSignIn(page,'/business/cabinet');const main=page.locator('.workspace-main-nav'),sub=page.locator('.workspace-sub-nav');await expect(main.locator('button')).toHaveCount(4);await expect(main.locator('[data-key="payments"]')).toHaveCount(0);await expect(sub.locator('button')).toHaveText(['Profil și contacte','Imagini și logo','Catalog','Editare secțiuni','Rețele sociale','Design']);
  for(const width of [320,390,760,761,1440]){
   await page.setViewportSize({width,height:844});
   const layout=await sub.evaluate(el=>{
@@ -362,11 +362,39 @@ test('business navigation is static and payment entry remains only in products a
     minFont:Math.min(...elements.map(x=>parseFloat(getComputedStyle(x.querySelector('span')).fontSize)))
    };
   });
-  expect(layout.rows,`brochure section rows at ${width}px`).toEqual(width<=760?[3,2]:[5]);
+  expect(layout.rows,`brochure section rows at ${width}px`).toEqual(width<=760?[3,3]:[6]);
   expect(layout).toMatchObject({overflow:false,contained:true,visible:true});
   expect(layout.minFont).toBeGreaterThanOrEqual(12);
  }
  await sub.locator('[data-key="products"]').click();await expect(page.locator('.payment-plus-list').first()).toBeVisible();verify();
+});
+
+test('social links have their own tab and stay private until publish',async({page})=>{
+ const previous='https://www.instagram.com/architecturefixture/',next='https://www.instagram.com/newarchitecturefixture/',youtube='https://www.youtube.com/@architecturefixture';
+ const ownerWorkspace={business:{...business,contact_details:{socials:{Instagram:previous,YouTube:youtube}},design:{sections:['profile','products','services','social']}},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
+ await mockSignIn(page,'/business/cabinet');
+ const sub=page.locator('.workspace-sub-nav'),form=page.locator('#biz-social'),instagram=form.locator('[name="social_Instagram"]');
+ await sub.locator('[data-key="sections"]').click();
+ await expect(page.getByRole('heading',{name:'Editare secțiuni'})).toBeVisible();
+ await expect(form).toHaveCount(0);
+ await page.locator('[data-action="biz-section-edit"][data-key="social"]').click();
+ await expect(sub.locator('[data-key="social"]')).toHaveAttribute('aria-current','page');
+ await expect(page.locator('.workspace-main-nav [data-key="details"]')).toHaveAttribute('aria-current','page');
+ await expect(instagram).toHaveValue(previous);
+ await instagram.fill(next);
+ await form.getByRole('button',{name:'Salvează',exact:true}).click();
+ await expect.poll(()=>ownerWorkspace.pending.contact_details?.socials?.Instagram).toBe(next);
+ expect(ownerWorkspace.business.contact_details.socials.Instagram).toBe(previous);
+ await expect(page.locator('.biz-status')).toContainText('salvate în schiță');
+ await sub.locator('[data-key="details"]').click();
+ await sub.locator('[data-key="social"]').click();
+ await expect(instagram).toHaveValue(next);
+ await expect(form.locator('[name="social_YouTube"]')).toHaveValue(youtube);
+ await page.locator('.workspace-action-bar [data-action="biz-publish-workspace"]').click();
+ await expect(page.locator('#brochure-published-title')).toBeVisible();
+ expect(ownerWorkspace.business.contact_details.socials).toMatchObject({Instagram:next,YouTube:youtube});
+ verify();
 });
 
 test('owner template Apply is draft-only, Design sticky preview uses business details',async({page})=>{
