@@ -1331,7 +1331,7 @@ test('new business cover help stays beside the selector and reserves a screensho
   const geometry=await toolbar.evaluate(el=>{const tabs=el.querySelector('.studio-tabs').getBoundingClientRect(),btn=el.querySelector('.setup-cover-help').getBoundingClientRect(),bar=el.getBoundingClientRect();return {sameRow:Math.abs((tabs.top+tabs.bottom)/2-(btn.top+btn.bottom)/2)<2,sideBySide:btn.left>=tabs.right,contained:btn.right<=bar.right+1,overflow:el.scrollWidth>el.clientWidth+1}});
   expect(geometry).toEqual({sameRow:true,sideBySide:true,contained:true,overflow:false});
   await help.click();const modal=page.getByRole('dialog',{name:'Ce este coperta?'}),slot=modal.locator('[data-cover-directory-screenshot]');
-  await expect(modal).toBeVisible();await expect(modal).toContainText('Coperta este imaginea de prezentare');
+  await expect(modal).toBeVisible();await expect(modal).toContainText('directorul public Broșura.md');await expect(modal).toContainText('de a te diferenția de alte afaceri');await expect(modal).not.toContainText('Când directorul este disponibil');
   await expect(slot).toBeVisible();await expect(slot.locator('img')).toHaveCount(0);
   const layout=await slot.evaluate(el=>{const r=el.getBoundingClientRect(),p=el.previousElementSibling.getBoundingClientRect(),ok=el.nextElementSibling.getBoundingClientRect();return {height:r.height,afterText:r.top>=p.bottom,beforeButton:ok.top>=r.bottom}});
   expect(layout.height).toBeGreaterThan(100);expect(layout.afterText).toBe(true);expect(layout.beforeButton).toBe(true);await modal.getByRole('button',{name:'OK',exact:true}).click();await expect(modal).toHaveCount(0);
