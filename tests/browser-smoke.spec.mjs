@@ -87,7 +87,7 @@ test('paused directory shows the business landing instead',async({page})=>{
  await page.goto(origin+'/');
  await expect(page.locator('.business-landing')).toBeVisible();
  await expect(page.locator('#gallery')).toHaveCount(0);
- await expect(page.locator('.landing-cta').first()).toHaveAttribute('href','https://business.brosura.md/business/cabinet');
+ await expect(page.locator('.landing-cta').first()).toHaveAttribute('href',origin+'/business/cabinet?lang=ro');
  verify();
 });
 test('brochure and item deep links, mobile browser back',async({page})=>{
