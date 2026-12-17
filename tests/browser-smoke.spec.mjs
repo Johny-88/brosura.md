@@ -7,7 +7,7 @@ const origin='https://'+env.VERCEL_URL, backend=env.BROSURA_TEST_SUPABASE_URL;
 const {html,assets}=buildApplication(previewConfig(env));
 const business={id:'77000000-0000-4000-8000-000000000011',slug:'architecture-fixture',name:'Architecture Fixture Shop',category_key:'other',city:'Chișinău',published:true,access_status:'active',design:{},contact_details:{},brochure_content:{},description_ro:'Descriere de test',description_en:'Fixture description',slug_aliases:[]};
 const item={id:'77000000-0000-4000-8000-000000000021',business_id:business.id,kind:'product',category:'',title_ro:'Produs de test',title_en:'Fixture product',title_ru:'Тестовый товар',price:100,offer_price:80,offer_ends_at:'2099-01-01T00:00:00Z',published:true,moderation_hidden:false,deleted_at:null,sort_position:0,created_at:'2026-01-01T00:00:00Z'};
-async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueRequests=[],discoveryBusinesses=[business],discoveryItems=[item],authenticatedRole=null,signupAccepted=false,savedSelections=[],sessionRequests=[],ownerWorkspace=null,adminCatalogue=null}={}){
+async function setup(page,{paused=false,homepageAllowed=false,oauth=false,authRequests=[],catalogueRequests=[],discoveryBusinesses=[business],discoveryItems=[item],authenticatedRole=null,signupAccepted=false,savedSelections=[],sessionRequests=[],ownerWorkspace=null,adminCatalogue=null}={}){
  const productionRequests=[];const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  await page.context().route('**/*',async route=>{
@@ -15,7 +15,7 @@ async function setup(page,{paused=false,oauth=false,authRequests=[],catalogueReq
   if(['brosura.md','business.brosura.md','brosuramd.vercel.app','eyzcrtrnpngixcpdvzlg.supabase.co'].includes(url.hostname)){productionRequests.push(url.hostname);return route.abort();}
   if(url.origin===origin){
    if(assets[url.pathname])return route.fulfill({contentType:assets[url.pathname].contentType,body:assets[url.pathname].body});
-   if(url.pathname==='/api/homepage-preview')return route.fulfill({json:{paused,allowed:false}});
+   if(url.pathname==='/api/homepage-preview')return route.fulfill({json:{paused,allowed:homepageAllowed}});
    if(url.pathname==='/api/public-page'&&url.searchParams.get('mode')==='data'){catalogueRequests.push(url.href);const slug=url.searchParams.get('route'),b=discoveryBusinesses.find(x=>(x.custom_slug||x.slug)===slug&&x.published&&x.access_status==='active');return route.fulfill({status:b?200:404,json:{businesses:b?[b]:[],items:b?discoveryItems.filter(i=>i.business_id===b.id&&i.published&&!i.moderation_hidden&&!i.deleted_at):[]}})}
    if(req.isNavigationRequest())return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
    return route.abort();
@@ -82,13 +82,17 @@ test('public catalogue, language and theme (mobile)',async({page})=>{
  await expect(page.locator('html')).not.toHaveAttribute('data-theme',previous);
  verify();
 });
-test('paused directory shows the business landing instead',async({page})=>{
+test('paused homepage hides navigation and footer',async({page})=>{
  const verify=await setup(page,{paused:true});
  await page.goto(origin+'/');
- await expect(page.locator('.business-landing')).toBeVisible();
- await expect(page.locator('#gallery')).toHaveCount(0);
- await expect(page.locator('.landing-cta').first()).toHaveAttribute('href',origin+'/business/cabinet?lang=ro');
+ await expect(page.locator('#app')).toContainText('În curând');
+ await expect(page.locator('#nav')).toBeEmpty();
+ await expect(page.locator('#footer')).toBeEmpty();
  verify();
+});
+test('paused directory is accessible only in the permitted preview; business landing stays separate',async({page})=>{
+ const verify=await setup(page,{paused:true,homepageAllowed:true});await page.goto(origin+'/');await expect(page.locator('#gallery')).toBeVisible();await expect(page.locator('.business-landing')).toHaveCount(0);
+ await page.goto(origin+'/business');await expect(page.locator('.business-landing')).toBeVisible();await expect(page.locator('#gallery')).toHaveCount(0);verify();
 });
 test('brochure and item deep links, mobile browser back',async({page})=>{
  const verify=await setup(page);
