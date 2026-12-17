@@ -36,12 +36,18 @@ async function setup(page,{paused=false,homepageAllowed=false,oauth=false,authRe
    if(url.pathname.endsWith('/saved_selections')){sessionRequests.push('selections:'+req.method());return route.fulfill({headers,json:savedSelections})}
    if(ownerWorkspace&&url.pathname.endsWith('/rpc/brosura_workspace_v1')){
     const {p_action,p_data}=req.postDataJSON();ownerWorkspace.actions.push(p_action);
-    if(p_action==='get')return route.fulfill({headers,json:{business:{...ownerWorkspace.business,...ownerWorkspace.pending},items:ownerWorkspace.items,published_slug:ownerWorkspace.business.slug,pending:Object.keys(ownerWorkspace.pending).length>0}});
+    if(p_action==='get')return route.fulfill({headers,json:{business:{...ownerWorkspace.business,...ownerWorkspace.pending},items:ownerWorkspace.items.map(row=>({...row,...ownerWorkspace.itemPatches?.[row.id]})),published_slug:ownerWorkspace.business.slug,pending:Object.keys(ownerWorkspace.pending).length>0||Object.keys(ownerWorkspace.itemPatches||{}).length>0}});
     if(p_action==='business'){Object.assign(ownerWorkspace.pending,p_data);return route.fulfill({headers,json:{...ownerWorkspace.business,...ownerWorkspace.pending}})}
-    if(p_action==='publish'){if(ownerWorkspace.failPublish)return route.fulfill({status:403,headers,json:{code:'42501'}});Object.assign(ownerWorkspace.business,ownerWorkspace.pending,{published:true,design:p_data.design});ownerWorkspace.pending={};return route.fulfill({headers,json:{published:true,slug:ownerWorkspace.business.slug,skipped:0}})}
+    if(p_action==='item'){
+     const row=ownerWorkspace.items.find(x=>x.id===p_data.id);
+     if(!row)return route.fulfill({status:404,headers,json:{code:'42501'}});
+     ownerWorkspace.itemPatches??={};ownerWorkspace.itemPatches[row.id]={...ownerWorkspace.itemPatches[row.id],...p_data.patch};
+     return route.fulfill({headers,json:{...row,...ownerWorkspace.itemPatches[row.id]}});
+    }
+    if(p_action==='publish'){if(ownerWorkspace.failPublish)return route.fulfill({status:403,headers,json:{code:'42501'}});Object.assign(ownerWorkspace.business,ownerWorkspace.pending,{published:true,design:p_data.design});for(const row of ownerWorkspace.items)Object.assign(row,ownerWorkspace.itemPatches?.[row.id]);ownerWorkspace.pending={};ownerWorkspace.itemPatches={};return route.fulfill({headers,json:{published:true,slug:ownerWorkspace.business.slug,skipped:0}})}
     return route.fulfill({status:400,headers,json:{message:'Unexpected workspace action'}});
    }
-   if(ownerWorkspace&&url.pathname.endsWith('/brosura_workspace_drafts'))return route.fulfill({headers,json:[{business_patch:ownerWorkspace.pending,item_patches:{}}]});
+   if(ownerWorkspace&&url.pathname.endsWith('/brosura_workspace_drafts'))return route.fulfill({headers,json:[{business_patch:ownerWorkspace.pending,item_patches:ownerWorkspace.itemPatches||{}}]});
    if(ownerWorkspace&&url.pathname.endsWith('/brochure_design_drafts')){
     if(req.method()==='POST'){ownerWorkspace.design=req.postDataJSON().design;ownerWorkspace.actions.push('design-save')}
     return route.fulfill({headers,json:ownerWorkspace.design?[{design:ownerWorkspace.design}]:[]});
@@ -684,11 +690,11 @@ test('Nordic Linen recommendation pair occupies one full-width row below title a
 });
 
 
-for(const plan of ['standard','plus'])test('push is included; SMS and payment links show coming-soon Plus modal: '+plan,async({page})=>{
+for(const plan of ['standard','plus'])test('push and checkout links are included; only SMS has the Plus modal: '+plan,async({page})=>{
  const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null,plan};const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
  await page.locator('.workspace-main-nav [data-key="campaigns"]').click();await expect(page.locator('.campaign-frequency')).toContainText('72');await expect(page.locator('[data-action="biz-notice-new"]')).toBeEnabled();await expect(page.locator('.billing-modal')).toHaveCount(0);
  await page.locator('[data-action="biz-notice-channel"][data-key="sms"]').click();const modal=page.locator('.billing-modal');await expect(modal).toContainText('Business Plus');await expect(modal).toContainText('În curând');await expect(modal).not.toContainText(/furnizor|provider|plăți online|Buton de plată|Cumpără/i);await expect(modal.locator('[data-payment-demo]')).toHaveCount(0);await modal.locator('[data-action="close"]').last().click();
- await page.locator('.workspace-main-nav [data-key="details"]').click();await page.locator('.workspace-sub-nav [data-key="products"]').click();const paymentEntry=page.locator('.payment-plus-list').first();await expect(paymentEntry).toBeVisible();await paymentEntry.click();await expect(modal).toContainText('Buton de plată');await expect(modal).toContainText('În curând');await expect(modal.locator('[data-payment-demo]')).toBeVisible();await expect(modal.locator('[data-payment-demo][href]')).toHaveCount(0);await expect(modal).not.toContainText(/Campanii SMS|abonaților tăi/i);const example=modal.locator('[data-payment-product-example]');await expect(example.locator('.sig-item-bloom .sig-item-photo img')).toBeVisible();await expect(example.locator('.sig-item-bloom h3')).toContainText('Vază');await expect(example.locator('.sig-item-bloom .price')).toContainText('1.280 lei');await expect(example.locator('.sig-item-bloom [data-payment-demo]')).toContainText('Cumpără');await expect(example.locator('a,button,[data-action]')).toHaveCount(0);const card=example.locator('.boutique-info'),icons=card.locator('.page-actions .iconbtn'),buy=card.locator('[data-payment-demo]'),details=card.locator('.item-details-link'),copy=card.locator('.sig-item-copy');await expect(icons).toHaveCount(4);const compact=await card.evaluate(el=>{const icons=[...el.querySelectorAll('.page-actions .iconbtn')].map(x=>x.getBoundingClientRect()),buy=el.querySelector('[data-payment-demo]').getBoundingClientRect(),details=el.querySelector('.item-details-link').getBoundingClientRect(),copy=el.querySelector('.sig-item-copy').getBoundingClientRect(),actions=el.querySelector('.page-actions').getBoundingClientRect();return {iconsAligned:Math.max(...icons.map(x=>x.top))-Math.min(...icons.map(x=>x.top))<2,iconsContained:icons.every(x=>x.right<=actions.right+1),bottomAligned:Math.abs((buy.top+buy.bottom)/2-(details.top+details.bottom)/2)<2,compactGap:actions.top-copy.bottom<=10}});expect(compact).toEqual({iconsAligned:true,iconsContained:true,bottomAligned:true,compactGap:true});await modal.locator('[data-action="close"]').last().click();verify();
+ await page.locator('.workspace-main-nav [data-key="details"]').click();await page.locator('.workspace-sub-nav [data-key="products"]').click();const paymentEntry=page.locator('.payment-plus-list').first();await expect(paymentEntry).toBeVisible();await page.setViewportSize({width:320,height:740});await paymentEntry.click();await expect(modal).toContainText('Buton de plată');await expect(modal).toContainText('nu procesează plata');await expect(modal).not.toContainText('În curând');await expect(modal.locator('[data-payment-demo]')).toBeVisible();await expect(modal.locator('[data-payment-demo][href]')).toHaveCount(0);await expect(modal).not.toContainText(/Campanii SMS|abonaților tăi/i);const example=modal.locator('[data-payment-product-example]');await expect(example.locator('.sig-item-bloom .sig-item-photo img')).toBeVisible();await expect(example.locator('.sig-item-bloom h3')).toContainText('Vază');await expect(example.locator('.sig-item-bloom .price')).toContainText('1.280 lei');await expect(example.locator('.sig-item-bloom [data-payment-demo]')).toContainText('Cumpără');await expect(example.locator('a,button,[data-action]')).toHaveCount(0);const card=example.locator('.boutique-info'),icons=card.locator('.page-actions .iconbtn'),buy=card.locator('[data-payment-demo]'),details=card.locator('.item-details-link'),copy=card.locator('.sig-item-copy');await expect(icons).toHaveCount(4);const compact=await card.evaluate(el=>{const icons=[...el.querySelectorAll('.page-actions .iconbtn')].map(x=>x.getBoundingClientRect()),buy=el.querySelector('[data-payment-demo]').getBoundingClientRect(),details=el.querySelector('.item-details-link').getBoundingClientRect(),copy=el.querySelector('.sig-item-copy').getBoundingClientRect(),actions=el.querySelector('.page-actions').getBoundingClientRect();return {iconsAligned:Math.max(...icons.map(x=>x.top))-Math.min(...icons.map(x=>x.top))<2,iconsContained:icons.every(x=>x.right<=actions.right+1),bottomAligned:Math.abs((buy.top+buy.bottom)/2-(details.top+details.bottom)/2)<2,compactGap:actions.top-copy.bottom<=10,checkoutGap:details.left-buy.right>=12}});expect(compact).toEqual({iconsAligned:true,iconsContained:true,bottomAligned:true,compactGap:true,checkoutGap:true});await modal.locator('[data-action="close"]').last().click();verify();
 });
 
 
@@ -1365,8 +1371,61 @@ test('affiliate referral history shows deleted and suspended business names with
  await expect(page.getByRole('row').filter({hasText:'Current Studio (Suspended)'})).toBeVisible();
 });
 
-test('payment design is visible only as a nonfunctional Business Plus sample in both item types',async({page})=>{const ownerWorkspace={business:{...business,design:{inside:'editorial',insideColors:['#ffffff','#222222','#356955','#eeeeee']}},pending:{},items:[item],actions:[],design:null};const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();await page.locator('.workspace-sub-nav [data-key="products"]').click();const action=page.locator('.payment-plus-list').first();await expect(action).toBeVisible();await action.click();await expect(page.locator('.billing-modal')).toContainText('Business Plus');await page.locator('.billing-modal [data-action="close"]').last().click();await page.locator('[data-action="biz-item-new"]').click();const form=page.locator('#biz-item'),sample=form.locator('[data-payment-demo]');await expect(sample).toBeVisible();await expect(sample).toHaveCSS('background-color','rgb(53, 105, 85)');await expect(sample).toContainText('Cumpără');await expect(form.locator('[name="destination_url"]')).toBeDisabled();await form.locator('[name="kind"]').selectOption('service');await expect(sample).toContainText('Plătește');await form.locator('[role="switch"][data-key="payments"]').click();await expect(page.locator('.billing-modal')).toContainText('În curând');await page.locator('.billing-modal [data-action="close"]').last().click();await expect(form.locator('[role="switch"][data-key="payments"]')).toHaveAttribute('aria-checked','false');verify();});
-test('inactive payment buttons never render on a public product page or brochure',async({page})=>{const verify=await setup(page,{discoveryItems:[{...item,destination_url:'https://example.invalid/pay'}]});await page.goto(origin+'/architecture-fixture');await expect(page.locator('#app')).toContainText('Produs de test');await expect(page.locator('.item-payment-button')).toHaveCount(0);await page.goto(origin+'/architecture-fixture/'+item.id);await expect(page.locator('#app')).toContainText('Produs de test');await expect(page.locator('.item-payment-button')).toHaveCount(0);verify();});
+test('standard Business owner can enable, publish, and remove a checkout link',async({page})=>{
+ const link='https://shop.example.invalid/pay?item=fixture&currency=MDL';
+ const liveItem={...item,destination_url:null};
+ const ownerWorkspace={business:{...business,design:{inside:'bloom'}},pending:{},items:[liveItem],actions:[],design:null,plan:'standard'};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
+ await mockSignIn(page,'/business/cabinet');
+ await page.locator('.workspace-sub-nav [data-key="products"]').click();
+ const edit=page.locator('[data-action="biz-item-edit"]').first(),form=page.locator('#biz-item'),toggle=form.locator('[data-action="biz-payment-toggle"]'),url=form.locator('[name="destination_url"]'),modal=page.locator('.billing-modal');
+ await edit.click();
+ await expect(url).toBeDisabled();
+ await toggle.click();
+ await expect(toggle).toHaveAttribute('aria-checked','true');
+ await expect(modal).toContainText('linkul tău de plată');
+ await expect(modal.locator('[data-payment-product-example]')).toBeVisible();
+ await modal.getByRole('button',{name:'Am înțeles'}).click();
+ await expect(url).toBeEditable();
+ await url.fill('http://shop.example.invalid/pay');
+ await form.getByRole('button',{name:'Salvează',exact:true}).click();
+ await expect(form.locator('.item-save-status')).toContainText('link de plată valid');
+ expect(ownerWorkspace.actions).not.toContain('item');
+ await url.fill(link);
+ await form.getByRole('button',{name:'Salvează',exact:true}).click();
+ await expect(page.locator('.biz-status')).toContainText('salvate în schiță');
+ expect(ownerWorkspace.itemPatches[liveItem.id].destination_url).toBe(link);
+ expect(liveItem.destination_url).toBeNull();
+ await page.locator('.workspace-action-bar [data-action="biz-publish-workspace"]').click();
+ await expect(page.locator('#brochure-published-title')).toBeVisible();
+ expect(liveItem.destination_url).toBe(link);
+ await page.locator('#modal-root button[data-action="close"]').click();
+ await edit.click();
+ await expect(url).toHaveValue(link);
+ await toggle.click();
+ await expect(url).toBeDisabled();
+ await form.getByRole('button',{name:'Salvează',exact:true}).click();
+ await expect(page.locator('.biz-status')).toContainText('salvate în schiță');
+ expect(liveItem.destination_url).toBe(link);
+ await page.locator('.workspace-action-bar [data-action="biz-publish-workspace"]').click();
+ await expect(page.locator('#brochure-published-title')).toBeVisible();
+ expect(liveItem.destination_url).toBeNull();
+ verify();
+});
+
+for(const kind of ['product','service'])test('public brochure and item use the merchant checkout URL for '+kind,async({page})=>{
+ const link='https://shop.example.invalid/pay?item=fixture&currency=MDL';
+ const verify=await setup(page,{discoveryItems:[{...item,kind,destination_url:link}]});
+ await page.goto(origin+'/architecture-fixture');
+ const checkout=page.locator('a.item-payment-button').first();
+ await expect(checkout).toHaveAttribute('href',link);
+ await expect(checkout).toHaveAttribute('target','_blank');
+ await expect(checkout).toHaveAttribute('rel','noopener noreferrer');
+ await expect(checkout).toContainText(kind==='product'?'Cumpără':'Plătește');
+ await page.goto(origin+'/architecture-fixture/'+item.id);
+ await expect(checkout).toHaveAttribute('href',link);
+ verify();
+});
 
 test('business public free text rejects links but dedicated contact inputs remain separate',async({page})=>{const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});await mockSignIn(page,'/business/cabinet');const form=page.locator('#biz-details');await expect(form).toBeVisible();await form.locator('[name="name"]').fill('https://example.invalid');await form.getByRole('button',{name:'Salvează',exact:true}).click();await expect(page.locator('.biz-status')).toContainText('Linkurile externe nu sunt permise');expect(ownerWorkspace.actions).not.toContain('business');verify();});
 
