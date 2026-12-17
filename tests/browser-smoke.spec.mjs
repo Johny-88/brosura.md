@@ -349,7 +349,23 @@ test('owner brochure tabs and explicit publish keep saves private; failed publis
 test('business navigation is static and payment entry remains only in products and services',async({page})=>{
  const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
  await mockSignIn(page,'/business/cabinet');const main=page.locator('.workspace-main-nav'),sub=page.locator('.workspace-sub-nav');await expect(main.locator('button')).toHaveCount(4);await expect(main.locator('[data-key="payments"]')).toHaveCount(0);await expect(sub.locator('button')).toHaveCount(5);
- for(const width of [320,390,1440]){await page.setViewportSize({width,height:844});const layout=await sub.evaluate(el=>{const box=el.getBoundingClientRect(),buttons=[...el.querySelectorAll('button')].map(x=>x.getBoundingClientRect());return {overflow:el.scrollWidth>el.clientWidth+1,contained:buttons.every(x=>x.left>=box.left-1&&x.right<=box.right+1),visible:buttons.every(x=>x.width>0&&x.height>0)}});expect(layout).toEqual({overflow:false,contained:true,visible:true})}
+ for(const width of [320,390,760,761,1440]){
+  await page.setViewportSize({width,height:844});
+  const layout=await sub.evaluate(el=>{
+   const box=el.getBoundingClientRect(),elements=[...el.querySelectorAll('button')],buttons=elements.map(x=>x.getBoundingClientRect()),rows=[];
+   for(const rect of buttons){const row=rows.find(x=>Math.abs(x.top-rect.top)<1);if(row)row.count++;else rows.push({top:rect.top,count:1})}
+   return {
+    rows:rows.map(x=>x.count),
+    overflow:el.scrollWidth>el.clientWidth+1,
+    contained:buttons.every(x=>x.left>=box.left-1&&x.right<=box.right+1),
+    visible:buttons.every(x=>x.width>0&&x.height>0),
+    minFont:Math.min(...elements.map(x=>parseFloat(getComputedStyle(x.querySelector('span')).fontSize)))
+   };
+  });
+  expect(layout.rows,`brochure section rows at ${width}px`).toEqual(width<=760?[3,2]:[5]);
+  expect(layout).toMatchObject({overflow:false,contained:true,visible:true});
+  expect(layout.minFont).toBeGreaterThanOrEqual(12);
+ }
  await sub.locator('[data-key="products"]').click();await expect(page.locator('.payment-plus-list').first()).toBeVisible();verify();
 });
 
