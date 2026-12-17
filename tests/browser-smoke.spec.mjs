@@ -318,7 +318,7 @@ test('owner brochure tabs and explicit publish keep saves private; failed publis
  const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
  await mockSignIn(page,'/business/cabinet');
  await expect(page.locator('#biz-details')).toBeVisible();
- await expect(page.locator('.workspace-main-nav button')).toHaveText(['Broșura mea','Statistici','Audiență','Campanii promoționale','Linkuri de plată']);
+ await expect(page.locator('.workspace-main-nav button')).toHaveText(['Broșura mea','Statistici','Audiență','Campanii promoționale','Buton de plată']);
  await page.locator('#biz-details input[name="name"]').fill('Draft business name');
  await page.locator('#biz-details').getByRole('button',{name:'Salvează',exact:true}).click();
  await expect(page.locator('#biz-details input[name="name"]')).toHaveValue('Draft business name');
