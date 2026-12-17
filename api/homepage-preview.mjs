@@ -34,14 +34,14 @@ export default async function handler(req,res){
   if(typeof state?.paused!=='boolean'||typeof state?.allowed!=='boolean')throw Error('Invalid preview state');
   if(mode==='home'){
    res.setHeader('Content-Type','text/html; charset=utf-8');
-   if(state.paused&&!state.allowed)return res.status(200).send(holding());
+   const businessLanding=state.paused&&!state.allowed;
    let html=state.paused||host==='business.brosura.md'?buildApplication(preview).html:injectSeo(buildApplication(preview).html,homeSeo(preview?.origin||'https://brosura.md',locale));
-   if(host!=='business.brosura.md')try{
+   if(host!=='business.brosura.md'&&!businessLanding)try{
     const data=await loadFirstDiscovery({url:preview?.url||'https://eyzcrtrnpngixcpdvzlg.supabase.co',key:KEY,labels:discoveryLabels(preview)});
     html=injectDiscoveryPage(html,renderDiscoveryPage(data,preview,locale),data);
     res.setHeader('X-Brosura-Render','server-discovery');
    }catch{res.setHeader('X-Brosura-Render','client-fallback')}
-   const initial=state.paused?'preview':'live';
+   const initial=businessLanding?'paused':state.paused?'preview':'live';
    return res.status(200).send(html.replace('<html lang="ro">','<html lang="'+locale+'">').replace('<head>','<head><meta name="brosura-homepage-gate" content="'+initial+'">'));
   }
   return res.status(200).json(state);
