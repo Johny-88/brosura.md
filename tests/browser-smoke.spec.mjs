@@ -1371,6 +1371,33 @@ test('affiliate referral history shows deleted and suspended business names with
  await expect(page.getByRole('row').filter({hasText:'Current Studio (Suspended)'})).toBeVisible();
 });
 
+test('product and service share a single photo picker, with checkout just above visibility',async({page})=>{
+ const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
+ await page.setViewportSize({width:320,height:740});
+ await mockSignIn(page,'/business/cabinet');
+ await page.locator('.workspace-sub-nav [data-key="products"]').click();
+ await page.locator('[data-action="biz-item-new"]').click();
+ const form=page.locator('#biz-item'),picker=form.locator('.item-photo-picker'),photo=picker.getByLabel('Adaugă o fotografie'),checkout=form.locator('.payment-plus-setting');
+ await expect(form.locator('input[type="file"]')).toHaveCount(1);
+ await expect(form.locator('[data-payment-demo]')).toHaveCount(0);
+ await expect(picker.locator('svg')).toBeVisible();
+ expect(await checkout.evaluate(el=>({
+  afterPhoto:el.previousElementSibling?.matches('.item-photo-picker'),
+  beforeVisibility:!!el.nextElementSibling?.querySelector('[name="published"]')
+ }))).toEqual({afterPhoto:true,beforeVisibility:true});
+ await photo.setInputFiles({name:'photo.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aZxoAAAAASUVORK5CYII=','base64')});
+ await expect(picker.locator('img')).toHaveAttribute('src',/^data:image\/png;base64,/);
+ await expect(picker.getByLabel('Schimbă fotografia')).toHaveCount(1);
+ await form.locator('[name="kind"]').selectOption('service');
+ await expect(form.locator('input[type="file"]')).toHaveCount(1);
+ await expect(picker.locator('img')).toBeVisible();
+ await checkout.getByRole('switch').click();
+ await expect(page.locator('.billing-modal [data-payment-product-example]')).toBeVisible();
+ await expect(form.locator('[data-payment-demo]')).toHaveCount(0);
+ verify();
+});
+
 test('standard Business owner can enable, publish, and remove a checkout link',async({page})=>{
  const link='https://shop.example.invalid/pay?item=fixture&currency=MDL';
  const liveItem={...item,destination_url:null};
