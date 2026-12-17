@@ -1,4 +1,4 @@
--- Staged for testing; do not apply before validating against the actual schema and existing data.
+-- Production release: block external links in unrestricted public text and all payment destinations until Business Plus activation. Existing rows and draft ownership are preserved.
 begin;
 create or replace function private.launch_text_has_link(v text) returns boolean
 language sql immutable security invoker set search_path='' as $$
@@ -48,7 +48,17 @@ begin
  if bad then raise exception 'BROSURA_EXTERNAL_LINK' using errcode='23514';end if;
  return new;
 end $$;
+grant execute on function private.launch_text_has_link(text),private.launch_json_has_link(jsonb),private.launch_design_has_link(jsonb),private.launch_business_has_link(jsonb),private.launch_item_has_link(jsonb) to authenticated,service_role;
 revoke all on function private.launch_content_guard() from public,anon,authenticated;
+-- Abort atomically if any existing content would violate the new restrictions.
+do $$
+begin
+ if exists(select 1 from public.businesses b where private.launch_business_has_link(to_jsonb(b)))
+ or exists(select 1 from public.items i where private.launch_item_has_link(to_jsonb(i)) or nullif(btrim(i.destination_url),'') is not null)
+ or exists(select 1 from public.brochure_design_drafts d where private.launch_design_has_link(d.design))
+ or exists(select 1 from public.brosura_workspace_drafts d where private.launch_business_has_link(d.business_patch) or exists(select 1 from jsonb_each(d.item_patches) x where private.launch_item_has_link(x.value) or nullif(btrim(x.value->>'destination_url'),'') is not null))
+ then raise exception 'BROSURA_EXISTING_CONTENT_REQUIRES_REVIEW';end if;
+end $$;
 create trigger launch_content_guard before insert or update on public.items for each row execute function private.launch_content_guard();
 create trigger launch_content_guard before insert or update on public.businesses for each row execute function private.launch_content_guard();
 create trigger launch_content_guard before insert or update on public.brochure_design_drafts for each row execute function private.launch_content_guard();

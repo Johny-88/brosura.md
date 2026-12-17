@@ -1,5 +1,5 @@
 import {test,before,after} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {PGlite} from '@electric-sql/pglite';const pg=new PGlite();const exec=q=>pg.exec(q);
-before(async()=>{await exec(`create schema private;create role anon;create role authenticated;grant usage on schema private to authenticated;
+before(async()=>{await exec(`create schema private;create role anon;create role authenticated;create role service_role;grant usage on schema private to authenticated;
 create table public.businesses(id int primary key,name text,description_ro text,design jsonb,brochure_content jsonb,contact_details jsonb);
 create table public.items(id int primary key,title_ro text,description_ro text,item_note jsonb,destination_url text,image_url text);
 create table public.brochure_design_drafts(business_id int primary key,design jsonb);
