@@ -1318,3 +1318,23 @@ test('payment design is visible only as a nonfunctional Business Plus sample in 
 test('inactive payment buttons never render on a public product page or brochure',async({page})=>{const verify=await setup(page,{discoveryItems:[{...item,destination_url:'https://example.invalid/pay'}]});await page.goto(origin+'/architecture-fixture');await expect(page.locator('#app')).toContainText('Produs de test');await expect(page.locator('.item-payment-button')).toHaveCount(0);await page.goto(origin+'/architecture-fixture/'+item.id);await expect(page.locator('#app')).toContainText('Produs de test');await expect(page.locator('.item-payment-button')).toHaveCount(0);verify();});
 
 test('business public free text rejects links but dedicated contact inputs remain separate',async({page})=>{const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});await mockSignIn(page,'/business/cabinet');const form=page.locator('#biz-details');await expect(form).toBeVisible();await form.locator('[name="name"]').fill('https://example.invalid');await form.getByRole('button',{name:'Salvează',exact:true}).click();await expect(page.locator('.biz-status')).toContainText('Linkurile externe nu sunt permise');expect(ownerWorkspace.actions).not.toContain('business');verify();});
+
+test('new business cover help stays beside the selector and reserves a screenshot slot',async({page})=>{
+ const verify=await setup(page,{authenticatedRole:'owner',discoveryBusinesses:[],discoveryItems:[]});
+ await mockSignIn(page,'/business/cabinet');
+ const gallery=page.locator('.setup-template-gallery');await expect(gallery).toBeVisible();
+ const cover=gallery.locator('[data-action="template-setup-side"][data-key="cover"]'),inside=gallery.locator('[data-action="template-setup-side"][data-key="inside"]');
+ await cover.click();
+ const help=gallery.getByRole('button',{name:'Ce este coperta?'}),toolbar=gallery.locator('.setup-template-toolbar');
+ for(const width of [320,390,1440]){
+  await page.setViewportSize({width,height:844});await expect(help).toBeVisible();
+  const geometry=await toolbar.evaluate(el=>{const tabs=el.querySelector('.studio-tabs').getBoundingClientRect(),btn=el.querySelector('.setup-cover-help').getBoundingClientRect(),bar=el.getBoundingClientRect();return {sameRow:Math.abs((tabs.top+tabs.bottom)/2-(btn.top+btn.bottom)/2)<2,sideBySide:btn.left>=tabs.right,contained:btn.right<=bar.right+1,overflow:el.scrollWidth>el.clientWidth+1}});
+  expect(geometry).toEqual({sameRow:true,sideBySide:true,contained:true,overflow:false});
+  await help.click();const modal=page.getByRole('dialog',{name:'Ce este coperta?'}),slot=modal.locator('[data-cover-directory-screenshot]');
+  await expect(modal).toBeVisible();await expect(modal).toContainText('Coperta este imaginea de prezentare');
+  await expect(slot).toBeVisible();await expect(slot.locator('img')).toHaveCount(0);
+  const layout=await slot.evaluate(el=>{const r=el.getBoundingClientRect(),p=el.previousElementSibling.getBoundingClientRect(),ok=el.nextElementSibling.getBoundingClientRect();return {height:r.height,afterText:r.top>=p.bottom,beforeButton:ok.top>=r.bottom}});
+  expect(layout.height).toBeGreaterThan(100);expect(layout.afterText).toBe(true);expect(layout.beforeButton).toBe(true);await modal.getByRole('button',{name:'OK',exact:true}).click();await expect(modal).toHaveCount(0);
+ }
+ await inside.click();await expect(help).toHaveCount(0);await cover.click();await expect(help).toBeVisible();verify();
+});
