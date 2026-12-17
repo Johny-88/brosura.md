@@ -82,12 +82,12 @@ test('public catalogue, language and theme (mobile)',async({page})=>{
  await expect(page.locator('html')).not.toHaveAttribute('data-theme',previous);
  verify();
 });
-test('paused homepage hides navigation and footer',async({page})=>{
+test('paused directory shows the business landing instead',async({page})=>{
  const verify=await setup(page,{paused:true});
  await page.goto(origin+'/');
- await expect(page.locator('#app')).toContainText('În curând');
- await expect(page.locator('#nav')).toBeEmpty();
- await expect(page.locator('#footer')).toBeEmpty();
+ await expect(page.locator('.business-landing')).toBeVisible();
+ await expect(page.locator('#gallery')).toHaveCount(0);
+ await expect(page.locator('.landing-cta').first()).toHaveAttribute('href','https://business.brosura.md/business/cabinet');
  verify();
 });
 test('brochure and item deep links, mobile browser back',async({page})=>{
@@ -633,7 +633,7 @@ for(const plan of ['standard','plus'])test('push is included; SMS and payment li
  const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null,plan};const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
  await page.locator('.workspace-main-nav [data-key="campaigns"]').click();await expect(page.locator('.campaign-frequency')).toContainText('72');await expect(page.locator('[data-action="biz-notice-new"]')).toBeEnabled();await expect(page.locator('.billing-modal')).toHaveCount(0);
  await page.locator('[data-action="biz-notice-channel"][data-key="sms"]').click();const modal=page.locator('.billing-modal');await expect(modal).toContainText('Business Plus');await expect(modal).toContainText('În curând');await expect(modal).not.toContainText(/furnizor|provider|plăți online/i);await modal.locator('[data-action="close"]').last().click();
- await page.locator('.workspace-main-nav [data-key="payments"]').click();await expect(modal).toContainText('Linkuri de plată');await expect(modal).toContainText('În curând');verify();
+ await page.locator('.workspace-main-nav [data-key="payments"]').click();await expect(modal).toContainText('Buton de plată');await expect(modal).toContainText('În curând');verify();
 });
 
 
@@ -878,7 +878,7 @@ test('new visitors register first, admins sign in first, accepted business signu
  await page.goto(origin+'/admin');await expect(page.locator('#auth-form input[name="name"]')).toHaveCount(0);await expect(page.locator('[data-action="auth-switch"]')).toHaveCount(0);
  await page.goto(origin+'/business/cabinet');await expect(page.locator('#auth-form input[name="business_name"]')).toBeVisible();
  await page.locator('#auth-form input[name="name"]').fill('Fixture Name');await page.locator('#auth-form input[name="business_name"]').fill('Fixture Business');await page.locator('#auth-form input[name="email"]').fill('fixture@example.invalid');await page.locator('#auth-form input[name="phone"]').fill('069123456');await page.locator('#auth-form input[name="password"]').fill('SyntheticTestOnly123!');await page.locator('#auth-form button').click();
- await expect(page.locator('#auth-form [role="status"]')).toContainText('Verifică emailul');expect(authRequests.some(x=>x.includes('/signup?'))).toBe(true);
+ await expect(page.locator('.auth-error-dialog p')).toContainText('Verifică emailul');expect(authRequests.some(x=>x.includes('/signup?'))).toBe(true);
  await page.reload();await expect(page.locator('#auth-form input[name="email"]')).toBeVisible();await expect(page.locator('#auth-form input[name="name"]')).toHaveCount(0);expect(await page.evaluate(()=>localStorage.getItem('brosura-account-seen-v1'))).toBe('1');
  await page.locator('[data-action="auth-switch"]').click();await expect(page.locator('#auth-form input[name="business_name"]')).toBeVisible();verify();
 });
@@ -1102,7 +1102,7 @@ for(const [route,target] of [['/cabinet','/login'],['/business/cabinet','/busine
   await page.locator('[data-action="auth-forgot"]').click();
   await page.locator('#password-recovery-form input[name="email"]').fill('fixture@example.invalid');
   await page.locator('#password-recovery-form button').click();
-  await expect(page.locator('#auth-form [role="status"]')).toContainText('Dacă adresa este înregistrată');
+  await expect(page.locator('.auth-error-dialog p')).toContainText('Dacă adresa este înregistrată');
   const url=new URL(authRequests.find(x=>x.includes('/recover?')));
   expect(url.origin).toBe(backend);expect(url.searchParams.get('redirect_to')).toBe(origin+target);verify();
  });
@@ -1116,12 +1116,13 @@ for(const [route,target] of [['/cabinet','/login'],['/business/cabinet','/busine
   await form.locator('[name="password"]').fill('SyntheticTestOnly123!');
   await form.locator('[name="confirm_password"]').fill('DifferentPassword123!');
   await form.locator('button').click();
-  await expect(form.locator('[role="status"]')).toContainText('Parolele trebuie să coincidă');
+  await expect(page.locator('.auth-error-dialog p')).toContainText('Parolele trebuie să coincidă');
+  await page.locator('.auth-error-dialog button').click();
   expect(sessionRequests).not.toContain('password-update:Bearer mock-recovery-token');
   await form.locator('[name="password"]').fill('SyntheticTestOnly123!');
   await form.locator('[name="confirm_password"]').fill('SyntheticTestOnly123!');
   await form.locator('button').click();
-  await expect(page.locator('#auth-form [role="status"]')).toContainText('Parola a fost actualizată');
+  await expect(page.locator('.auth-error-dialog p')).toContainText('Parola a fost actualizată');
   expect(sessionRequests).toContain('password-update:Bearer mock-recovery-token');
   expect(sessionRequests).toContain('logout');
   expect(await page.evaluate(()=>localStorage.getItem('brosura-auth-v1'))).toBeNull();verify();
@@ -1130,7 +1131,7 @@ for(const [route,target] of [['/cabinet','/login'],['/business/cabinet','/busine
 test('recovery without token never opens a reset form or dashboard',async({page})=>{
  const verify=await setup(page);
  await page.goto(origin+'/login#type=recovery');
- await expect(page.locator('#auth-form [role="status"]')).toContainText('Linkul este invalid sau a expirat');
+ await expect(page.locator('.auth-error-dialog p')).toContainText('Linkul este invalid sau a expirat');
  await expect(page.locator('#password-recovery-form')).toHaveCount(0);verify();
 });
 
