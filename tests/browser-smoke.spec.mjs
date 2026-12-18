@@ -1497,15 +1497,22 @@ test('Darkroom uses its matched cover, working restoration slider and an aligned
   });
   expect(layout).toEqual({actions:['contacts','hours','address','favorites','webFollows','alerts','share'],aligned:true,split:true,overflow:false});
   await expect(page.locator('.signature-darkroom .premium-item-darkroom')).toHaveCount(3);
+  const composition=await page.locator('.darkroom-stage').evaluate(stage=>{
+   const rect=s=>stage.querySelector(s).getBoundingClientRect();
+   const photo=rect('.darkroom-image'),name=rect('.darkroom-name'),logo=rect('.darkroom-seal .sig-logo'),meta=rect('.sig-meta');
+   return {overlap:name.left<photo.right&&name.right>photo.right,inside:name.top>photo.top&&name.bottom<photo.bottom,sealBelow:logo.top>=name.bottom&&logo.left>photo.right,metaAbove:meta.bottom<=name.top};
+  });
+  expect(composition).toEqual({overlap:true,inside:true,sealBelow:true,metaAbove:true});
+
   const cover=page.locator('.mc-cv-darkroom');
   await expect(cover).toHaveAttribute('data-matching-interior','darkroom');
   await expect(cover.locator('.mc-title')).toHaveText('Cadru 36');
-  await expect(cover.locator('.darkroom-film img')).toHaveAttribute('src',/darkroom-restored\.svg$/);
+  await expect(cover.locator('.mc-photo img')).toHaveAttribute('src',/darkroom-portrait-v2\.webp$/);
   if(width===390)await testInfo.attach('darkroom-mobile',{body:await page.locator('header.premium-hero-darkroom').screenshot(),contentType:'image/png'});
   const stage=page.locator('.signature-darkroom .compare-stage');
   await stage.scrollIntoViewIfNeeded();
   await expect.poll(()=>stage.locator('img').evaluateAll(imgs=>imgs.map(img=>img.complete&&img.naturalWidth>0))).toEqual([true,true]);
-  await expect(stage.locator('.compare-before')).toHaveAttribute('src',/darkroom-before\.svg$/);
+  await expect(stage.locator('.compare-before')).toHaveAttribute('src',/darkroom-mono-v2\.webp$/);
   const handle=stage.locator('[data-compare-handle]');
   await expect(handle).toHaveAttribute('aria-valuenow','50');
   await handle.press('ArrowRight');
@@ -1517,6 +1524,35 @@ test('Darkroom uses its matched cover, working restoration slider and an aligned
  });
  await expect(page.locator('.darkroom-dock button')).toHaveCount(6);
  await expect(page.locator('.darkroom-dock .brochure-tools-divider')).toBeVisible();
- await expect(page.locator('.premium-hero-darkroom .darkroom-film')).toHaveCount(0);
+ await expect(page.locator('.premium-hero-darkroom .darkroom-image')).toHaveCount(0);
  verify();
+});
+
+test('comparison follows a touch drag in fractional steps and stays steady in the viewport',async({browser})=>{
+ const context=await browser.newContext({hasTouch:true,isMobile:true,viewport:{width:390,height:820},deviceScaleFactor:2});
+ try{
+  const page=await context.newPage(),ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
+  const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
+  await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
+  await page.evaluate(()=>{
+   const app=document.querySelector('#app');app.className='public-brochure-page';app.innerHTML=signatureBrochure(templateExampleBusiness('inside','darkroom'),true);
+  });
+  const stage=page.locator('.signature-darkroom .compare-stage'),handle=stage.locator('[data-compare-handle]');
+  await handle.scrollIntoViewIfNeeded();
+  await expect.poll(()=>stage.locator('img').evaluateAll(imgs=>imgs.map(img=>img.complete&&img.naturalWidth>0))).toEqual([true,true]);
+  const r=await handle.boundingBox(),s=await stage.boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
+  const cdp=await context.newCDPSession(page);
+  try{
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+   for(const delta of [7,19,38,67,93]){
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+delta,y:y+7}]});
+    await expect.poll(()=>stage.evaluate(el=>parseFloat(el.style.getPropertyValue('--split')))).toBeCloseTo(50+delta*100/s.width,0);
+   }
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   await expect(handle).not.toHaveClass(/compare-dragging/);
+   await expect(handle).toHaveAttribute('aria-valuenow',String(Math.round(50+93*100/s.width)));
+   expect(Math.abs((await stage.boundingBox()).y-s.y)).toBeLessThan(2);
+  }finally{await cdp.detach()}
+  verify();
+ }finally{await context.close()}
 });
