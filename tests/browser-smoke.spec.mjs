@@ -1717,7 +1717,7 @@ for(const width of [390,1440]){
   await page.setViewportSize({width,height:880});
   const signupBodies=[],verify=await setup(page,{signupAccepted:true,signupBodies});
   await page.goto(origin+'/business');
-  await expect(page.locator('.landing-hero h1')).toHaveText('Tot ce oferi, într-un singur link.');
+  await expect(page.locator('.landing-hero-copy > h1')).toHaveText('Tot ce oferi, într-un singur link.');
   await expect(page.locator('.landing-hero .landing-phone-interior')).toHaveCount(1);
   await expect(page.locator('.landing-hero .landing-note')).toContainText('99 lei');
   await page.locator('.landing-hero .landing-example-open').click();
