@@ -1497,6 +1497,16 @@ test('Darkroom uses its matched cover, working restoration slider and an aligned
   });
   expect(layout).toEqual({actions:['contacts','hours','address','favorites','webFollows','alerts','share'],aligned:true,split:true,overflow:false});
   await expect(page.locator('.signature-darkroom .premium-item-darkroom')).toHaveCount(3);
+  const aboutContrast=await page.locator('.signature-darkroom .sig-about').evaluate(card=>{
+   const text=card.querySelector('p');
+   const luminance=rgb=>rgb.match(/[\d.]+/g).slice(0,3).map(v=>Number(v)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+   const ratio=()=>{const a=luminance(getComputedStyle(text).color),b=luminance(getComputedStyle(card).backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
+   const defaults=ratio(), brochure=card.closest('.signature-darkroom'),oldStyle=brochure.getAttribute('style');
+   brochure.style.setProperty('--design-paper','#161d1a');brochure.style.setProperty('--design-paper-ink','#fff');
+   const custom=ratio();brochure.setAttribute('style',oldStyle);return {defaults,custom};
+  });
+  expect(aboutContrast.defaults).toBeGreaterThanOrEqual(4.5);
+  expect(aboutContrast.custom).toBeGreaterThanOrEqual(4.5);
   const composition=await page.locator('.darkroom-stage').evaluate(stage=>{
    const rect=s=>stage.querySelector(s).getBoundingClientRect();
    const photo=rect('.darkroom-image'),name=rect('.darkroom-name'),logo=rect('.darkroom-seal .sig-logo'),meta=rect('.sig-meta');
