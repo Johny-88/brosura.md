@@ -77,3 +77,11 @@ test('Lightwell demo photos are local WebP assets within their mobile weight bud
  assert(files[0].body.length<=90_000);
  assert(files.reduce((n,x)=>n+x.body.length,0)<=225_000);
 });
+
+test('Ink Current keeps its three local demo assets inside the WebP weight budget',()=>{
+ const {assets}=buildApplication(null);
+ const files=['flow','flow-mono','proof'].map(id=>assets['/assets/ink-current-'+id+'.webp']);
+ assert(files.every(x=>x?.contentType==='image/webp'&&Buffer.isBuffer(x.body)&&x.body.subarray(8,12).toString()==='WEBP'));
+ assert(files[0].body.length<=90_000);
+ assert(files.reduce((n,x)=>n+x.body.length,0)<=220_000);
+});

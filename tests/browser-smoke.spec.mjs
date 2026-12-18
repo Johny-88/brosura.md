@@ -807,7 +807,7 @@ test('every selectable template and matched cover previews the optional before-a
      const b=templateExampleBusiness(side,p.id),pairs=comparisons(b);
      root.innerHTML=brochure(b,false,true);
      const section=root.querySelector('.sig-section-comparison'),slider=section?.querySelector('[data-compare-handle]'),images=section?.querySelectorAll('.compare-stage img'),caption=section?.querySelector('.compare-demo-caption')?.textContent||'';
-     const separatePhotoFiles=['darkroom','lightwell'].includes(coverInteriorPairs[p.id]||p.id);
+     const separatePhotoFiles=['darkroom','lightwell','ink-current'].includes(coverInteriorPairs[p.id]||p.id);
      out.push({id:p.id,side,locale,sections:b.design.sections.filter(k=>k==='comparison').length,pairs:pairs.length,demonstration:pairs.every(x=>x.demo===true&&(x.before!==x.after)===separatePhotoFiles&&!!x.before&&!!x.after),slider:slider?.getAttribute('role')==='slider'&&slider?.getAttribute('aria-valuenow')==='50',photos:images?.length===2&&(images[0].src!==images[1].src)===separatePhotoFiles,caption:caption.includes({ro:'Secțiunea este opțională. O poți elimina',ru:'Раздел необязателен. Вы можете удалить',en:'This section is optional. You can remove it'}[locale])&&caption.includes({ro:'propriile fotografii reale',ru:'собственные реальные фотографии',en:'your own real photographs'}[locale])});
     }
    }
@@ -1613,5 +1613,59 @@ test('Lightwell has a distinct responsive header, readable About text and a matc
  });
  await expect(page.locator('.lightwell-scene .lightwell-glazing')).toHaveCount(0);
  await expect(page.locator('.lightwell-dock button')).toHaveCount(6);
+ verify();
+});
+
+test('Ink Current uses offset panes and caption-over-photo cards for both catalogue sections',async({page},testInfo)=>{
+ const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
+ await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
+ for(const width of [320,390,1440]){
+  await page.setViewportSize({width,height:844});
+  const example=await page.evaluate(()=>{
+   const slug='ink-current',cid=interiorCoverPairs[slug],b=templateExampleBusiness('inside',slug),c=templateExampleBusiness('cover',cid);
+   const app=document.querySelector('#app');app.className='public-brochure-page';app.innerHTML=signatureBrochure(b,true)+matchedCoverRender(c,c.design,coverPreset(cid),true);
+   return {inside:b.name,cover:c.name,available:availableTemplatePresets('inside').some(p=>p.id===slug)&&availableTemplatePresets('cover').some(p=>p.id===cid)};
+  });
+  expect(example).toEqual({inside:'Hârtie pe Apă',cover:'Hârtie pe Apă',available:true});
+  const root=page.locator('.signature-ink-current'),header=root.locator('header.sig-hero'),cover=page.locator('.mc-cv-ink-current');
+  await expect(header.locator('h1')).toHaveText('Hârtie pe Apă');
+  await expect(header.locator('.ink-panes img')).toHaveCount(1);
+  await expect.poll(()=>header.locator('.ink-panes img').evaluate(i=>i.naturalWidth)).toBe(690);
+  const composition=await header.evaluate(el=>{
+   const rect=s=>el.querySelector(s).getBoundingClientRect(), panes=el.querySelector('.ink-panes'),style=getComputedStyle(panes);
+   return {titleAbove:rect('h1').bottom<=rect('.ink-panes').top,logoBelow:rect('.sig-logo').top>=rect('.ink-panes').bottom,mask:style.maskImage.includes('linear-gradient')&&style.clipPath.startsWith('polygon('),overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth};
+  });
+  expect(composition).toEqual({titleAbove:true,logoBelow:true,mask:true,overflow:false});
+  assertSeparatedToolbar(await header.locator('.brochure-header-tools').evaluate(measureSeparatedToolbar),'Ink Current at '+width);
+  await expect(cover).toHaveAttribute('data-matching-interior','ink-current');
+  await expect(cover.locator('.ink-panes img')).toHaveAttribute('src',/ink-current-flow\.webp$/);
+  await expect(cover.locator('.sig-logo')).toHaveCount(0);
+  for(const section of ['products','services']){
+   const items=root.locator('.sig-section-'+section+' .premium-item-ink-current');
+   await expect(items).toHaveCount(2);
+   await expect(items.first().locator('.item-details-link')).toBeVisible();
+   const layout=await items.first().evaluate(el=>{
+    const rect=s=>el.querySelector(s).getBoundingClientRect(),p=rect('.premium-item-media'),t=rect('.ink-proof-title'),s=rect('.ink-proof-strip');
+    return {captionOnPhoto:t.top>=p.top-1&&t.bottom<p.bottom,stripBelow:s.top>=p.bottom-1,detailOnStrip:!!el.querySelector('.ink-proof-strip .item-details-link')};
+   });
+   expect(layout).toEqual({captionOnPhoto:true,stripBelow:true,detailOnStrip:true});
+  }
+  const ratio=await root.locator('.sig-about').evaluate(card=>{
+   const lum=c=>c.match(/[\d.]+/g).slice(0,3).map(v=>Number(v)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+   const a=lum(getComputedStyle(card.querySelector('p')).color),b=lum(getComputedStyle(card).backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+  });
+  expect(ratio).toBeGreaterThanOrEqual(4.5);
+  const slider=root.locator('[data-compare-handle]');await slider.press('ArrowRight');await expect(slider).toHaveAttribute('aria-valuenow','52');
+  if(width===390)await testInfo.attach('ink-current-mobile',{body:await header.screenshot(),contentType:'image/png'});
+ }
+ await page.evaluate(()=>{
+  const b=templateExampleBusiness('inside','ink-current');b.design.showBanner=false;b.contacts.addressPublic=false;
+  b.items=b.items.map(i=>i.map((v,n)=>n===6?'':v));
+  document.querySelector('#app').innerHTML=signatureBrochure(b,true);
+ });
+ await expect(page.locator('.ink-panes')).toHaveCount(0);
+ await expect(page.locator('.ink-dock button')).toHaveCount(6);
+ await expect(page.locator('.premium-item-ink-current.no-photo')).toHaveCount(4);
  verify();
 });
