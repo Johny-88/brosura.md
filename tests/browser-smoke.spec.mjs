@@ -807,8 +807,8 @@ test('every selectable template and matched cover previews the optional before-a
      const b=templateExampleBusiness(side,p.id),pairs=comparisons(b);
      root.innerHTML=brochure(b,false,true);
      const section=root.querySelector('.sig-section-comparison'),slider=section?.querySelector('[data-compare-handle]'),images=section?.querySelectorAll('.compare-stage img'),caption=section?.querySelector('.compare-demo-caption')?.textContent||'';
-     const illustrated=coverInteriorPairs[p.id]==='darkroom'||p.id==='darkroom';
-     out.push({id:p.id,side,locale,sections:b.design.sections.filter(k=>k==='comparison').length,pairs:pairs.length,demonstration:pairs.every(x=>x.demo===true&&(x.before!==x.after)===illustrated&&!!x.before&&!!x.after),slider:slider?.getAttribute('role')==='slider'&&slider?.getAttribute('aria-valuenow')==='50',photos:images?.length===2&&(images[0].src!==images[1].src)===illustrated,caption:caption.includes({ro:'Secțiunea este opțională. O poți elimina',ru:'Раздел необязателен. Вы можете удалить',en:'This section is optional. You can remove it'}[locale])&&caption.includes({ro:'propriile fotografii reale',ru:'собственные реальные фотографии',en:'your own real photographs'}[locale])});
+     const separatePhotoFiles=['darkroom','lightwell'].includes(coverInteriorPairs[p.id]||p.id);
+     out.push({id:p.id,side,locale,sections:b.design.sections.filter(k=>k==='comparison').length,pairs:pairs.length,demonstration:pairs.every(x=>x.demo===true&&(x.before!==x.after)===separatePhotoFiles&&!!x.before&&!!x.after),slider:slider?.getAttribute('role')==='slider'&&slider?.getAttribute('aria-valuenow')==='50',photos:images?.length===2&&(images[0].src!==images[1].src)===separatePhotoFiles,caption:caption.includes({ro:'Secțiunea este opțională. O poți elimina',ru:'Раздел необязателен. Вы можете удалить',en:'This section is optional. You can remove it'}[locale])&&caption.includes({ro:'propriile fotografii reale',ru:'собственные реальные фотографии',en:'your own real photographs'}[locale])});
     }
    }
   }finally{lang=previous}
@@ -1565,4 +1565,53 @@ test('comparison follows a touch drag in fractional steps and stays steady in th
   }finally{await cdp.detach()}
   verify();
  }finally{await context.close()}
+});
+
+test('Lightwell has a distinct responsive header, readable About text and a matched photo cover',async({page},testInfo)=>{
+ const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
+ await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
+ for(const width of [320,390,1440]){
+  await page.setViewportSize({width,height:844});
+  const pairs=await page.evaluate(()=>{
+   const b=templateExampleBusiness('inside','lightwell'),c=templateExampleBusiness('cover','cv-lightwell'),app=document.querySelector('#app');
+   app.className='public-brochure-page';app.innerHTML=signatureBrochure(b,true)+matchedCoverRender(c,c.design,coverPreset('cv-lightwell'),true);
+   return {inside:b.name,cover:c.name,choices:availableTemplatePresets('cover').some(p=>p.id==='cv-lightwell')&&availableTemplatePresets('inside').some(p=>p.id==='lightwell')};
+  });
+  expect(pairs).toEqual({inside:'Sticla Vie',cover:'Sticla Vie',choices:true});
+  const header=page.locator('.premium-hero-lightwell'),photo=header.locator('.lightwell-glazing img');
+  await expect(header.locator('.lightwell-sill h1')).toHaveText('Sticla Vie');
+  await expect.poll(()=>photo.evaluate(img=>img.naturalWidth)).toBe(680);
+  const geometry=await header.locator('.lightwell-scene').evaluate(scene=>{
+   const rect=s=>scene.querySelector(s).getBoundingClientRect(),img=rect('.lightwell-glazing'),rail=rect('.lightwell-column'),logo=rect('.sig-logo'),title=rect('h1'),style=getComputedStyle(scene.querySelector('.lightwell-glazing'));
+   return {sideBySide:rail.left>=img.right-1&&logo.left>=rail.left,below:title.top>=img.bottom,clipped:style.clipPath.startsWith('polygon(')&&style.maskImage.includes('linear-gradient'),overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth};
+  });
+  expect(geometry).toEqual({sideBySide:true,below:true,clipped:true,overflow:false});
+  const toolbar=header.locator('.brochure-header-tools');
+  expect(await toolbar.evaluate(el=>[...el.querySelectorAll('button')].map(b=>b.dataset.kind||b.dataset.action))).toEqual(['contacts','hours','address','favorites','webFollows','alerts','share']);
+  assertSeparatedToolbar(await toolbar.evaluate(measureSeparatedToolbar),'Lightwell at '+width);
+  await expect(page.locator('.signature-lightwell .premium-item-lightwell')).toHaveCount(3);
+  const contrast=await page.locator('.signature-lightwell .sig-about').evaluate(card=>{
+   const luminance=rgb=>rgb.match(/[\d.]+/g).slice(0,3).map(x=>Number(x)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
+   const a=luminance(getComputedStyle(card.querySelector('p')).color),b=luminance(getComputedStyle(card).backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+  });
+  expect(contrast).toBeGreaterThanOrEqual(4.5);
+  const cover=page.locator('.mc-cv-lightwell');
+  await expect(cover).toHaveAttribute('data-matching-interior','lightwell');
+  await expect(cover.locator('.lightwell-glazing img')).toHaveAttribute('src',/lightwell-bloom\.webp$/);
+  await expect(cover.locator('.sig-logo')).toHaveCount(0);
+  const stage=page.locator('.signature-lightwell .compare-stage');
+  await stage.scrollIntoViewIfNeeded();
+  await expect.poll(()=>stage.locator('img').evaluateAll(imgs=>imgs.map(img=>img.naturalWidth))).toEqual([680,680]);
+  await stage.locator('[data-compare-handle]').press('ArrowRight');
+  await expect(stage.locator('[data-compare-handle]')).toHaveAttribute('aria-valuenow','52');
+  if(width===390)await testInfo.attach('lightwell-mobile',{body:await header.screenshot(),contentType:'image/png'});
+ }
+ await page.evaluate(()=>{
+  const b=templateExampleBusiness('inside','lightwell');b.design.showBanner=false;b.contacts.addressPublic=false;
+  document.querySelector('#app').innerHTML=signatureBrochure(b,true);
+ });
+ await expect(page.locator('.lightwell-scene .lightwell-glazing')).toHaveCount(0);
+ await expect(page.locator('.lightwell-dock button')).toHaveCount(6);
+ verify();
 });
