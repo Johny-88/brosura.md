@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
+ <title>Manual 50 mm lens</title>
+ <defs>
+  <radialGradient id="desk"><stop stop-color="#3c5351"/><stop offset="1" stop-color="#152526"/></radialGradient>
+  <linearGradient id="steel" x1="0%" y1="0%" x2="26%" y2="100%" gradientUnits="objectBoundingBox"><stop stop-color="#d3c5aa"/><stop offset=".32" stop-color="#939f97"/><stop offset=".62" stop-color="#62645d"/><stop offset="1" stop-color="#b9a88c"/></linearGradient>
+  <radialGradient id="glass" cx=".35" cy=".26" r=".73"><stop stop-color="#83b8a9"/><stop offset=".33" stop-color="#3b6d66"/><stop offset=".66" stop-color="#172d3a"/><stop offset=".94" stop-color="#121b28"/><stop offset="1" stop-color="#3c6260"/></radialGradient>
+  <pattern id="leather" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#242927"/><path d="M1 2l2 1m1 3l2-1" stroke="#b1a082" opacity=".29"/></pattern>
+  <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M0 32V0h32" fill="none" stroke="#a6ab9b" opacity=".18"/></pattern>
+  <filter id="shadow" x="-.3" width="1.6" y="-.4" height="2"><feGaussianBlur stdDeviation="14"/></filter>
+ </defs>
+ <rect width="800" height="450" fill="url(#desk)"/>
+ <rect x="43" y="39" width="714" height="370" fill="url(#grid)" stroke="#f1b275" stroke-opacity=".45"/>
+ <g stroke="#f1b275" opacity=".8" fill="none"><path d="M43 68V39h30m654 0h30v29M43 381v28h30m654 0h30v-28"/><path d="M63 226h29m-14-14v28m630-14h29m-14-14v28"/></g>
+ <g fill="#ebd6bb" opacity=".8" font-family="monospace" font-size="12" letter-spacing="2"><text x="62" y="66">CADRU 36 / OPTIC</text><text x="738" y="387" text-anchor="end">50 / 1.8</text></g>
+ <ellipse cx="407" cy="380" rx="254" ry="24" fill="#0b1010" opacity=".65" filter="url(#shadow)"/>
+ <g transform="translate(15 -27)">
+  <circle cx="400" cy="266" r="164" fill="#0c1113" stroke="#938f82" stroke-width="4"/>
+  <g transform="translate(400 266) scale(1.42)">
+   <circle r="106" fill="url(#leather)" stroke="#6c746d" stroke-width="5" stroke-dasharray="2 4"/>
+   <circle r="94" fill="#121a1d" stroke="#c7b496" stroke-width="1.5"/>
+   <circle r="77" fill="#263234" stroke="#687a74" stroke-width="3"/>
+   <circle r="66" fill="url(#glass)" stroke="#0b141a" stroke-width="4"/>
+   <circle r="48" fill="none" stroke="#78b7ab" opacity=".22" stroke-width="2"/>
+   <circle r="30" fill="none" stroke="#8fc0bd" opacity=".26"/>
+   <path d="M-41 -24a49 49 0 0 1 51-21M38 25a44 44 0 0 1-25 20" fill="none" stroke="#bae0cf" stroke-width="4" opacity=".38"/>
+   <text y="-81" fill="#d5c4aa" text-anchor="middle" font-size="10" letter-spacing="2.5" font-family="monospace">50 MM</text>
+   <text y="86" fill="#f1b275" text-anchor="middle" font-size="9" letter-spacing="3" font-family="monospace">1 : 1.8</text>
+   
+  </g></g>
+ </svg>

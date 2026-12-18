@@ -2876,3 +2876,41 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .item-payment-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;max-width:100%;width:fit-content;padding:7px 15px;border:1px solid var(--payment-bg);border-radius:9px;background:var(--payment-bg);color:var(--payment-ink);font-family:var(--design-font,inherit);font-size:14px;font-weight:650;line-height:1.25;text-decoration:none;box-sizing:border-box;margin:7px 0}.item-payment-button .icon{width:17px;height:17px;flex:none}.item-payment-button:focus-visible{outline:2px solid var(--payment-bg);outline-offset:3px}.payment-plus-setting{border:1px solid var(--line);border-radius:12px;padding:6px}.payment-plus-list{display:inline-flex;align-items:center;gap:6px;margin:6px 0 0 auto}.payment-plus-list small{font-size:10px;color:var(--muted)}.payment-plus-list .icon{width:16px;height:16px}
 
 .billing-product-example{display:grid;gap:6px;justify-items:center}.billing-product-example .signature-interior{width:min(100%,244px);padding:6px;border-radius:10px}.billing-product-example .sig-item-photo{max-height:142px}.billing-product-example small{color:var(--muted);font-size:12px}
+
+/* Darkroom: a framed 35 mm strip, with a workshop-ticket catalogue. */
+.signature-darkroom{--premium-radius:0;--sig-gap:24px;max-width:760px;border-radius:0}
+.signature-darkroom .premium-hero-darkroom{display:grid;gap:0;border-radius:0;padding:0;border:1px solid var(--premium-rule);background:var(--design-paper);color:var(--design-paper-ink);min-width:0}
+.signature-darkroom .darkroom-mast{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:clamp(12px,4cqw,25px)}
+.signature-darkroom .darkroom-mast .sig-logo{grid-column:2;grid-row:1;width:40px;height:40px;margin:0;border-radius:2px;border:1px solid var(--design-accent)}
+.signature-darkroom .darkroom-identity{grid-column:1;grid-row:1;min-width:0;text-align:left}
+.signature-darkroom .darkroom-identity .sig-meta{margin:0 0 4px;color:inherit;font:600 clamp(9px,2.5cqw,11px)/1.45 ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;text-align:left}
+.signature-darkroom .darkroom-identity .sig-brand{margin:0;color:inherit;font:750 clamp(27px,9.3cqw,64px)/.99 var(--design-font);letter-spacing:-.04em;overflow-wrap:anywhere;white-space:normal;text-align:left}
+:is(.signature-darkroom,.mc-cv-darkroom) .darkroom-film{display:grid;min-width:0;background:var(--design-bg);border-block:1px solid var(--premium-rule,var(--design-accent));padding:0 max(4px,2cqw)}
+:is(.signature-darkroom,.mc-cv-darkroom) .darkroom-film::before,:is(.signature-darkroom,.mc-cv-darkroom) .darkroom-film::after{content:"";height:clamp(4px,1.65cqw,10px);margin:clamp(3px,1cqw,6px) 0;background:repeating-linear-gradient(90deg,var(--design-accent) 0 10px,transparent 10px 16px);opacity:.68}
+.signature-darkroom .darkroom-film .sig-banner{width:100%;height:auto;aspect-ratio:16/9;margin:0;border-radius:0;max-height:none}
+.signature-darkroom .darkroom-film img,.mc-cv-darkroom .mc-photo img{width:100%;height:100%;object-fit:cover}
+.signature-darkroom .premium-hero-darkroom .brochure-slogan{margin:0;padding:11px clamp(12px,4cqw,25px);text-align:left;border:0;border-radius:0;background:none;color:inherit}
+.signature-darkroom .premium-hero-darkroom .brochure-slogan::before,.signature-darkroom .premium-hero-darkroom .brochure-slogan::after{display:none}
+.signature-darkroom .premium-hero-darkroom .brochure-slogan-text{font-size:clamp(12px,3.6cqw,17px);line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+.signature-darkroom .darkroom-dock{display:grid;place-items:center;min-width:0;padding:12px 2px;border-top:1px solid var(--premium-rule)}
+.signature-darkroom .sig-section-heading{border-bottom:1px solid var(--premium-accent-rule);padding-bottom:7px}
+.signature-darkroom .sig-section-heading h2{font-weight:700;letter-spacing:-.03em}
+.signature-darkroom .premium-catalogue-darkroom{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.signature-darkroom .premium-item-darkroom{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;padding:10px;min-width:0;border-radius:0;border:1px solid var(--premium-rule);background:var(--design-paper);color:var(--design-paper-ink)}
+.signature-darkroom .premium-item-darkroom.has-photo{grid-template-columns:minmax(0,35%) minmax(0,1fr)}
+.signature-darkroom .darkroom-ticket-head{display:flex;grid-column:1/-1;align-items:baseline;gap:8px;min-width:0;border-bottom:1px dashed var(--premium-accent-rule);padding-bottom:7px}
+.signature-darkroom .darkroom-ticket-head .sig-number{color:var(--design-accent);font-family:ui-monospace,monospace}
+.signature-darkroom .darkroom-ticket-title{min-width:0}
+.signature-darkroom .darkroom-ticket-title h3{margin:0;font-size:clamp(16px,4.9cqw,23px);letter-spacing:-.02em;overflow-wrap:anywhere}
+.signature-darkroom .premium-item-darkroom .premium-item-media{min-width:0;border-radius:0;align-self:start}
+.signature-darkroom .premium-item-darkroom .sig-item-photo{aspect-ratio:1.35;height:auto;border-radius:0;overflow:hidden}
+.signature-darkroom .premium-item-darkroom .sig-item-photo img{width:100%;height:100%;object-fit:cover}
+.signature-darkroom .darkroom-ticket-body{display:grid;align-content:start;gap:6px;min-width:0}
+.signature-darkroom .premium-item-darkroom>.premium-item-tools,.signature-darkroom .premium-item-darkroom>.sig-item-note{grid-column:1/-1}
+.signature-darkroom .premium-item-darkroom>.premium-item-tools{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin:0;padding-top:7px;border-top:1px dashed var(--premium-accent-rule)}
+.signature-darkroom .brochure-announcement{border-radius:0;border-inline-start:3px solid var(--design-accent)}
+.mc-cv-darkroom{grid-template-columns:minmax(0,1fr)!important;gap:0!important;padding:5cqw;border-radius:0!important;background:var(--design-paper)!important;color:var(--design-paper-ink)}
+.mc-cv-darkroom .mc-photo{width:100%;aspect-ratio:16/9;border-radius:0}
+.mc-cv-darkroom .mc-copy{padding:3.5cqw 0 0;background:none;color:inherit}
+.mc-cv-darkroom .mc-title{letter-spacing:-.045em}
+@container(min-width:570px){.signature-darkroom .premium-catalogue-darkroom{grid-template-columns:repeat(2,minmax(0,1fr))}}
