@@ -7,7 +7,7 @@ const origin='https://'+env.VERCEL_URL, backend=env.BROSURA_TEST_SUPABASE_URL;
 const {html,assets}=buildApplication(previewConfig(env));
 const business={id:'77000000-0000-4000-8000-000000000011',slug:'architecture-fixture',name:'Architecture Fixture Shop',category_key:'other',city:'Chișinău',published:true,access_status:'active',design:{},contact_details:{},brochure_content:{},description_ro:'Descriere de test',description_en:'Fixture description',slug_aliases:[]};
 const item={id:'77000000-0000-4000-8000-000000000021',business_id:business.id,kind:'product',category:'',title_ro:'Produs de test',title_en:'Fixture product',title_ru:'Тестовый товар',price:100,offer_price:80,offer_ends_at:'2099-01-01T00:00:00Z',published:true,moderation_hidden:false,deleted_at:null,sort_position:0,created_at:'2026-01-01T00:00:00Z'};
-async function setup(page,{paused=false,homepageAllowed=false,oauth=false,authRequests=[],catalogueRequests=[],discoveryBusinesses=[business],discoveryItems=[item],authenticatedRole=null,signupAccepted=false,savedSelections=[],sessionRequests=[],ownerWorkspace=null,adminCatalogue=null}={}){
+async function setup(page,{paused=false,homepageAllowed=false,oauth=false,authRequests=[],catalogueRequests=[],discoveryBusinesses=[business],discoveryItems=[item],authenticatedRole=null,signupAccepted=false,signupBodies=[],interests=['accessories','accounting','agriculture'],interestWrites=[],savedSelections=[],sessionRequests=[],ownerWorkspace=null,adminCatalogue=null}={}){
  const productionRequests=[];const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  await page.context().route('**/*',async route=>{
@@ -26,13 +26,14 @@ async function setup(page,{paused=false,homepageAllowed=false,oauth=false,authRe
    if(url.pathname.endsWith('/recover')){authRequests.push(url.href);return route.fulfill({headers,json:{}})}
    if(url.pathname.endsWith('/auth/v1/user')&&req.method()==='PUT'){sessionRequests.push('password-update:'+req.headers()['authorization']);return route.fulfill({headers,json:{id:'77000000-0000-4000-8000-000000000099',email:'fixture@example.invalid'}})}
    if(url.pathname.endsWith('/authorize')){authRequests.push(url.href);return route.fulfill({status:200,headers,contentType:'text/plain',body:'Mocked OAuth endpoint'});}
-   if(url.pathname.endsWith('/signup')&&signupAccepted){authRequests.push(url.href);return route.fulfill({headers,json:{user:{id:'77000000-0000-4000-8000-000000000098'}}})}
+   if(url.pathname.endsWith('/signup')&&signupAccepted){authRequests.push(url.href);signupBodies.push(req.postDataJSON());return route.fulfill({headers,json:{user:{id:'77000000-0000-4000-8000-000000000098'}}})}
    if(url.pathname.endsWith('/token')){authRequests.push(url.href);if(authenticatedRole){const user={id:'77000000-0000-4000-8000-000000000099',email:'fixture@example.invalid',user_metadata:{}};return route.fulfill({status:200,headers,json:{access_token:'mock-fixture-session-not-a-real-token',refresh_token:'mock-fixture-refresh',expires_in:3600,user}})}return route.fulfill({status:400,headers,json:{error_code:'invalid_credentials',msg:'Invalid login credentials'}});}
    if(authenticatedRole&&url.pathname.endsWith('/auth/v1/user'))return route.fulfill({headers,json:{id:'77000000-0000-4000-8000-000000000099',email:'fixture@example.invalid',user_metadata:{}}});
    if(authenticatedRole&&url.pathname.endsWith('/logout')){sessionRequests.push('logout');return route.fulfill({status:204,headers,body:''})}
    if(url.pathname.endsWith('/rpc/admin_mfa_status'))return route.fulfill({headers,json:{is_admin:authenticatedRole==='admin',required:false,elevated:false,activated:false,factors:[]}});
    if(url.pathname.endsWith('/rpc/is_brochure_admin')){sessionRequests.push('admin-role');return route.fulfill({headers,json:authenticatedRole==='admin'})}
-   if(url.pathname.endsWith('/rpc/get_visitor_interests'))return route.fulfill({headers,json:['accessories','accounting','agriculture']});
+   if(url.pathname.endsWith('/rpc/get_visitor_interests'))return route.fulfill({headers,json:interests});
+   if(url.pathname.endsWith('/rpc/save_visitor_interests')){const {p_keys}=req.postDataJSON();interestWrites.push(p_keys);return route.fulfill({headers,json:p_keys})}
    if(url.pathname.endsWith('/saved_selections')){sessionRequests.push('selections:'+req.method());return route.fulfill({headers,json:savedSelections})}
    if(ownerWorkspace&&url.pathname.endsWith('/rpc/brosura_workspace_v1')){
     const {p_action,p_data}=req.postDataJSON();ownerWorkspace.actions.push(p_action);
@@ -1668,4 +1669,45 @@ test('Ink Current uses offset panes and caption-over-photo cards for both catalo
  await expect(page.locator('.ink-dock button')).toHaveCount(6);
  await expect(page.locator('.premium-item-ink-current.no-photo')).toHaveCount(4);
  verify();
+});
+
+for(const choose of [false,true]){
+ test('visitor can register with '+(choose?'one category':'no categories'),async({page})=>{
+  const signupBodies=[],verify=await setup(page,{signupAccepted:true,signupBodies});
+  await page.goto(origin+'/cabinet');
+  const form=page.locator('#auth-form');
+  await form.locator('[name="name"]').fill('Fixture Visitor');
+  await form.locator('[name="phone"]').fill('+37369123456');
+  await form.locator('[name="email"]').fill('fixture@example.invalid');
+  await form.locator('[name="password"]').fill('SyntheticTestOnly123!');
+  await form.locator('button.btn').click();
+  const picker=page.locator('.interest-modal');
+  await expect(picker).toContainText(/opțional|optional/);
+  if(choose){await picker.locator('[data-interest-key="accessories"]').check();await picker.locator('[data-action="interest-save"]').click()}
+  else await picker.locator('[data-action="interest-skip"]').click();
+  await expect.poll(()=>signupBodies.map(body=>body.data.visitor_interest_keys)).toEqual([choose?['accessories']:[]]);
+  await expect(picker).toHaveCount(0);verify();
+ });
+}
+test('zero interests do not block the cabinet and visitors can save or clear interests',async({page})=>{
+ const interestWrites=[],verify=await setup(page,{authenticatedRole:'visitor',interests:[],interestWrites});
+ await page.goto(origin+'/cabinet');
+ if(await page.locator('#auth-form [name="name"]').count())await page.locator('[data-action="auth-switch"]').click();
+ const form=page.locator('#auth-form');
+ await form.locator('[name="email"]').fill('fixture@example.invalid');
+ await form.locator('[name="password"]').fill('SyntheticTestOnly123!');
+ await form.locator('button.btn').click();
+ await expect(page.locator('.visitor-profile')).toBeVisible();
+ await expect(page.locator('.interest-modal')).toHaveCount(0);
+ await page.locator('[data-action="interest-edit"]').click();
+ await page.locator('.interest-modal [data-interest-key="accessories"]').check();
+ await page.locator('#interest-save').click();
+ await expect(page.locator('.visitor-interest-tags span')).toHaveCount(1);
+ await page.locator('[data-action="interest-edit"]').click();
+ await page.locator('.interest-modal [data-interest-key="accessories"]').uncheck();
+ await page.locator('#interest-save').click();
+ await expect.poll(()=>interestWrites).toEqual([['accessories'],[]]);
+ await expect(page.locator('.visitor-interest-tags span')).toHaveCount(0);
+ await page.locator('.visitor-cabinet-nav a[href="/cabinet/favorites"]').click();
+ await expect(page.locator('.cabinet-empty')).toBeVisible();verify();
 });
