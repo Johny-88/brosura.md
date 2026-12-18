@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
+ <title>Film camera before restoration</title>
+ <defs>
+  <radialGradient id="desk"><stop stop-color="#6c4e34"/><stop offset="1" stop-color="#312721"/></radialGradient>
+  <linearGradient id="steel" x1="0%" y1="0%" x2="26%" y2="100%" gradientUnits="objectBoundingBox"><stop stop-color="#d3c5aa"/><stop offset=".32" stop-color="#907759"/><stop offset=".62" stop-color="#62645d"/><stop offset="1" stop-color="#b9a88c"/></linearGradient>
+  <radialGradient id="glass" cx=".35" cy=".26" r=".73"><stop stop-color="#897050"/><stop offset=".33" stop-color="#504930"/><stop offset=".66" stop-color="#172d3a"/><stop offset=".94" stop-color="#121b28"/><stop offset="1" stop-color="#3c6260"/></radialGradient>
+  <pattern id="leather" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#322a22"/><path d="M1 2l2 1m1 3l2-1" stroke="#b1a082" opacity=".29"/></pattern>
+  <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M0 32V0h32" fill="none" stroke="#a6ab9b" opacity=".18"/></pattern>
+  <filter id="shadow" x="-.3" width="1.6" y="-.4" height="2"><feGaussianBlur stdDeviation="14"/></filter>
+ </defs>
+ <rect width="800" height="450" fill="url(#desk)"/>
+ <rect x="43" y="39" width="714" height="370" fill="url(#grid)" stroke="#9f754d" stroke-opacity=".45"/>
+ <g stroke="#9f754d" opacity=".8" fill="none"><path d="M43 68V39h30m654 0h30v29M43 381v28h30m654 0h30v-28"/><path d="M63 226h29m-14-14v28m630-14h29m-14-14v28"/></g>
+ <g fill="#ebd6bb" opacity=".8" font-family="monospace" font-size="12" letter-spacing="2"><text x="62" y="66">CADRU 36 / 35 MM</text><text x="738" y="387" text-anchor="end">NR. 036</text></g>
+ <ellipse cx="407" cy="380" rx="254" ry="24" fill="#0b1010" opacity=".65" filter="url(#shadow)"/>
+ <g transform="translate(15 -27)">
+  <rect x="173" y="150" width="454" height="245" rx="22" fill="url(#steel)" stroke="#171d21" stroke-width="4"/>
+  <path d="M191 172h120l23-39h123l28 39h124v29H191Z" fill="url(#steel)" stroke="#22282b" stroke-width="3"/>
+  <path d="M190 225h421v128a17 17 0 0 1-17 17H207a17 17 0 0 1-17-17Z" fill="url(#leather)" stroke="#161d1e" stroke-width="3"/>
+  <rect x="217" y="133" width="48" height="16" rx="3" fill="#3e4546" stroke="#c0b096"/>
+  <rect x="545" y="124" width="61" height="25" rx="5" fill="#353b3e" stroke="#c0b096"/>
+  <path d="M551 128v17m7-17v17m7-17v17m7-17v17m7-17v17m7-17v17m7-17v17m7-17v17" stroke="#b1a28c" opacity=".6"/>
+  <rect x="524" y="179" width="69" height="28" rx="4" fill="#252c2d" stroke="#b7a285"/>
+  <rect x="530" y="184" width="57" height="17" rx="1" fill="#341f1d"/>
+  <path d="M202 232h81m-81 130h70m248 0h75m-63-130h61" fill="none" stroke="#9f754d" opacity=".4"/>
+  <text x="216" y="204" fill="#212729" font-size="15" letter-spacing="3" font-family="monospace" font-weight="bold">CADRU</text>
+  <g fill="none" stroke="#bca687" stroke-width="1.7"><path d="M204 219l33 -3m-4 9l8 -1" opacity=".6"/><path d="M621 212l31 -3m-4 9l8 -1" opacity=".6"/><path d="M199 305l24 -3m-4 9l8 -1" opacity=".6"/><path d="M620 323l35 -3m-4 9l8 -1" opacity=".6"/><path d="M294 352l47 -3m-4 9l8 -1" opacity=".6"/><path d="M568 151l42 -3m-4 9l8 -1" opacity=".6"/><path d="M343 132l17 -3m-4 9l8 -1" opacity=".6"/></g>
+ 
+  <circle cx="400" cy="276" r="116" fill="#0c1113" stroke="#938f82" stroke-width="4"/>
+  <g transform="translate(400 276) scale(1)">
+   <circle r="106" fill="url(#leather)" stroke="#6c746d" stroke-width="5" stroke-dasharray="2 4"/>
+   <circle r="94" fill="#121a1d" stroke="#c7b496" stroke-width="1.5"/>
+   <circle r="77" fill="#263234" stroke="#687a74" stroke-width="3"/>
+   <circle r="66" fill="url(#glass)" stroke="#0b141a" stroke-width="4"/>
+   <circle r="48" fill="none" stroke="#78b7ab" opacity=".22" stroke-width="2"/>
+   <circle r="30" fill="none" stroke="#8fc0bd" opacity=".26"/>
+   <path d="M-41 -24a49 49 0 0 1 51-21M38 25a44 44 0 0 1-25 20" fill="none" stroke="#bae0cf" stroke-width="4" opacity=".38"/>
+   <text y="-81" fill="#d5c4aa" text-anchor="middle" font-size="10" letter-spacing="2.5" font-family="monospace">50 MM</text>
+   <text y="86" fill="#9f754d" text-anchor="middle" font-size="9" letter-spacing="3" font-family="monospace">1 : 1.8</text>
+   <path d="M-43-17l19 10m-37 16l23-4M22 37l19-10m-14-54l14 14M-5-40l9 20" stroke="#dfb898" stroke-width="2" opacity=".7"/><circle r="64" fill="#c9a676" opacity=".19"/>
+  </g></g>
+ </svg>

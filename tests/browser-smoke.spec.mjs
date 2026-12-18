@@ -807,7 +807,8 @@ test('every selectable template and matched cover previews the optional before-a
      const b=templateExampleBusiness(side,p.id),pairs=comparisons(b);
      root.innerHTML=brochure(b,false,true);
      const section=root.querySelector('.sig-section-comparison'),slider=section?.querySelector('[data-compare-handle]'),images=section?.querySelectorAll('.compare-stage img'),caption=section?.querySelector('.compare-demo-caption')?.textContent||'';
-     out.push({id:p.id,side,locale,sections:b.design.sections.filter(k=>k==='comparison').length,pairs:pairs.length,demonstration:pairs.every(x=>x.demo===true&&x.before===x.after&&!!x.before),slider:slider?.getAttribute('role')==='slider'&&slider?.getAttribute('aria-valuenow')==='50',photos:images?.length===2&&images[0].src===images[1].src,caption:caption.includes({ro:'Secțiunea este opțională. O poți elimina',ru:'Раздел необязателен. Вы можете удалить',en:'This section is optional. You can remove it'}[locale])&&caption.includes({ro:'propriile fotografii reale',ru:'собственные реальные фотографии',en:'your own real photographs'}[locale])});
+     const illustrated=coverInteriorPairs[p.id]==='darkroom'||p.id==='darkroom';
+     out.push({id:p.id,side,locale,sections:b.design.sections.filter(k=>k==='comparison').length,pairs:pairs.length,demonstration:pairs.every(x=>x.demo===true&&(x.before!==x.after)===illustrated&&!!x.before&&!!x.after),slider:slider?.getAttribute('role')==='slider'&&slider?.getAttribute('aria-valuenow')==='50',photos:images?.length===2&&(images[0].src!==images[1].src)===illustrated,caption:caption.includes({ro:'Secțiunea este opțională. O poți elimina',ru:'Раздел необязателен. Вы можете удалить',en:'This section is optional. You can remove it'}[locale])&&caption.includes({ro:'propriile fotografii reale',ru:'собственные реальные фотографии',en:'your own real photographs'}[locale])});
     }
    }
   }finally{lang=previous}
@@ -1474,4 +1475,48 @@ test('new business cover help stays beside the selector and reserves a screensho
   expect(layout.height).toBeGreaterThan(100);expect(layout.afterText).toBe(true);expect(layout.beforeButton).toBe(true);await modal.getByRole('button',{name:'OK',exact:true}).click();await expect(modal).toHaveCount(0);
  }
  await inside.click();await expect(help).toHaveCount(0);await cover.click();await expect(help).toBeVisible();verify();
+});
+
+test('Darkroom uses its matched cover, working restoration slider and an aligned 3 + 4 toolbar',async({page},testInfo)=>{
+ const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
+ await mockSignIn(page,'/business/cabinet');
+ await expect(page.locator('#biz-details')).toBeVisible();
+ for(const width of [320,390,1440]){
+  await page.setViewportSize({width,height:844});
+  const demo=await page.evaluate(()=>{
+   const id='darkroom',coverId=interiorCoverPairs[id],b=templateExampleBusiness('inside',id),cover=templateExampleBusiness('cover',coverId);
+   const app=document.querySelector('#app');app.className='public-brochure-page';app.innerHTML=signatureBrochure(b,true)+matchedCoverRender(cover,cover.design,coverPreset(coverId),true);
+   return {brand:b.name,coverBrand:cover.name,coverId,selectable:['inside','cover'].every(side=>availableTemplatePresets(side).some(p=>p.id===(side==='inside'?id:coverId)))};
+  });
+  expect(demo).toEqual({brand:'Cadru 36',coverBrand:'Cadru 36',coverId:'cv-darkroom',selectable:true});
+  const toolbar=page.locator('.darkroom-dock .brochure-header-tools');
+  const layout=await toolbar.evaluate(node=>{
+   const bs=[...node.querySelectorAll('button')],r=bs.map(b=>b.getBoundingClientRect()),d=node.querySelector('.brochure-tools-divider').getBoundingClientRect();
+   return {actions:bs.map(b=>b.dataset.kind||b.dataset.action),aligned:r.every(b=>Math.abs(b.y-r[0].y)<1&&b.width>=26),split:d.left-r[2].right>=6&&r[3].left-d.right>=6,overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth};
+  });
+  expect(layout).toEqual({actions:['contacts','hours','address','favorites','webFollows','alerts','share'],aligned:true,split:true,overflow:false});
+  await expect(page.locator('.signature-darkroom .premium-item-darkroom')).toHaveCount(3);
+  const cover=page.locator('.mc-cv-darkroom');
+  await expect(cover).toHaveAttribute('data-matching-interior','darkroom');
+  await expect(cover.locator('.mc-title')).toHaveText('Cadru 36');
+  await expect(cover.locator('.darkroom-film img')).toHaveAttribute('src',/darkroom-restored\.svg$/);
+  if(width===390)await testInfo.attach('darkroom-mobile',{body:await page.locator('header.premium-hero-darkroom').screenshot(),contentType:'image/png'});
+  const stage=page.locator('.signature-darkroom .compare-stage');
+  await stage.scrollIntoViewIfNeeded();
+  await expect.poll(()=>stage.locator('img').evaluateAll(imgs=>imgs.map(img=>img.complete&&img.naturalWidth>0))).toEqual([true,true]);
+  await expect(stage.locator('.compare-before')).toHaveAttribute('src',/darkroom-before\.svg$/);
+  const handle=stage.locator('[data-compare-handle]');
+  await expect(handle).toHaveAttribute('aria-valuenow','50');
+  await handle.press('ArrowRight');
+  await expect(handle).toHaveAttribute('aria-valuenow','52');
+ }
+ await page.evaluate(()=>{
+  const b=templateExampleBusiness('inside','darkroom');b.contacts.addressPublic=false;b.design.showBanner=false;b.name='International Analogue Equipment Repair Workshop';
+  document.querySelector('#app').innerHTML=signatureBrochure(b,true);
+ });
+ await expect(page.locator('.darkroom-dock button')).toHaveCount(6);
+ await expect(page.locator('.darkroom-dock .brochure-tools-divider')).toBeVisible();
+ await expect(page.locator('.premium-hero-darkroom .darkroom-film')).toHaveCount(0);
+ verify();
 });
