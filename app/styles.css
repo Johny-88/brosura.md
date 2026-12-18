@@ -1449,11 +1449,14 @@
 .biz-workspace .statistics-period{gap:4px;padding:4px;background:var(--dash-subtle);border:1px solid var(--line);border-radius:10px;margin:14px 0 18px;max-width:480px}
 .biz-workspace .statistics-period button{border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:550;border-radius:7px;min-height:36px;padding:8px 4px}
 .biz-workspace .statistics-period button[aria-pressed=true]{color:var(--accent);background:var(--dash-surface);box-shadow:0 1px 4px #00000012;font-weight:700}
-.biz-workspace .statistics-section{margin:20px 0;border:1px solid var(--line);border-radius:var(--dash-inner-radius);padding:16px;overflow:hidden}
-.biz-workspace .statistics-table-head{background:var(--dash-subtle);border-radius:7px;padding:10px 9px}
-.biz-workspace .statistics-table-row:not(.statistics-table-head){padding:13px 9px}
+.biz-workspace .statistics-section{margin:14px 0;border:1px solid var(--line);border-radius:var(--dash-inner-radius);padding:14px 16px 0;background:var(--dash-surface)}
+.biz-workspace .statistics-section>h3{margin:0 0 8px;padding-inline-start:9px;border-inline-start:2px solid var(--accent);font-size:15px;line-height:1.3}
+.biz-workspace .statistics-table-row{grid-template-columns:minmax(0,1fr) repeat(2,minmax(0,clamp(68px,25%,104px)));gap:8px;padding:10px 0}
+.biz-workspace .statistics-table-head{align-items:end;font-weight:550;padding:5px 0 7px}
+.biz-workspace .statistics-table-head>span,.biz-workspace .statistics-table-row>b{overflow-wrap:anywhere}
 .biz-workspace .statistics-table-row:last-child{border-bottom:0}
 .biz-workspace .statistics-table-row>b{font-weight:600;font-size:16px}
+.biz-workspace .statistics-section>p{margin:0;padding:4px 0 12px}
 .biz-workspace .statistics-note{font-size:12px;line-height:1.6}
 .biz-workspace .channel-tabs.audience-sub-nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;grid-auto-rows:1fr;align-items:stretch}
 .biz-workspace .channel-tabs.audience-sub-nav>button{
@@ -1527,9 +1530,9 @@
  .biz-workspace .campaign-round-choice strong{text-align:center;font-size:11px}
  .biz-workspace .campaign-round-icon{width:38px;flex-basis:38px}
  .biz-workspace .campaign-round-icon .icon{width:20px;height:20px}
- .biz-workspace :is(.statistics-section,.campaign-summary,.campaign-editor,.business-notice-form,.section-item-picker,.template-text-editor,.biz-form.section-editor){padding:12px}
- .biz-workspace .statistics-table-row:not(.statistics-table-head){padding:11px 2px}
- .biz-workspace .statistics-table-head{padding:8px 4px}
+ .biz-workspace :is(.campaign-summary,.campaign-editor,.business-notice-form,.section-item-picker,.template-text-editor,.biz-form.section-editor){padding:12px}
+ .biz-workspace .statistics-section{padding:12px 12px 0}
+ .biz-workspace .statistics-table-row{grid-template-columns:minmax(0,1fr) repeat(2,minmax(0,28%));gap:6px}
  .biz-workspace .statistics-table-row>b{font-size:14px}
  .biz-workspace .audience-rows{padding:0 10px}
 }
