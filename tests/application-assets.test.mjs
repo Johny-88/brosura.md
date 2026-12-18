@@ -69,3 +69,11 @@ test('delivery size budgets prevent accidental growth of the shared application'
   }
  }
 });
+
+test('Lightwell demo photos are local WebP assets within their mobile weight budget',()=>{
+ const {assets}=buildApplication(null);
+ const files=['bloom','bloom-mono','archive'].map(id=>assets['/assets/lightwell-'+id+'.webp']);
+ assert(files.every(x=>x?.contentType==='image/webp'&&Buffer.isBuffer(x.body)&&x.body.subarray(8,12).toString()==='WEBP'));
+ assert(files[0].body.length<=90_000);
+ assert(files.reduce((n,x)=>n+x.body.length,0)<=225_000);
+});
