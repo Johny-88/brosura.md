@@ -7,7 +7,7 @@ const origin='https://'+env.VERCEL_URL, backend=env.BROSURA_TEST_SUPABASE_URL;
 const {html,assets}=buildApplication(previewConfig(env));
 const business={id:'77000000-0000-4000-8000-000000000011',slug:'architecture-fixture',name:'Architecture Fixture Shop',category_key:'other',city:'Chișinău',published:true,access_status:'active',design:{},contact_details:{},brochure_content:{},description_ro:'Descriere de test',description_en:'Fixture description',slug_aliases:[]};
 const item={id:'77000000-0000-4000-8000-000000000021',business_id:business.id,kind:'product',category:'',title_ro:'Produs de test',title_en:'Fixture product',title_ru:'Тестовый товар',price:100,offer_price:80,offer_ends_at:'2099-01-01T00:00:00Z',published:true,moderation_hidden:false,deleted_at:null,sort_position:0,created_at:'2026-01-01T00:00:00Z'};
-async function setup(page,{paused=false,homepageAllowed=false,oauth=false,authRequests=[],catalogueRequests=[],discoveryBusinesses=[business],discoveryItems=[item],authenticatedRole=null,signupAccepted=false,signupBodies=[],interests=['accessories','accounting','agriculture'],interestWrites=[],savedSelections=[],sessionRequests=[],ownerWorkspace=null,adminCatalogue=null}={}){
+async function setup(page,{paused=false,homepageAllowed=false,oauth=false,authRequests=[],catalogueRequests=[],discoveryBusinesses=[business],discoveryItems=[item],authenticatedRole=null,authMetadata={},signupAccepted=false,signupBodies=[],interests=['accessories','accounting','agriculture'],interestWrites=[],savedSelections=[],sessionRequests=[],ownerWorkspace=null,adminCatalogue=null}={}){
  const productionRequests=[];const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  await page.context().route('**/*',async route=>{
@@ -27,8 +27,8 @@ async function setup(page,{paused=false,homepageAllowed=false,oauth=false,authRe
    if(url.pathname.endsWith('/auth/v1/user')&&req.method()==='PUT'){sessionRequests.push('password-update:'+req.headers()['authorization']);return route.fulfill({headers,json:{id:'77000000-0000-4000-8000-000000000099',email:'fixture@example.invalid'}})}
    if(url.pathname.endsWith('/authorize')){authRequests.push(url.href);return route.fulfill({status:200,headers,contentType:'text/plain',body:'Mocked OAuth endpoint'});}
    if(url.pathname.endsWith('/signup')&&signupAccepted){authRequests.push(url.href);signupBodies.push(req.postDataJSON());return route.fulfill({headers,json:{user:{id:'77000000-0000-4000-8000-000000000098'}}})}
-   if(url.pathname.endsWith('/token')){authRequests.push(url.href);if(authenticatedRole){const user={id:'77000000-0000-4000-8000-000000000099',email:'fixture@example.invalid',user_metadata:{}};return route.fulfill({status:200,headers,json:{access_token:'mock-fixture-session-not-a-real-token',refresh_token:'mock-fixture-refresh',expires_in:3600,user}})}return route.fulfill({status:400,headers,json:{error_code:'invalid_credentials',msg:'Invalid login credentials'}});}
-   if(authenticatedRole&&url.pathname.endsWith('/auth/v1/user'))return route.fulfill({headers,json:{id:'77000000-0000-4000-8000-000000000099',email:'fixture@example.invalid',user_metadata:{}}});
+   if(url.pathname.endsWith('/token')){authRequests.push(url.href);if(authenticatedRole){const user={id:'77000000-0000-4000-8000-000000000099',email:'fixture@example.invalid',user_metadata:authMetadata};return route.fulfill({status:200,headers,json:{access_token:'mock-fixture-session-not-a-real-token',refresh_token:'mock-fixture-refresh',expires_in:3600,user}})}return route.fulfill({status:400,headers,json:{error_code:'invalid_credentials',msg:'Invalid login credentials'}});}
+   if(authenticatedRole&&url.pathname.endsWith('/auth/v1/user'))return route.fulfill({headers,json:{id:'77000000-0000-4000-8000-000000000099',email:'fixture@example.invalid',user_metadata:authMetadata}});
    if(authenticatedRole&&url.pathname.endsWith('/logout')){sessionRequests.push('logout');return route.fulfill({status:204,headers,body:''})}
    if(url.pathname.endsWith('/rpc/admin_mfa_status'))return route.fulfill({headers,json:{is_admin:authenticatedRole==='admin',required:false,elevated:false,activated:false,factors:[]}});
    if(url.pathname.endsWith('/rpc/is_brochure_admin')){sessionRequests.push('admin-role');return route.fulfill({headers,json:authenticatedRole==='admin'})}
@@ -1710,4 +1710,45 @@ test('zero interests do not block the cabinet and visitors can save or clear int
  await expect(page.locator('.visitor-interest-tags span')).toHaveCount(0);
  await page.locator('.visitor-cabinet-nav a[href="/cabinet/favorites"]').click();
  await expect(page.locator('.cabinet-empty')).toBeVisible();verify();
+});
+
+for(const width of [390,1440]){
+ test('business landing shows one full brochure and public template selection ('+width+'px)',async({page})=>{
+  await page.setViewportSize({width,height:880});
+  const signupBodies=[],verify=await setup(page,{signupAccepted:true,signupBodies});
+  await page.goto(origin+'/business');
+  await expect(page.locator('.landing-hero-copy > h1')).toHaveText('Tot ce oferi, într-un singur link.');
+  await expect(page.locator('.landing-hero .landing-phone-interior')).toHaveCount(1);
+  await expect(page.locator('.landing-hero .landing-note')).toContainText('99 lei');
+  await page.locator('.landing-hero .landing-example-open').click();
+  const overlay=page.locator('.brochure-preview-overlay');
+  await expect(overlay).toContainText('Sticla Vie');
+  await expect(overlay.locator('[data-landing-template-start]')).toBeVisible();
+  await overlay.locator('.preview-close').click();
+  await expect(overlay).toHaveCount(0);
+  await page.locator('#landing-examples summary').click();
+  const gallery=page.locator('#landing-examples details');
+  expect(await gallery.locator('.preset-choice').count()).toBeGreaterThan(30);
+  await gallery.locator('[data-key="inside:ink-current"]').click();
+  await expect(overlay).toContainText('Hârtie pe Apă');
+  await overlay.locator('[data-landing-template-start]').click();
+  await expect(page).toHaveURL(/\/business\/cabinet\?lang=ro&template=ink-current$/);
+  const form=page.locator('#auth-form');
+  await form.locator('[name="name"]').fill('Fixture Owner');
+  await form.locator('[name="business_name"]').fill('Fixture Workshop');
+  await form.locator('[name="phone"]').fill('+37369123456');
+  await form.locator('[name="email"]').fill('fixture@example.invalid');
+  await form.locator('[name="password"]').fill('SyntheticTestOnly123!');
+  await form.locator('button.btn').click();
+  await expect.poll(()=>signupBodies.map(x=>x.data.landing_template_id)).toEqual(['ink-current']);
+  verify();
+ });
+}
+test('new business setup restores the chosen landing template after email confirmation',async({page})=>{
+ const verify=await setup(page,{authenticatedRole:'business',authMetadata:{landing_template_id:'lightwell',business_name:'Fixture Studio'},discoveryBusinesses:[],discoveryItems:[]});
+ await mockSignIn(page,'/business/cabinet');
+ await expect(page.locator('#new-business')).toBeVisible();
+ await expect(page.locator('[data-setup-template]')).toContainText('Lightwell');
+ await expect(page.locator('.setup-template-gallery [data-key="inside:lightwell"]')).toHaveAttribute('aria-pressed','true');
+ verify();
 });
