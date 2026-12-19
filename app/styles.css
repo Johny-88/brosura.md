@@ -1762,7 +1762,7 @@ html.has-workspace-action-bar .workspace-action-bar{background:var(--paper)}
 .business-landing .landing-showcase-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,4vw,56px);max-width:990px;margin:0 auto}
 .business-landing .landing-example{text-align:center;min-width:0}
 .business-landing .landing-example h3{color:var(--land-ink);font-family:Georgia,serif;font-weight:500;font-size:21px;margin:18px 0 6px}
-.business-landing .landing-example-open{font:600 13px Inter,Arial,sans-serif;color:var(--land-gold);background:none;border:0;padding:10px;cursor:pointer}
+.business-landing .landing-example-open{font:600 13px Inter,Arial,sans-serif;color:var(--land-gold);background:none;border:0;padding:10px;cursor:pointer;white-space:nowrap}
 .business-landing .landing-demo-note{text-align:center;font-size:12px;margin:15px 0 0}
 .business-landing .landing-feature-strip,.business-landing .landing-sector-strip{display:flex;justify-content:center;flex-wrap:wrap;gap:10px}
 .business-landing .landing-feature-strip>span,.business-landing .landing-sector-strip>span{background:var(--land-card);border:1px solid var(--land-line);padding:11px 15px;border-radius:9px;font-size:13px;line-height:1.4}
@@ -1834,7 +1834,16 @@ html.has-workspace-action-bar .workspace-action-bar{background:var(--paper)}
 .business-landing .landing-hardware-buttons:after{content:"";position:absolute;right:-2px;top:30%;height:11%;width:3px;border-radius:2px;background:linear-gradient(90deg,#a99c85,#51483f)}
 .business-landing .landing-phone-hit{border-radius:inherit}
 .business-landing .landing-hero-devices{padding:26px 5px 42px}
-.business-landing .landing-phone{max-width:270px;margin:auto}
+.business-landing .landing-phone{width:min(270px,calc((100vw - 152px)/3));margin:auto}
+@media(max-width:760px){
+ .business-landing{--landing-phone-width:min(240px,70vw)}
+ .business-landing .landing-phone{width:var(--landing-phone-width)}
+ .business-landing .landing-showcase-grid{grid-template-columns:repeat(3,var(--landing-phone-width));overflow-x:auto;scroll-snap-type:x mandatory;padding:10px 8% 20px}
+ .business-landing .landing-showcase-grid .landing-example{scroll-snap-align:center}
+}
+.business-landing .landing-plan-grid h4{margin:4px 0 0;color:var(--land-ink);font-size:14px}
+.business-landing .landing-plan-included{display:grid;gap:5px;margin:0 0 4px;padding-inline-start:17px;color:var(--land-muted);font-size:13px;line-height:1.5}
+.business-landing .landing-plan-included li::marker{color:var(--land-gold)}
 .business-landing .landing-gallery-trigger{margin:8px auto}
 #landing-gallery{inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;background:var(--paper);color:var(--ink);overscroll-behavior:contain}
 #landing-gallery>.brochure-preview-top{position:sticky;top:0;z-index:2}

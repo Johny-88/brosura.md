@@ -1722,9 +1722,21 @@ for(const width of [390,1440]){
   await expect(page.locator('.landing-hero-copy')).not.toContainText(/\d+ lei/);
   await expect(page.locator('.landing-plan-section')).toContainText('89 lei');
   await expect(page.locator('.landing-plan-section')).toContainText('40 de zile gratuite');
+  await expect(page.getByRole('heading',{name:'De ce ai nevoie de o broșură?'})).toBeVisible();
+  await expect(page.locator('.landing-plan-included')).toContainText('Listare în directorul public Broșura.md');
+  await expect(page.locator('.landing-plan-included li')).toHaveCount(6);
   await expect(page.locator('.landing-showcase-grid .landing-phone-window')).toHaveCount(3);
-  const shells=await page.locator('.landing-hero .landing-phone-window, .landing-showcase-grid .landing-phone-window').evaluateAll(nodes=>nodes.map(el=>[el.className,getComputedStyle(el).aspectRatio,getComputedStyle(el).borderRadius]));
-  expect(shells).toEqual(Array(4).fill(shells[0]));
+  for(const viewportWidth of width===390?[320,390,560,760,768]:[width]){
+   await page.setViewportSize({width:viewportWidth,height:880});
+   const shells=await page.locator('.landing-phone').evaluateAll(nodes=>nodes.map(el=>{
+    const {width,height}=el.getBoundingClientRect(),frame=getComputedStyle(el),screen=getComputedStyle(el.querySelector('.landing-phone-window'));
+    return [Math.round(width),Math.round(height),frame.borderRadius,frame.backgroundImage,screen.borderWidth,screen.borderRadius];
+   }));
+   expect(shells).toEqual(Array(4).fill(shells[0]));
+   const buttons=await page.locator('.landing-showcase-grid .landing-example-open').evaluateAll(nodes=>nodes.map(el=>[getComputedStyle(el).whiteSpace,el.scrollWidth<=el.clientWidth]));
+   expect(buttons).toEqual(Array(3).fill(['nowrap',true]));
+  }
+  await page.setViewportSize({width,height:880});
   await page.locator('.landing-hero .landing-example-open').click();
   const overlay=page.locator('.brochure-preview-overlay');
   await expect(overlay).toContainText('Aurelle Joaillerie');
