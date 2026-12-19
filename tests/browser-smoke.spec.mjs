@@ -1945,7 +1945,7 @@ test('Vitrine pairs a matted hero with a readable catalogue and matched cover',a
   for(const section of ['products','services']){
    const cards=root.locator('.sig-section-'+section+' .premium-item-vitrine');
    await expect(cards).toHaveCount(2);
-   await expect(cards.first().locator('.item-details-link')).toBeVisible();
+   await expect(cards.first().locator('.item-details-link')).toHaveCount(0);
    expect(await cards.first().evaluate(el=>{
     const r=s=>el.querySelector(s).getBoundingClientRect();
     return r('.premium-item-details').right<=r('.premium-item-media').left&&r('.premium-item-tools').top>=r('.vitrine-entry').bottom;
@@ -2079,5 +2079,27 @@ test('exiting a preview or its nested popup returns to the prior scroll position
  await open.click();await expect(preview).toBeVisible();
  await page.goBack();await expect(preview).toHaveCount(0);
  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBe(start);
+ verify();
+});
+
+test('short catalogue copy stays readable without a redundant details link',async({page})=>{
+ const verify=await setup(page);
+ await page.goto(origin+'/architecture-fixture');
+ await expect(page.locator('#app')).toContainText(item.title_ro);
+ const pairs=await page.evaluate(()=>Object.entries(interiorCoverPairs));
+ const description_ro='Mobilier din lemn masiv, realizat la comandă, în atelierul nostru din Chișinău.';
+ const product={...item,description_ro,offer_price:null,offer_ends_at:null,image_url:null};
+ const service={...product,id:'77000000-0000-4000-8000-000000000022',kind:'service'};
+ await page.setViewportSize({width:320,height:800});
+ for(const [inside,cover] of pairs){
+  const b={...business,design:{inside,cover,sections:['profile','products','services']}};
+  const r=renderPublicPage('/architecture-fixture',[b],[product,service],previewConfig(env));
+  const result=await page.evaluate(({markup,description})=>{
+   const app=document.querySelector('#app');app.classList.add('public-brochure-page');app.innerHTML=markup;
+   return {links:app.querySelectorAll('.item-details-link').length,copies:app.textContent.split(description).length-1,
+    clipped:[...app.querySelectorAll('.sig-item-copy')].some(p=>p.scrollHeight>p.clientHeight+1)};
+  },{markup:r.html,description:description_ro});
+  expect(result,inside).toEqual({links:inside==='ink-current'?2:0,copies:inside==='ink-current'?0:2,clipped:false});
+ }
  verify();
 });
