@@ -437,10 +437,14 @@ test('preview uses unsaved profile and catalogue data without saving, including 
  const preview=page.locator('.brochure-preview-overlay');
  await expect(preview.locator('.brochure-preview-interior')).toContainText('Unsaved studio');
  await expect(preview.locator('.brochure-preview-interior')).toContainText('Unsaved product');
- const top=preview.locator('.brochure-preview-top');
- const layout=await top.locator('button').evaluateAll(els=>els.map(e=>{const r=e.getBoundingClientRect();return {y:Math.round(r.y+r.height/2),x:r.x,right:r.right,h:r.height}}));
- expect(layout).toHaveLength(4);expect(new Set(layout.map(r=>r.y)).size).toBe(1);
- expect(layout.every(r=>r.x>=0&&r.right<=320&&r.h>=40)).toBe(true);
+ const top=preview.locator('.brochure-preview-top'),controls=preview.locator('[data-template-preview-controls]');
+ await expect(top.locator('button')).toHaveCount(1);
+ await expect(top.getByRole('button',{name:'Închide'})).toBeVisible();
+ await expect(controls.locator('p')).toHaveCount(0);
+ const layout=await controls.locator('button').evaluateAll(els=>els.map(e=>{const r=e.getBoundingClientRect();return {y:Math.round(r.y),x:r.x,right:r.right,h:r.height}}));
+ expect(layout).toHaveLength(3);expect(new Set(layout.map(r=>r.y)).size).toBe(1);
+ const topBox=await top.boundingBox();expect(layout[0].y).toBeGreaterThanOrEqual(topBox.y+topBox.height);
+ expect(layout.every(r=>r.x>=0&&r.right<=320&&r.h>=32&&r.h<=36)).toBe(true);
  await preview.locator('[data-action="template-preview-mode"][data-key="template"]').click();
  await expect(preview.locator('.brochure-preview-interior')).not.toContainText('Unsaved studio');
  await preview.locator('[data-action="template-preview-mode"][data-key="business"]').click();
@@ -460,10 +464,10 @@ test('preview uses unsaved profile and catalogue data without saving, including 
  verify();
 });
 
-test('publishing from the sample applies the selected template to the owner’s unsaved content, not sample content',async({page})=>{
+for(const width of [320,1440])test('publishing from template preview uses the dashboard success popup at '+width+'px',async({page})=>{
  const ownerWorkspace={business:{...business},pending:{},items:[{...item}],actions:[],design:null};
  const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
- await page.setViewportSize({width:1440,height:900});await mockSignIn(page,'/business/cabinet');
+ await page.setViewportSize({width,height:900});await mockSignIn(page,'/business/cabinet');
  await page.locator('#biz-details [name="name"]').fill('Studio published from preview');
  await page.locator('.workspace-sub-nav [data-key="products"]').click();
  await page.locator('[data-action="biz-item-edit"]').first().click();
@@ -474,26 +478,37 @@ test('publishing from the sample applies the selected template to the owner’s 
  const preview=page.locator('.brochure-preview-overlay');
  await expect(preview.locator('[data-action="template-preview-mode"][data-key="template"]')).toHaveAttribute('aria-pressed','true');
  expect(ownerWorkspace.pending).toEqual({});
+ await preview.locator('[data-action="template-preview-mode"][data-key="business"]').click();
+ await preview.locator('[data-action="template-preview-mode"][data-key="template"]').click();
  await preview.getByRole('button',{name:'Publică',exact:true}).click();
- await expect(page.locator('#brochure-published-title')).toBeVisible();
+ const confirmation=page.getByRole('dialog',{name:'Broșura ta a fost publicată!'});
+ await expect(confirmation).toBeVisible();
+ expect(await page.evaluate(()=>Boolean(history.state?.brosuraPreview))).toBe(false);
+ const previewPopup=await confirmation.evaluate(el=>el.outerHTML);
  await expect(preview).toHaveCount(0);
  expect(ownerWorkspace.actions.filter(a=>a==='publish')).toHaveLength(1);
  expect(ownerWorkspace.business).toMatchObject({name:'Studio published from preview',design:{inside:'lightwell'}});
  expect(ownerWorkspace.items[0].title_ro).toBe('Product published from preview');
- await page.locator('#modal-root [data-action="close"]').click();await expect(page.locator('.workspace-heading h1')).toContainText('Studio published from preview');
+ await confirmation.getByRole('button',{name:'OK'}).click();await expect(page.locator('.workspace-heading h1')).toContainText('Studio published from preview');
+ await page.locator('.workspace-action-bar').getByRole('button',{name:'Publică',exact:true}).click();
+ await expect(confirmation).toBeVisible();
+ expect(await confirmation.evaluate(el=>el.outerHTML)).toBe(previewPopup);
  verify();
 });
 
-for(const inside of ['lightwell','bloom','nordic-linen','accordion'])test('checkout and details share a separate card footer: '+inside,async({page})=>{
+for(const inside of ['lightwell','bloom','nordic-linen','accordion'])test('checkout appears only after opening product or service details: '+inside,async({page})=>{
  const fixture={...business,design:{inside}},link='https://shop.example.invalid/checkout',rows=[{...item,destination_url:link},{...item,id:'77000000-0000-4000-8000-000000000022',kind:'service',destination_url:link}];
  const verify=await setup(page,{discoveryBusinesses:[fixture],discoveryItems:rows});
  await page.setViewportSize({width:320,height:780});await page.goto(origin+'/architecture-fixture');
- const footers=page.locator('.catalogue-checkout:has(.item-payment-button)');
- await expect(footers).toHaveCount(2);
- for(const footer of await footers.all()){
-  await expect(footer.locator('.item-payment-button')).toHaveAttribute('href',link);
-  const result=await footer.evaluate(el=>{const card=el.closest('[data-offer-item],.agency-product-card'),f=el.getBoundingClientRect(),buy=el.querySelector('.item-payment-button').getBoundingClientRect(),details=el.querySelector('.item-details-link').getBoundingClientRect(),icons=card?.querySelector('.page-actions');return {aligned:Math.abs((buy.top+buy.bottom-details.top-details.bottom)/2)<2,contained:buy.left>=f.left-1&&details.right<=f.right+1,nonOverlapping:details.left>=buy.right,iconsSeparate:!!icons&&!el.contains(icons)&&icons.getBoundingClientRect().bottom<=f.top+1}});
-  expect(result).toEqual({aligned:true,contained:true,nonOverlapping:true,iconsSeparate:true});
+ const checkout=page.locator('a.item-payment-button');
+ for(const [index,row] of rows.entries()){
+  await expect(checkout).toHaveCount(0);
+  await expect(page.locator('.item-details-link')).toHaveCount(2);
+  await page.locator('.item-details-link').nth(index).click();
+  await expect(page).toHaveURL(origin+'/architecture-fixture/'+row.id);
+  await expect(checkout).toHaveAttribute('href',link);
+  await expect(checkout).toHaveText(row.kind==='service'?/Plătește/:/Cumpără/);
+  await page.goBack();await expect(page).toHaveURL(origin+'/architecture-fixture');
  }
  verify();
 });
@@ -771,7 +786,7 @@ for(const plan of ['standard','plus'])test('push and checkout links are included
  await page.locator('.workspace-main-nav [data-key="campaigns"]').click();await expect(page.locator('.campaign-frequency')).toContainText('72');await expect(page.locator('[data-action="biz-notice-new"]')).toBeEnabled();await expect(page.locator('.billing-modal')).toHaveCount(0);
  await page.locator('[data-action="biz-notice-channel"][data-key="sms"]').click();const modal=page.locator('.billing-modal');await expect(modal).toContainText('Business Plus');await expect(modal).toContainText('În curând');await expect(modal).not.toContainText(/furnizor|provider|plăți online|Buton de plată|Cumpără/i);await expect(modal.locator('[data-payment-demo]')).toHaveCount(0);await modal.locator('[data-action="close"]').last().click();
  await page.locator('.workspace-main-nav [data-key="details"]').click();await page.locator('.workspace-sub-nav [data-key="products"]').click();const row=page.locator('.catalog-editor-row').first();await expect(row.locator('.catalog-editor-actions button')).toHaveCount(3);await expect(row.getByRole('button',{name:'Buton de plată'})).toHaveCount(0);
- await page.setViewportSize({width:320,height:740});await row.getByRole('button',{name:'Editează',exact:true}).click();await page.locator('#biz-item').getByRole('switch',{name:'Buton de plată'}).click();await expect(modal).toContainText('Buton de plată');await expect(modal).toContainText('PayPal, maib');await expect(modal).toContainText('redirecționează clientul către pagina ta de plată');await expect(modal).toContainText('nu procesează plăți și nu colectează datele cardului sau alte date de plată');await expect(modal).not.toContainText('În curând');await expect(modal.locator('[data-payment-demo]')).toBeVisible();await expect(modal.locator('[data-payment-demo][href]')).toHaveCount(0);await expect(modal).not.toContainText(/Campanii SMS|abonaților tăi/i);const example=modal.locator('[data-payment-product-example]');await expect(example.locator('.sig-item-bloom .sig-item-photo img')).toBeVisible();await expect(example.locator('.sig-item-bloom h3')).toContainText('Vază');await expect(example.locator('.sig-item-bloom .price')).toContainText('1.280 lei');await expect(example.locator('.sig-item-bloom [data-payment-demo]')).toContainText('Cumpără');await expect(example.locator('a,button,[data-action]')).toHaveCount(0);const card=example.locator('.boutique-info'),icons=card.locator('.page-actions .iconbtn'),buy=card.locator('[data-payment-demo]'),details=card.locator('.item-details-link'),copy=card.locator('.sig-item-copy');await expect(icons).toHaveCount(4);const compact=await card.evaluate(el=>{const icons=[...el.querySelectorAll('.page-actions .iconbtn')].map(x=>x.getBoundingClientRect()),buy=el.querySelector('[data-payment-demo]').getBoundingClientRect(),details=el.querySelector('.item-details-link').getBoundingClientRect(),copy=el.querySelector('.sig-item-copy').getBoundingClientRect(),actions=el.querySelector('.page-actions').getBoundingClientRect();return {iconsAligned:Math.max(...icons.map(x=>x.top))-Math.min(...icons.map(x=>x.top))<2,iconsContained:icons.every(x=>x.right<=actions.right+1),bottomAligned:Math.abs((buy.top+buy.bottom)/2-(details.top+details.bottom)/2)<2,compactGap:actions.top-copy.bottom<=10,checkoutGap:details.left-buy.right>=12,checkoutContained:buy.left>=el.getBoundingClientRect().left&&details.right<=el.getBoundingClientRect().right}});expect(compact).toEqual({iconsAligned:true,iconsContained:true,bottomAligned:true,compactGap:true,checkoutGap:true,checkoutContained:true});await modal.locator('[data-action="close"]').last().click();verify();
+ await page.setViewportSize({width:320,height:740});await row.getByRole('button',{name:'Editează',exact:true}).click();await page.locator('#biz-item').getByRole('switch',{name:'Buton de plată'}).click();await expect(modal).toContainText('Buton de plată');await expect(modal).toContainText('PayPal, maib');await expect(modal).toContainText('redirecționează clientul către pagina ta de plată');await expect(modal).toContainText('nu procesează plăți și nu colectează datele cardului sau alte date de plată');await expect(modal).not.toContainText('În curând');await expect(modal.locator('[data-payment-demo]')).toBeVisible();await expect(modal.locator('[data-payment-demo][href]')).toHaveCount(0);await expect(modal).not.toContainText(/Campanii SMS|abonaților tăi/i);const example=modal.locator('[data-payment-product-example]');await expect(example.locator('.detail .product-photo')).toBeVisible();await expect(example.locator('.detail h1')).toContainText('Vază');await expect(example.locator('.detail .price')).toContainText('1.280 lei');await expect(example.locator('.detail [data-payment-demo]')).toContainText('Cumpără');await expect(example.locator('.item-details-link,.page-actions,a,button,[data-action]')).toHaveCount(0);const fits=await example.evaluate(el=>{const detail=el.querySelector('.detail'),button=detail.querySelector('[data-payment-demo]').getBoundingClientRect(),r=detail.getBoundingClientRect();return button.left>=r.left&&button.right<=r.right&&button.bottom<=r.bottom});expect(fits).toBe(true);await modal.locator('[data-action="close"]').last().click();verify();
 });
 
 
@@ -1518,11 +1533,13 @@ test('standard Business owner can enable, publish, and remove a checkout link',a
  verify();
 });
 
-for(const kind of ['product','service'])test('public brochure and item use the merchant checkout URL for '+kind,async({page})=>{
+for(const kind of ['product','service'])test('public item details use the merchant checkout URL for '+kind,async({page})=>{
  const link='https://shop.example.invalid/pay?item=fixture&currency=MDL';
  const verify=await setup(page,{discoveryItems:[{...item,kind,destination_url:link}]});
  await page.goto(origin+'/architecture-fixture');
- const checkout=page.locator('a.item-payment-button').first();
+ const checkout=page.locator('a.item-payment-button');
+ await expect(checkout).toHaveCount(0);
+ await page.locator('.item-details-link').first().click();
  await expect(checkout).toHaveAttribute('href',link);
  await expect(checkout).toHaveAttribute('target','_blank');
  await expect(checkout).toHaveAttribute('rel','noopener noreferrer');
