@@ -790,6 +790,7 @@ function templatePreviewModes(c){
 function templatePreviewControls(c){
  if(c.publicPreview)return '';
  const p=(c.selectionSide==='cover'?coverPreset:preset)(c.templateId),sample=c.mode==='template';
+ const hasBusiness=!!(designBusiness&&designDraft);if(!hasBusiness&&c.canApply)return '<div class="template-preview-controls"><p>'+esc(p.name())+' · '+tr('Date demonstrative.','Демонстрационные данные.','Sample content.')+'</p></div>';
  return '<div class="template-preview-controls"><p>'+esc(p.name())+' · '+(sample?(c.canPublish?tr('Date demonstrative. La publicare se folosesc datele afacerii tale.','Демонстрационные данные. При публикации используются данные вашей компании.','Sample content. Publishing uses your business details.'):tr('Date demonstrative.','Демонстрационные данные.','Sample content.')):tr('Datele afacerii tale, inclusiv modificările nesalvate.','Данные вашей компании, включая несохранённые изменения.','Your business details, including unsaved changes.'))+'</p></div>';
 }
 async function publishTemplatePreview(){
