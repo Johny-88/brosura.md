@@ -1891,11 +1891,16 @@ for(const width of [390,1440]){
   await expect(gallery).toHaveCount(0);
   await expect(trigger).toBeFocused();
   await trigger.click();
-  await gallery.locator('[data-key="inside:ink-current"]').click();
+  const deepCard=gallery.locator('[data-key="inside:ink-current"]');
+  await deepCard.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  const galleryPosition=()=>deepCard.evaluate(el=>[el.closest('dialog').scrollTop,el.parentElement.scrollTop,el.getBoundingClientRect().top]);
+  const beforePreview=await galleryPosition();
+  await deepCard.click();
   await expect(overlay).toContainText('Hârtie pe Apă');
   await overlay.locator('.preview-close').click();
   await expect(gallery).toBeVisible();
-  await expect(gallery.locator('[data-key="inside:ink-current"]')).toBeFocused();
+  await expect(deepCard).toBeFocused();
+  expect(await galleryPosition()).toEqual(beforePreview);
   await gallery.locator('[data-key="inside:ink-current"]').click();
   await expect(overlay.locator('[data-landing-template-start]')).toHaveText('Alege șablonul');
   await overlay.locator('[data-landing-template-start]').click();
@@ -2100,6 +2105,38 @@ test('short catalogue copy stays readable without a redundant details link',asyn
     clipped:[...app.querySelectorAll('.sig-item-copy')].some(p=>p.scrollHeight>p.clientHeight+1)};
   },{markup:r.html,description:description_ro});
   expect(result,inside).toEqual({links:inside==='ink-current'?2:0,copies:inside==='ink-current'?0:2,clipped:false});
+ }
+ verify();
+});
+
+for(const width of [390,1440])test('template list keeps the same row on close, Back and Apply '+width,async({page})=>{
+ const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
+ await page.setViewportSize({width,height:740});
+ await mockSignIn(page,'/business/cabinet');
+ await expect(page.locator('#biz-details')).toBeVisible();
+ await page.locator('.workspace-sub-nav [data-key="design"]').click();
+ await page.locator('[data-action="design-side"][data-key="inside"]').click();
+ const cards=page.locator('.preset-grid [data-action="template-inspect"]'),preview=page.locator('.brochure-preview-overlay');
+ for(const action of ['close','back','apply']){
+  if(action==='apply')await page.locator('[data-action="design-side"][data-key="cover"]').click();
+  const card=action==='back'?cards.last():cards.nth(Math.floor(await cards.count()/2));
+  await card.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  await page.waitForTimeout(300);
+  const position=()=>card.evaluate(el=>[scrollY,el.getBoundingClientRect().top,el.parentNode.scrollTop]);
+  const start=await position();
+  expect(start[0]).toBeGreaterThan(500);
+  await card.click();await expect(preview).toBeVisible();
+  if(action==='back')await page.goBack();
+  else if(action==='apply')await preview.locator('[data-action="template-preview-apply"]').click();
+  else await preview.locator('.preview-close').click();
+  await expect(preview).toHaveCount(0);
+  await page.waitForTimeout(500);
+  const end=await position();
+  if(action==='apply'){
+   expect(ownerWorkspace.actions).toContain('design-save');
+   expect(Math.abs(end[1]-start[1])).toBeLessThanOrEqual(1);
+  }else expect(end).toEqual(start);
  }
  verify();
 });
