@@ -404,6 +404,27 @@ test('social links have their own tab and stay private until publish',async({pag
  verify();
 });
 
+for(const published of [true,false])test('business dashboard header groups identity, plan and actions: '+published,async({page})=>{
+ const name='Atelier de Ceramică și Design Contemporan din Chișinău',ws={business:{...business,name,published},pending:{},items:[item],actions:[],design:null,plan:'plus'};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace:ws});
+ await mockSignIn(page,'/business/cabinet');const card=page.locator('.workspace-heading');
+ await expect(card.getByRole('heading',{name,exact:true})).toBeVisible();
+ await expect(card.locator('.workspace-publication')).toHaveText(published?'Broșură publicată':'Broșură nepublicată');
+ await expect(card.locator('.billing-plan-label strong')).toHaveText('Business Plus');
+ const view=card.getByRole('link',{name:'Vezi broșura'});await expect(view).toHaveCount(published?1:0);
+ if(published){await expect(view).toHaveAttribute('target','_blank');await expect(view).toHaveAttribute('href',origin+'/architecture-fixture')}
+ await expect(card.getByRole('button',{name:'Ieșire'})).toBeVisible();
+ for(const width of [320,390,1440]){
+  await page.setViewportSize({width,height:850});
+  const shape=await card.evaluate(el=>{
+   const r=el.getBoundingClientRect(),name=el.querySelector('h1').getBoundingClientRect(),plan=el.querySelector('.billing-plan-label').getBoundingClientRect(),actions=el.querySelector('.biz-head-actions').getBoundingClientRect(),buttons=[...el.querySelector('.biz-head-actions').children].map(n=>n.getBoundingClientRect());
+   return {fits:[name,plan,actions,...buttons].every(b=>b.left>=r.left&&b.right<=r.right+1),overlap:name.right>plan.left,stacked:actions.top>=plan.bottom,aligned:buttons.every(b=>Math.abs(b.top-buttons[0].top)<2&&b.height>=40),surface:getComputedStyle(el).borderTopWidth};
+  });
+  expect(shape).toEqual({fits:true,overlap:false,stacked:width<761,aligned:true,surface:'1px'});
+ }
+ verify();
+});
+
 test('owner template Apply is draft-only, Design sticky preview uses business details',async({page})=>{
  const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
  const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});

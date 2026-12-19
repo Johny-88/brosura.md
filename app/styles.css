@@ -1339,18 +1339,9 @@
 
 
 
-.workspace-heading{align-items:center;gap:18px;margin:0 0 22px;padding:4px 0}
-.workspace-heading .eyebrow{font-family:Inter,Arial,sans-serif;font-size:10px;letter-spacing:.12em;color:var(--muted);font-weight:650}
-.workspace-heading h1{font-family:Inter,Arial,sans-serif;font-weight:650;letter-spacing:-.045em;font-size:clamp(28px,3.5vw,38px);line-height:1.15;margin:5px 0 8px;overflow-wrap:anywhere}
-.workspace-heading-identity{min-width:0}
-.workspace-publication{display:flex;align-items:center;gap:7px;font:500 12px/1.4 Inter,Arial,sans-serif;color:var(--muted)}
+.workspace-publication{display:flex;align-items:center;gap:7px;margin:5px 0 0;font:500 12px/1.4 Inter,Arial,sans-serif;color:var(--muted)}
 .workspace-status-dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex:none}
 .workspace-publication.is-published .workspace-status-dot{background:#37a36b;box-shadow:0 0 0 3px color-mix(in srgb,#37a36b 14%,transparent)}
-.workspace-heading .biz-head-actions{align-items:center;gap:8px}
-.workspace-heading .biz-head-actions .btn{font-family:Inter,Arial,sans-serif;font-size:12px;font-weight:600;min-height:40px;padding:9px 13px;border-radius:9px;gap:8px}
-.workspace-heading .biz-head-actions a.btn{background:var(--white);border-color:var(--line);box-shadow:0 1px 2px #00000006}
-.workspace-heading .biz-head-actions .workspace-signout{border-color:transparent;color:var(--muted)}
-.workspace-heading .workspace-nav-icon{width:16px;height:16px}
 .workspace-navigation-shell{min-width:0;margin:0 0 24px;background:var(--white);border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 18px #00000005;overflow:hidden}
 .workspace-navigation-shell .workspace-main-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:5px;padding:7px;margin:0;border:0;border-radius:0;background:transparent}
 .workspace-navigation-shell .workspace-nav-button{display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:10px;padding:9px 12px;min-height:62px;border:0;border-radius:10px;font:550 13px/1.25 Inter,Arial,sans-serif;color:var(--muted);transition:background .16s,color .16s}
@@ -1367,8 +1358,7 @@
 .workspace-navigation-shell .workspace-sub-button.is-current:after{content:"";position:absolute;bottom:0;left:12%;right:12%;height:3px;border-radius:3px 3px 0 0;background:var(--accent)}
 .workspace-navigation-shell button:focus-visible{outline-offset:-3px}
 @media(hover:hover){.workspace-navigation-shell .workspace-nav-button:not(.is-current):hover{background:color-mix(in srgb,var(--muted) 6%,transparent);color:var(--ink)}.workspace-navigation-shell .workspace-sub-button:hover{background:color-mix(in srgb,var(--accent) 4%,transparent);color:var(--accent)}.workspace-heading .workspace-signout:hover{background:var(--soft);color:var(--ink)}}
-@media(max-width:760px){.workspace-heading{margin-bottom:16px;gap:12px}.workspace-navigation-shell{border-radius:13px;margin-bottom:18px}.workspace-navigation-shell .workspace-main-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:5px}.workspace-navigation-shell .workspace-nav-button{padding:8px;gap:8px;min-height:49px;font-size:12px}.workspace-navigation-shell .workspace-icon-tile{width:30px;height:30px;flex-basis:30px;border-radius:8px}.workspace-navigation-shell .workspace-nav-button .workspace-nav-icon{width:17px;height:17px}.workspace-navigation-shell .workspace-sub-nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 4px;overflow:visible;padding:4px 5px}.workspace-navigation-shell .workspace-sub-button{min-width:0;white-space:normal;padding:8px 5px;font-size:12px;line-height:1.2;min-height:56px;flex-direction:column;justify-content:flex-start;gap:4px}.workspace-navigation-shell .workspace-sub-button span{overflow-wrap:anywhere}.workspace-navigation-shell .workspace-sub-button.is-current:after{left:5px;right:5px}}
-@media(max-width:380px){.workspace-heading .biz-head-actions{gap:3px}.workspace-heading .biz-head-actions .btn{padding:8px 10px;font-size:11px}.workspace-heading .biz-head-actions .workspace-signout span{display:none}.workspace-heading .biz-head-actions .workspace-signout{min-width:36px}}
+@media(max-width:760px){.workspace-navigation-shell{border-radius:13px;margin-bottom:18px}.workspace-navigation-shell .workspace-main-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:5px}.workspace-navigation-shell .workspace-nav-button{padding:8px;gap:8px;min-height:49px;font-size:12px}.workspace-navigation-shell .workspace-icon-tile{width:30px;height:30px;flex-basis:30px;border-radius:8px}.workspace-navigation-shell .workspace-nav-button .workspace-nav-icon{width:17px;height:17px}.workspace-navigation-shell .workspace-sub-nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 4px;overflow:visible;padding:4px 5px}.workspace-navigation-shell .workspace-sub-button{min-width:0;white-space:normal;padding:8px 5px;font-size:12px;line-height:1.2;min-height:56px;flex-direction:column;justify-content:flex-start;gap:4px}.workspace-navigation-shell .workspace-sub-button span{overflow-wrap:anywhere}.workspace-navigation-shell .workspace-sub-button.is-current:after{left:5px;right:5px}}
 @media(prefers-reduced-motion:reduce){.workspace-navigation-shell button,.workspace-navigation-shell .workspace-icon-tile{transition:none}}
 
 
@@ -1950,7 +1940,6 @@ html:has(#landing-gallery[open]){overflow:hidden}
 .biz-workspace .statistics-metric>b,.biz-workspace .channel-tabs.audience-sub-nav>button>b{font-size:clamp(21px,5vw,28px);max-width:100%;overflow-wrap:anywhere}
 @media(max-width:380px){.biz-workspace .statistics-metrics,.biz-workspace .channel-tabs.audience-sub-nav{gap:5px}.biz-workspace .statistics-metric,.biz-workspace .channel-tabs.audience-sub-nav>button{padding:9px 3px}}
 
-.billing-plan-label{display:flex;flex-direction:column;align-items:flex-end;gap:3px;font:550 11px/1.35 var(--dash-font,Inter,Arial,sans-serif);color:var(--muted);text-align:right}.billing-plan-label strong{font-size:15px;font-weight:650;color:var(--accent);line-height:1.3;white-space:nowrap}
 .billing-plan-banner,.billing-wallet,.admin-billing-card{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--paper);margin:12px 0}
 .billing-plan-banner p,.billing-wallet p{font-size:13px;line-height:1.5;margin:4px 0}
 .billing-plan-locked{border-color:var(--accent)}
@@ -2626,18 +2615,15 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .notification-subscribe-modal .notification-subscribe-done{width:100%}
 
 
-.biz-workspace .workspace-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:16px;row-gap:12px;padding:0;margin:0 0 16px}
-.biz-workspace .workspace-heading-identity{grid-column:1;grid-row:1;min-width:0}
-.biz-workspace .workspace-heading-identity h1{margin:0;font-family:var(--dash-font,Inter,Arial,sans-serif);font-size:clamp(26px,3.5vw,36px);line-height:1.2;min-width:0;overflow-wrap:anywhere}
-.biz-workspace .workspace-publication{margin:7px 0 0;line-height:1.4}
-.biz-workspace .workspace-heading>.billing-plan-label{grid-column:2;grid-row:1;justify-self:end;align-self:center}
-.biz-workspace .workspace-heading .biz-head-actions{grid-column:1/-1;justify-content:space-between;align-items:center;gap:8px;width:100%}
-.biz-workspace .workspace-heading .biz-head-actions .btn{border-radius:var(--dash-inner-radius,11px)}
-.biz-workspace .workspace-heading .workspace-signout{margin-inline-start:auto}
-@media(max-width:760px){.biz-workspace .workspace-heading{column-gap:12px;row-gap:10px;margin-bottom:14px}}
-@media(max-width:360px){.biz-workspace .workspace-heading{column-gap:10px}.billing-plan-label strong{font-size:13px}.biz-workspace .workspace-heading-identity h1{font-size:24px}}
-
-
+.workspace-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;margin:0 0 14px;padding:13px;background:var(--dash-surface,var(--white));border:1px solid var(--line);border-radius:var(--dash-radius,14px)}
+.workspace-heading h1{margin:0;font:600 clamp(23px,4vw,34px)/1.13 Georgia,serif;letter-spacing:-.03em;overflow-wrap:anywhere}
+.billing-plan-label{display:grid;justify-items:start;gap:3px;padding:6px 9px;background:var(--dash-active,var(--soft));border-radius:8px;color:var(--muted);font-size:10px}
+.billing-plan-label strong{color:var(--ink);font-size:13px;line-height:1.2}
+.workspace-heading .biz-head-actions{grid-column:1/-1;display:flex;align-items:center;flex-wrap:nowrap;gap:7px;padding-top:9px;border-top:1px solid var(--line)}
+.workspace-heading .biz-head-actions .btn{min-height:40px;padding:6px 9px;border-radius:8px;gap:6px;font-size:12px;line-height:1.2}
+.workspace-heading .workspace-nav-icon{width:15px;height:15px;flex:none}
+.workspace-heading .workspace-signout{margin-inline-start:auto;border-color:transparent;background:transparent;color:var(--muted)}
+@media(min-width:761px){.workspace-heading{grid-template-columns:minmax(0,1fr) auto auto;gap:16px;padding:15px 18px}.workspace-heading .biz-head-actions{grid-column:3;padding:0 0 0 14px;border-top:0;border-inline-start:1px solid var(--line)}}
 .workspace-exit-modal{padding:20px;max-width:460px;border-radius:15px}.workspace-exit-modal h2{font-family:Inter,Arial,sans-serif;font-size:21px;line-height:1.25;letter-spacing:-.025em;margin:0 0 7px;font-weight:650}.workspace-exit-modal>p{font-size:13px;line-height:1.45;margin:0 0 14px}.workspace-exit-review{max-height:min(45vh,340px);overflow:auto;overscroll-behavior:contain;display:grid;gap:10px;margin:0 0 12px}.workspace-exit-review>div:empty{display:none}.workspace-review-group{border:1px solid var(--line);background:var(--paper);border-radius:11px;padding:11px 12px}.workspace-review-group.is-unsaved{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}.workspace-review-heading{display:flex;align-items:center;gap:7px}.workspace-review-dot{width:7px;height:7px;border-radius:50%;background:#37946b;flex:none}.is-unsaved .workspace-review-dot{background:var(--accent)}.workspace-review-heading h3{font:650 13px/1.3 Inter,Arial,sans-serif;margin:0;flex:1}.is-unsaved .workspace-review-heading h3{color:var(--accent)}.workspace-review-count{font:600 12px/1.3 Inter,Arial,sans-serif;color:var(--muted)}.workspace-review-group>p,.workspace-review-empty{font-size:11px!important;line-height:1.4;margin:5px 0 9px;color:var(--muted)}.workspace-change-list{list-style:none;padding:0;margin:0;display:grid;gap:0}.workspace-change-list li{padding:9px 0;border-top:1px solid var(--line);min-width:0}.workspace-change-list li:last-child{padding-bottom:0}.workspace-change-heading{display:flex;flex-direction:column;gap:2px}.workspace-change-heading small{font-size:11px;color:var(--muted);overflow-wrap:anywhere}.workspace-change-heading strong{font-size:13px;line-height:1.35;overflow-wrap:anywhere}.workspace-change-summary{font-size:12px;color:var(--muted);display:block;margin-top:4px}.workspace-change-values{display:grid;grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr);gap:5px;align-items:center;font-size:12px;line-height:1.35;margin-top:7px}.workspace-change-values>div{min-width:0;padding:7px;background:color-mix(in srgb,var(--muted) 6%,var(--paper));border-radius:7px;align-self:stretch}.workspace-change-values>div:last-child{background:color-mix(in srgb,var(--accent) 6%,var(--paper))}.workspace-change-values small{display:block;font-size:10px;color:var(--muted);margin-bottom:4px}.workspace-change-values>div>span,.workspace-change-values b{display:block;overflow-wrap:anywhere;white-space:pre-wrap}.workspace-change-values>div>span{color:var(--muted)}.workspace-change-values b{font-weight:600;color:var(--ink)}.workspace-change-arrow{text-align:center;color:var(--muted)}.workspace-exit-modal .workspace-exit-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:14px;align-items:stretch}.workspace-exit-modal .workspace-exit-actions .btn{width:100%;min-width:0;min-height:40px;padding:8px 4px;font-size:12px;line-height:1.15;border-radius:9px;white-space:nowrap;justify-content:center}@media(max-width:360px){.workspace-exit-modal{padding:15px}.workspace-exit-modal .workspace-exit-actions .btn{font-size:11px;padding-inline:2px}}html[lang=ru] .workspace-exit-modal .workspace-exit-actions .btn{white-space:normal}
 
 
