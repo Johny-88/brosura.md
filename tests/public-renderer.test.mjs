@@ -56,3 +56,25 @@ test('catalogue previews cap descriptions at 80 characters and item details pres
   assert(list.found);assert(list.html.includes('item-details-link'));assert(!list.html.includes('FULL DESCRIPTION END'));assert(list.html.includes('…'));assert(detail.html.includes(description));
  }
 });
+
+test('details appear only for information or checkout missing from the card',()=>{
+ for(const kind of ['product','service']){
+  const row={...item,kind,offer_price:null,offer_ends_at:null,description_ro:'Scurt'};
+  const link=(fields={},inside='bloom',lang='ro')=>{
+   const r=renderPublicPage('/architecture-fixture',[{...business,design:{inside}}],[{...row,...fields}],null,lang);
+   assert(r.found&&r.html.includes(item.id));
+   return r.html.includes('item-details-link');
+  };
+  for(const description_ro of ['', '   ', 'Scurt','🙂'.repeat(80)])assert(!link({description_ro}));
+  assert(link({description_ro:'🙂'.repeat(81)}));
+  assert(link({description_ru:'Ж'.repeat(81)},'bloom','ru'));
+  assert(link({item_note:{label:'Material',text:'In'}}));
+  assert(link({item_note:{allergens:'Lapte'}}));
+  assert(link({destination_url:'https://shop.example.com/pay'}));
+  assert(!link({destination_url:'javascript:void(0)'}));
+  assert(link({},'ink-current'));
+  assert(!link({description_ro:''},'ink-current'));
+  assert(link({image_url:'https://example.com/product.jpg'},'pricelist'));
+  assert(link({offer_price:80,offer_ends_at:item.offer_ends_at}));
+ }
+});
