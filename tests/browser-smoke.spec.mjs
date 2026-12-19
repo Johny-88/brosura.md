@@ -808,7 +808,7 @@ test('every selectable template and matched cover previews the optional before-a
      const b=templateExampleBusiness(side,p.id),pairs=comparisons(b);
      root.innerHTML=brochure(b,false,true);
      const section=root.querySelector('.sig-section-comparison'),slider=section?.querySelector('[data-compare-handle]'),images=section?.querySelectorAll('.compare-stage img'),caption=section?.querySelector('.compare-demo-caption')?.textContent||'';
-     const separatePhotoFiles=['darkroom','lightwell','ink-current'].includes(coverInteriorPairs[p.id]||p.id);
+     const separatePhotoFiles=['darkroom','lightwell','ink-current','grainline'].includes(coverInteriorPairs[p.id]||p.id);
      out.push({id:p.id,side,locale,sections:b.design.sections.filter(k=>k==='comparison').length,pairs:pairs.length,demonstration:pairs.every(x=>x.demo===true&&(x.before!==x.after)===separatePhotoFiles&&!!x.before&&!!x.after),slider:slider?.getAttribute('role')==='slider'&&slider?.getAttribute('aria-valuenow')==='50',photos:images?.length===2&&(images[0].src!==images[1].src)===separatePhotoFiles,caption:caption.includes({ro:'Secțiunea este opțională. O poți elimina',ru:'Раздел необязателен. Вы можете удалить',en:'This section is optional. You can remove it'}[locale])&&caption.includes({ro:'propriile fotografii reale',ru:'собственные реальные фотографии',en:'your own real photographs'}[locale])});
     }
    }
@@ -817,6 +817,50 @@ test('every selectable template and matched cover previews the optional before-a
  });
  expect(results.length).toBeGreaterThan(300);
  for(const r of results){const key=r.locale+' '+r.side+' '+r.id;expect(r.sections,key).toBe(1);expect(r.pairs,key).toBeGreaterThan(0);expect(r.demonstration,key).toBe(true);expect(r.slider,key).toBe(true);expect(r.photos,key).toBe(true);expect(r.caption,key).toBe(true)}
+ verify();
+});
+
+test('Grainline uses a matching cover and a usable catalogue with and without photographs',async({page})=>{
+ const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
+ await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
+ const registered=await page.evaluate(()=>{
+  const id='grainline',cover=interiorCoverPairs[id];
+  return availableTemplatePresets('inside').some(p=>p.id===id)&&availableTemplatePresets('cover').some(p=>p.id===cover);
+ });
+ expect(registered).toBe(true);
+ for(const width of [320,390,1440]){
+  await page.setViewportSize({width,height:844});
+  await page.evaluate(()=>{
+   const id='grainline',cid=interiorCoverPairs[id],b=templateExampleBusiness('inside',id),c=templateExampleBusiness('cover',cid);
+   const app=document.querySelector('#app');app.className='public-brochure-page';
+   app.innerHTML=signatureBrochure(b,true)+matchedCoverRender(c,c.design,coverPreset(cid),true);
+  });
+  const root=page.locator('.signature-grainline'),header=root.locator('header.sig-hero'),cover=page.locator('.mc-cv-grainline');
+  await expect(header.locator('h1')).toHaveText('Fibră Atelier');
+  await expect.poll(()=>header.locator('.grainline-image img').evaluate(el=>el.naturalWidth)).toBe(627);
+  await expect(cover.locator('.grainline-image img')).toHaveAttribute('src',/grainline-chair\.webp$/);
+  await expect(cover.locator('.sig-logo')).toHaveCount(0);
+  expect(await header.evaluate(el=>{
+   const rect=s=>el.querySelector(s).getBoundingClientRect(),image=rect('.grainline-image'),label=rect('.grainline-label'),dock=rect('.grainline-dock');
+   return label.left>image.left&&label.top<image.bottom&&dock.top>=label.bottom&&document.documentElement.scrollWidth<=innerWidth;
+  })).toBe(true);
+  for(const part of ['products','services']){
+   const rows=root.locator('.sig-section-'+part+' .premium-item-grainline');
+   await expect(rows).toHaveCount(2);
+   await expect(rows.first().locator('.item-details-link')).toBeVisible();
+  }
+  const slider=root.locator('[data-compare-handle]');
+  await slider.press('ArrowRight');await expect(slider).toHaveAttribute('aria-valuenow','52');
+ }
+ await page.evaluate(()=>{
+  const b=templateExampleBusiness('inside','grainline');b.design.showBanner=false;
+  b.items=b.items.map(item=>item.map((value,i)=>i===6?'':value));
+  document.querySelector('#app').innerHTML=signatureBrochure(b,true);
+ });
+ await expect(page.locator('.grainline-scene .grainline-image')).toHaveCount(0);
+ await expect(page.locator('.grainline-label h1')).toHaveText('Fibră Atelier');
+ await expect(page.locator('.premium-item-grainline.no-photo')).toHaveCount(4);
  verify();
 });
 

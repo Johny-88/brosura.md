@@ -73,6 +73,8 @@ luxuryBatchIds.push('lightwell');
 premiumInteriorCollection.push(["lightwell","Lightwell","Compoziție cu vitraliu în trei panouri și siglă laterală","Три витражные панели и логотип сбоку","Stepped three-pane composition with a side-mounted logo","'Cormorant Garamond',Georgia,serif",["#f5f0e5","#242b25","#42645a","#e7ede3"],"nordic-linen","lightwell","lightwell"]);
 luxuryBatchIds.push('ink-current');
 premiumInteriorCollection.push(["ink-current","Ink Current","Trei panouri decalate și carduri de catalog cu etichetă suprapusă","Три смещённые панели и карточки каталога с ярлыками","Three offset panes and label-over-photo catalogue cards","'Cormorant Garamond',Georgia,serif",["#f5ede1","#302730","#864954","#f4e6d8"],"nordic-linen","ink-current","ink-current"]);
+luxuryBatchIds.push('grainline');
+premiumInteriorCollection.push(["grainline","Grainline","Fotografie decupată, titlu înrămat și catalog compact","Фото в рамке, выделенный заголовок и компактный каталог","Offset photograph, framed title and compact catalogue","Georgia,serif",["#ede8df","#253143","#7a492d","#faf6ee"],"nordic-linen","grainline","grainline"]);
 const sculpturalFourIds=new Set(["aperture-house","the-letter","capsule-studio","the-spine"]);
 const shapeFourIds=new Set(["the-canopy","cameo-house","ribbon-studio","quadrant-house"]);
 const bespokeFourIds=new Set(['orbit-atelier','the-fold','the-dossier','marquee-studio']);
@@ -449,7 +451,45 @@ function ensureInkCurrentStyles(id){
  style.textContent=".signature-ink-current{max-width:780px;--premium-radius:0;border-radius:0}\n.signature-ink-current .premium-hero-ink-current{display:grid;gap:0;padding:0;border-radius:0;border:1px solid var(--premium-rule);background:var(--design-paper);color:var(--design-paper-ink);min-width:0}\n.ink-mast{min-width:0;padding:clamp(12px,4cqw,26px) clamp(10px,4cqw,28px) 7px;text-align:left}\n.ink-mast .sig-meta{margin:0 0 6px;text-align:left;color:inherit;font:650 clamp(9px,2.4cqw,12px)/1.35 Arial,sans-serif;text-transform:uppercase;letter-spacing:.1em;overflow-wrap:anywhere}\n.ink-mast .sig-brand{margin:0;text-align:left;color:inherit;font:600 clamp(27px,10.2cqw,68px)/.97 var(--design-font);letter-spacing:-.045em;white-space:normal;overflow-wrap:anywhere}\n.ink-panes{min-width:0;overflow:hidden;aspect-ratio:1.54;clip-path:polygon(0 10%,32% 10%,32% 29%,59% 29%,59% 1%,100% 1%,100% 97%,59% 97%,59% 75%,32% 75%,32% 86%,0 86%);mask-image:linear-gradient(90deg,#000 0 31%,transparent 31% 33%,#000 33% 58%,transparent 58% 60%,#000 60%)}\n.signature-ink-current .ink-panes{margin-inline:clamp(9px,3cqw,22px)}\n.ink-panes .sig-banner,.ink-panes .mc-photo{width:100%;height:100%;max-height:none;margin:0;border-radius:0}\n.ink-panes .sig-banner img,.ink-panes .mc-photo img{width:100%;height:100%;object-fit:cover;object-position:center}\n.ink-colophon{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;min-width:0;padding:9px clamp(10px,4cqw,28px);border-top:1px solid var(--premium-rule)}\n.ink-colophon .sig-logo{grid-column:2;grid-row:1;margin:0;width:clamp(36px,11cqw,57px);height:clamp(36px,11cqw,57px);border-radius:50%;border:1px solid var(--design-accent);background:var(--design-paper);color:inherit}\n.signature-ink-current .ink-colophon .brochure-slogan{grid-column:1;grid-row:1;margin:0;padding:0;background:none;border:0;color:inherit;text-align:left}\n.signature-ink-current .ink-colophon .brochure-slogan::before,.signature-ink-current .ink-colophon .brochure-slogan::after{display:none}\n.ink-colophon .brochure-slogan-text{font:italic clamp(13px,4cqw,21px)/1.35 var(--design-font);overflow-wrap:anywhere;white-space:normal}\n.signature-ink-current .ink-dock{display:grid;justify-items:center;min-width:0;padding:12px 2px;background:var(--design-bg);border-top:1px solid var(--premium-rule)}\n.signature-ink-current .sig-about p{color:var(--design-paper-ink)}\n.signature-ink-current .premium-catalogue-ink-current{grid-template-columns:minmax(0,1fr);gap:15px}\n.signature-ink-current .premium-item-ink-current{display:grid;gap:0;min-width:0;padding:0;border-radius:0;border:1px solid var(--premium-rule);background:var(--design-paper);color:var(--design-paper-ink)}\n.ink-proof-top{display:grid;min-width:0;position:relative;isolation:isolate;background:var(--design-paper);color:var(--design-paper-ink)}\n.ink-proof-top>.premium-item-media{grid-area:1/1;min-width:0;border-radius:0}\n.signature-ink-current .premium-item-ink-current .sig-item-photo{height:auto;max-height:none;aspect-ratio:2.1;border-radius:0}\n.signature-ink-current .premium-item-ink-current .sig-item-photo img{width:100%;height:100%;object-fit:cover}\n.ink-proof-title{grid-area:1/1;align-self:start;justify-self:start;z-index:1;min-width:0;max-width:83%;display:flex;align-items:baseline;gap:7px;padding:9px 11px;background:var(--design-paper);color:var(--design-paper-ink);border-inline-start:3px solid var(--design-accent)}\n.ink-proof-title h3{min-width:0;margin:0;font:600 clamp(17px,5.2cqw,26px)/1.06 var(--design-font);overflow-wrap:anywhere}\n.ink-proof-title .sig-number{flex:none;font-family:ui-monospace,monospace}\n.premium-item-ink-current.no-photo .ink-proof-title{max-width:100%}\n.ink-proof-strip{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:7px;min-width:0;padding:7px 9px;border-top:1px solid var(--premium-rule)}\n.ink-proof-prices{min-width:0;display:grid;gap:3px}\n.ink-proof-strip .premium-item-tools{margin:0;flex-wrap:wrap;gap:7px}\n.signature-ink-current .sig-item-note{padding:0 9px 7px}\n.mc-cv-ink-current{grid-template-columns:minmax(0,1fr)!important;gap:0!important;min-width:0;border-radius:0!important;background:var(--design-paper)!important;color:var(--design-paper-ink);padding:4cqw}\n.mc-cv-ink-current .ink-panes{width:100%;margin-top:2cqw}\n.mc-cv-ink-current .mc-copy{align-items:flex-start;text-align:left;background:none;color:var(--design-paper-ink);padding:0 0 3cqw}\n.mc-cv-ink-current :is(.mc-category,.mc-sub,.mc-city){color:inherit;opacity:1}\n.mc-cv-ink-current .mc-title{font-weight:600;letter-spacing:-.04em}\n@container(min-width:570px){.signature-ink-current .premium-catalogue-ink-current{grid-template-columns:repeat(2,minmax(0,1fr))}.signature-ink-current .ink-panes{aspect-ratio:2.15}}\n";
  document.head.appendChild(style);
 }
+function ensureGrainlineStyles(id){
+ if(!['grainline','cv-grainline'].includes(id)||typeof document==='undefined'||!document.head?.appendChild||!document.createElement||!document.getElementById||document.getElementById('grainline-styles'))return;
+ const style=document.createElement('style');style.id='grainline-styles';
+ style.textContent=`
+ .signature-grainline{max-width:780px;--premium-radius:5px;--sig-gap:24px}
+ .signature-grainline .premium-hero-grainline{padding:0;gap:0;text-align:left;border:1px solid var(--premium-rule);background:var(--design-paper);color:var(--design-paper-ink)}
+ .grainline-scene{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:auto auto;isolation:isolate;padding:clamp(10px,3cqw,24px);min-width:0}
+ .grainline-image{grid-column:1/8;grid-row:1;aspect-ratio:1.52;overflow:hidden;border:1px solid var(--premium-rule)}
+ .grainline-image .sig-banner,.grainline-image .mc-photo{display:block;width:100%;height:100%;margin:0;max-height:none;border-radius:0}
+ .grainline-image img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+ .grainline-label{grid-column:2/-1;grid-row:2;min-width:0;margin-top:clamp(-40px,-7cqw,-16px);position:relative;padding:clamp(12px,4cqw,27px);background:var(--design-paper);color:var(--design-paper-ink);border:1px solid var(--premium-rule);border-inline-start:3px solid var(--design-accent)}
+ .grainline-scene.no-picture .grainline-label{grid-column:1/-1;grid-row:1;margin:0}
+ .grainline-label .sig-meta{margin:0 0 6px;color:inherit;font-size:clamp(10px,2.5cqw,13px);text-align:left;letter-spacing:.07em}
+ .grainline-label .sig-brand{margin:0;color:inherit;font:500 clamp(26px,8cqw,54px)/1.06 var(--design-font);letter-spacing:-.04em;text-align:left;overflow-wrap:anywhere}
+ .grainline-label .sig-logo{float:inline-end;margin:0 0 4px 10px;width:clamp(30px,10cqw,56px);height:clamp(30px,10cqw,56px);color:inherit;border:1px solid var(--premium-rule);background:none}
+ .signature-grainline .grainline-label .brochure-slogan{display:block;margin:8px 0 0;padding:0;color:inherit;background:none;border:0;text-align:left}
+ .signature-grainline .grainline-label .brochure-slogan::before,.signature-grainline .grainline-label .brochure-slogan::after{display:none}
+ .grainline-label .brochure-slogan-text{color:inherit;font:italic clamp(13px,3.6cqw,18px)/1.4 var(--design-font);white-space:normal}
+ .grainline-dock{display:grid;justify-items:center;padding:10px 2px;border-top:1px solid var(--premium-rule)}
+ .signature-grainline .sig-about p{color:var(--design-paper-ink)}
+ .signature-grainline .premium-catalogue-grainline{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+ .signature-grainline .premium-item-grainline{display:grid;grid-template-columns:clamp(68px,25cqw,148px) minmax(0,1fr);gap:0;min-width:0;border:1px solid var(--premium-rule);padding:0;background:var(--design-paper);color:var(--design-paper-ink)}
+ .signature-grainline .premium-item-grainline.no-photo{grid-template-columns:minmax(0,1fr)}
+ .signature-grainline .premium-item-grainline .premium-item-media{padding:8px 0 8px 8px;min-width:0}
+ .signature-grainline .premium-item-grainline .sig-item-photo{aspect-ratio:1;min-height:0;height:auto;border-radius:2px}
+ .signature-grainline .premium-item-grainline .premium-item-details{padding:10px;min-width:0}
+ .signature-grainline .premium-item-grainline .premium-item-tools{grid-column:1/-1;margin:0;padding:6px 10px;border-top:1px solid var(--premium-rule);min-width:0}
+ .mc-cv-grainline.matched-cover{display:flex;align-items:center;justify-content:center;background:var(--design-bg);color:var(--design-ink);padding:0}
+ .mc-cv-grainline .grainline-scene{width:100%;padding:8%;align-content:center}
+ .mc-cv-grainline .grainline-image{aspect-ratio:1.04}
+ .mc-cv-grainline .grainline-label{padding:8%;margin-top:-10%;color:var(--design-paper-ink)}
+ .mc-cv-grainline .grainline-scene.no-picture .grainline-label{margin-top:0}
+ .mc-cv-grainline .mc-copy{position:static;padding:0;color:inherit;text-align:left}
+ .mc-cv-grainline .mc-title{color:inherit}
+ `;
+ document.head.appendChild(style);
+}
 function ensureResidenceIndexStyles(id){
+ ensureGrainlineStyles(id);
  ensureInkCurrentStyles(id);
  ensureLightwellStyles(id);
  ensureDarkroomStyles(id);
@@ -480,6 +520,7 @@ function premiumProfile(b,p,parts){
  case 'marquee-studio':html='<div class="marquee-title">'+meta+name+sloganMarkup(b)+'</div><div class="marquee-stage"><div class="marquee-visual">'+photo+logo+'</div><div class="marquee-dock">'+contacts+'</div></div>';break;
  case 'residence':html='<div class="residence-brand">'+logo+nameOnly+description+'</div>'+tools;break;
  case 'numbered-index':html='<div class="index-mast"><div class="index-brand">'+meta+name+'</div>'+logo+'</div>'+description+tools+(photo?'<div class="index-banner">'+photo+'</div>':'');break;
+ case 'grainline':html='<div class="grainline-scene'+(photo?'':' no-picture')+'">'+(photo?'<div class="grainline-image">'+photo+'</div>':'')+'<div class="grainline-label">'+logo+meta+name+sloganMarkup(b)+'</div></div><div class="grainline-dock">'+contacts+'</div>';break;
  case 'ink-current':html='<div class="ink-mast">'+meta+name+'</div>'+(photo?'<div class="ink-panes">'+photo+'</div>':'')+'<div class="ink-colophon">'+sloganMarkup(b)+logo+'</div><div class="ink-dock">'+contacts+'</div>';break;
  case 'lightwell':html='<div class="lightwell-scene'+(photo?'':' no-picture')+'">'+(photo?'<div class="lightwell-glazing">'+photo+'</div>':'')+'<div class="lightwell-column">'+logo+meta+'</div><div class="lightwell-sill">'+name+sloganMarkup(b)+'</div></div><div class="lightwell-dock">'+contacts+'</div>';break;
  case 'darkroom':html='<div class="darkroom-stage'+(photo?'':' no-photo')+'">'+(photo?'<div class="darkroom-image">'+photo+'</div>':'')+meta+'<div class="darkroom-name">'+name+'</div><div class="darkroom-seal">'+logo+'</div></div>'+(businessSlogan(b)?'<div class="darkroom-note">'+sloganMarkup(b)+'</div>':'')+'<div class="darkroom-dock">'+contacts+'</div>';break;
@@ -529,7 +570,7 @@ function labelledDossierTools(markup){
  const labels={contacts:tr('Contacte','Контакты','Contact'),hours:tr('Program','Часы','Hours'),address:tr('Adresă','Адрес','Address'),favorites:tr('Favorite','Избранное','Save'),webFollows:tr('Alerte','Алерты','Alerts'),alerts:'SMS',share:tr('Distribuie','Поделиться','Share')};
  return markup.replace(/<button\b[^>]*>[\s\S]*?<\/button>/g,button=>{const type=button.match(/data-kind="([^"]+)"/)?.[1]||button.match(/data-action="([^"]+)"/)?.[1];return labels[type]?button.replace('</button>','<span class="bespoke-tool-label">'+esc(labels[type])+'</span></button>'):button});
 }
-function signatureProfile(b,d,p){return signatureProfileLayout(b,d,p)+(p.id==='nocturne'||p.id==='darkroom'||p.id==='lightwell'||p.id==='ink-current'||bespokeFourIds.has(p.id)||shapeFourIds.has(p.id)||sculpturalFourIds.has(p.id)?'':sloganMarkup(b))}
+function signatureProfile(b,d,p){return signatureProfileLayout(b,d,p)+(p.id==='nocturne'||p.id==='darkroom'||p.id==='lightwell'||p.id==='ink-current'||p.id==='grainline'||bespokeFourIds.has(p.id)||shapeFourIds.has(p.id)||sculpturalFourIds.has(p.id)?'':sloganMarkup(b))}
 function signatureProfileLayout(b,d,p){const logo='<div class="sig-logo">'+(profileImage(Object.hasOwn(b.design||{},'logo')?d.logo:b.logo,'sig-logo-image',b.name)||'<span>'+esc(b.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join(''))+'</span>')+'</div>',meta='<p class="sig-meta">'+esc(templateCopy(d,'insideCategory',text(categories[b.cat]||categories.other)))+(b.city?' · '+esc(b.city):'')+'</p>',name='<h1 class="sig-brand">'+esc(templateCopy(d,'insideBrand',b.name))+'</h1>',intro='',contacts=brochureHeaderTools(b),url=d.showBanner?safeWeb(Object.hasOwn(b.design||{},'banner')?d.banner:b.coverPhoto):'',photo=url?'<div class="sig-banner">'+profileImage(url,'sig-banner-image',b.name)+'</div>':'';
 if(Object.hasOwn(premiumInteriorMap,p.id))return premiumProfile(b,p,{logo,name,meta,intro,contacts,photo});
 if(proTemplateIds.includes(p.id)||agencyInteriorId(p.id))return '<header class="sig-hero pro-hero"><div class="pro-identity"><div class="pro-brand-row">'+logo+'<div>'+meta+name+'</div></div>'+intro+'<div class="pro-tools">'+contacts+'</div></div>'+photo+'</header>';
@@ -582,6 +623,7 @@ function premiumCatalogueItem(b,i,index,mode,parts){
  case 'marquee-studio':html=photo+'<div class="marquee-item-caption">'+details+tools+'</div>';break;
  case 'residence':html=photo+'<div class="residence-item-copy">'+details+tools+'</div>';break;
  case 'numbered-index':html='<div class="index-number">'+num+'</div>'+details+photo+tools;break;
+ case 'grainline':html=photo+details+tools;break;
  case 'ink-current':html='<div class="ink-proof-top">'+photo+'<div class="ink-proof-title">'+num+title+'</div></div><div class="ink-proof-strip"><div class="ink-proof-prices">'+price+offerCountdown(i,key,true)+'</div>'+tools+'</div>';break;
  case 'lightwell':html=photo+'<div class="lightwell-card-copy">'+details+'</div>'+tools;break;
  case 'darkroom':html=photo+'<div class="darkroom-ticket-body">'+title+copy+price+offerCountdown(i,key,true)+tools+'</div>';break;
