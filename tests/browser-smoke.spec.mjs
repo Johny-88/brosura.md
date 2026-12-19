@@ -2063,9 +2063,11 @@ test('exiting a preview or its nested popup returns to the prior scroll position
  const preview=page.locator('.brochure-preview-overlay');
  const open=page.locator('.workspace-action-bar [data-action="biz-preview-workspace"]');
  await open.click();
- const contact=preview.locator('[data-action="profile-popup"][data-kind="contact"]').first();
+ const contact=preview.locator('[data-action="profile-popup"][data-kind="contacts"]').first();
  await expect(contact).toBeVisible();await contact.scrollIntoViewIfNeeded();
- const scroll=preview.locator('.brochure-preview-scroll'),inside=await scroll.evaluate(el=>el.scrollTop);
+ const scroll=preview.locator('.brochure-preview-scroll');
+ await scroll.evaluate(el=>{el.scrollTop=80});
+ const inside=await scroll.evaluate(el=>el.scrollTop);expect(inside).toBeGreaterThan(0);
  await contact.click();
  await expect(page.locator('#preview-dialog-layer .modal')).toBeVisible();
  await page.goBack();
