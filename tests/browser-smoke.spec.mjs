@@ -1833,8 +1833,8 @@ test('Vitrine pairs a matted hero with a readable catalogue and matched cover',a
 test('Vitrine can be opened from the public template picker',async({page})=>{
  const verify=await setup(page);
  await page.goto(origin+'/business');
- await page.locator('#landing-examples summary').click();
- await page.locator('#landing-examples details [data-key="inside:vitrine"]').click();
+ await page.getByRole('button',{name:'Explorează toate șabloanele'}).click();
+ await page.getByRole('dialog',{name:'Toate șabloanele'}).locator('[data-key="inside:vitrine"]').click();
  const preview=page.locator('.brochure-preview-overlay');
  await expect(preview.locator('.signature-vitrine h1')).toHaveText('Ramă Botanică');
  await expect(preview.locator('[data-landing-template-start]')).toHaveAttribute('href',/template=vitrine$/);
