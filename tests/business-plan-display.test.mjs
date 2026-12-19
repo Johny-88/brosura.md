@@ -3,8 +3,19 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const js=readFileSync(new URL('../app/client.js',import.meta.url),'utf8');
 const editor=readFileSync(new URL('../app/client/business-editor.js',import.meta.url),'utf8');
-const css=readFileSync(new URL('../app/styles.css',import.meta.url),'utf8');
 test('Business plan display names preserve underlying billing plan keys',()=>{const source=js.split('\n').find(l=>l.startsWith('function billingPlanName('));const name=new Function(source+';return billingPlanName')();assert.equal(name({effective_plan:'standard'}),'Business');assert.equal(name({effective_plan:'plus'}),'Business Plus');assert.equal(name({effective_plan:'plus',expires_at:'2000-01-01T00:00:00Z'}),'Business');assert.equal(name(null),'—');assert.ok(js.includes("option('standard','Business',x.plan)"));});
-test('Business header keeps plan separate from business identity, with full width actions',()=>{assert.ok(editor.includes("tr('Planul tău','Ваш тариф','Your plan')"));assert.ok(editor.includes("Brochure unpublished'))+'</p></div>'+(b.billing?'<div class=\"billing-plan-label\">"));const style=css.slice(css.indexOf('.billing-plan-label{')).split('}')[0];assert.ok(style.includes('align-items:flex-end'));assert.ok(!style.includes('border-radius'));assert.ok(css.includes('grid-template-columns:minmax(0,1fr) auto'));assert.ok(css.includes('grid-column:2;grid-row:1;justify-self:end'));assert.ok(css.includes('grid-column:1/-1;justify-content:space-between'));});
+test('Business header displays the actual plan and only links to a published brochure',()=>{
+ const source=editor.slice(editor.indexOf('function workspaceHeader(b){'),editor.indexOf('function businessWorkspace(){'));
+ const header=new Function('tr','esc','workspaceIcon','billingPlanName','businessPreview',source+';return workspaceHeader')((ro)=>ro,String,()=>'',()=> 'Business Plus',false);
+ const business={name:'Atelier',billing:{effective_plan:'plus'},access_status:'active',slug:'draft-name',publishedSlug:'public-name'};
+ const published=header({...business,published:true}),draft=header({...business,published:false});
+ assert.match(published,/<h1[^>]*>Atelier<\/h1>/);
+ assert.match(published,/Planul tău<\/span><strong>Business Plus/);
+ assert.match(published,/Broșură publicată/);
+ assert.ok(published.includes('href="https://brosura.md/public-name"'));
+ assert.match(draft,/Broșură nepublicată/);
+ assert.doesNotMatch(draft,/data-brochure-public-link/);
+ assert.match(draft,/data-action="logout"/);
+});
 
 test('new business plan copy separates push from coming-soon Plus and payment remains item-scoped',()=>{assert.ok(js.includes("89 lei"));assert.ok(js.includes("40 de zile gratuite"));assert.ok(js.includes("one every 72 hours"));assert.ok(js.includes("can_push===true"));assert.ok(js.includes("billingUpgradeModal('sms')"));assert.ok(editor.includes('data-key="payments"'));assert.ok(!js.includes('workspace-payments'));assert.ok(!js.includes('Sending requires an SMS provider and payment activation.'));});
