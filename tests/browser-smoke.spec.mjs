@@ -1414,7 +1414,7 @@ test('standard Business owner can enable, publish, and remove a checkout link',a
  await expect(url).toBeDisabled();
  await toggle.click();
  await expect(toggle).toHaveAttribute('aria-checked','true');
- await expect(modal).toContainText('linkul tău de plată');
+ await expect(modal).toContainText('Lipește propriul link de plată');
  await expect(modal.locator('[data-payment-product-example]')).toBeVisible();
  await modal.getByRole('button',{name:'Am înțeles'}).click();
  await expect(url).toBeEditable();
