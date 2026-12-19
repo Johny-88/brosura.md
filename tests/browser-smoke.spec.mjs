@@ -808,7 +808,7 @@ test('every selectable template and matched cover previews the optional before-a
      const b=templateExampleBusiness(side,p.id),pairs=comparisons(b);
      root.innerHTML=brochure(b,false,true);
      const section=root.querySelector('.sig-section-comparison'),slider=section?.querySelector('[data-compare-handle]'),images=section?.querySelectorAll('.compare-stage img'),caption=section?.querySelector('.compare-demo-caption')?.textContent||'';
-     const separatePhotoFiles=['darkroom','lightwell','ink-current'].includes(coverInteriorPairs[p.id]||p.id);
+     const separatePhotoFiles=['darkroom','lightwell','ink-current','vitrine'].includes(coverInteriorPairs[p.id]||p.id);
      out.push({id:p.id,side,locale,sections:b.design.sections.filter(k=>k==='comparison').length,pairs:pairs.length,demonstration:pairs.every(x=>x.demo===true&&(x.before!==x.after)===separatePhotoFiles&&!!x.before&&!!x.after),slider:slider?.getAttribute('role')==='slider'&&slider?.getAttribute('aria-valuenow')==='50',photos:images?.length===2&&(images[0].src!==images[1].src)===separatePhotoFiles,caption:caption.includes({ro:'Secțiunea este opțională. O poți elimina',ru:'Раздел необязателен. Вы можете удалить',en:'This section is optional. You can remove it'}[locale])&&caption.includes({ro:'propriile fotografii reale',ru:'собственные реальные фотографии',en:'your own real photographs'}[locale])});
     }
    }
@@ -1778,5 +1778,65 @@ test('new business setup restores the chosen landing template after email confir
  await expect(page.locator('#new-business')).toBeVisible();
  await expect(page.locator('[data-setup-template]')).toContainText('Lightwell');
  await expect(page.locator('.setup-template-gallery [data-key="inside:lightwell"]')).toHaveAttribute('aria-pressed','true');
+ verify();
+});
+
+test('Vitrine pairs a matted hero with a readable catalogue and matched cover',async({page},testInfo)=>{
+ const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
+ await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
+ for(const width of [320,390,1440]){
+  await page.setViewportSize({width,height:880});
+  await page.evaluate(()=>{
+   const b=templateExampleBusiness('inside','vitrine'),id=interiorCoverPairs.vitrine,c=templateExampleBusiness('cover',id);
+   const app=document.querySelector('#app');app.className='public-brochure-page';app.innerHTML=signatureBrochure(b,true)+matchedCoverRender(c,c.design,coverPreset(id),true);
+  });
+  const root=page.locator('.signature-vitrine'),hero=root.locator('header.sig-hero'),cover=page.locator('.mc-cv-vitrine');
+  await expect(hero.locator('h1')).toHaveText('Ramă Botanică');
+  await expect.poll(()=>hero.locator('.vitrine-mat img').evaluate(i=>i.naturalWidth)).toBe(780);
+  const layout=await hero.evaluate(el=>{
+   const rect=s=>el.querySelector(s).getBoundingClientRect();
+   return {artAbove:rect('.vitrine-mat').bottom<=rect('h1').top,toolsBelow:rect('.vitrine-plaque').bottom<=rect('.vitrine-dock').top,matVisible:rect('.vitrine-mat').width>rect('.vitrine-mat img').width+20,overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth};
+  });
+  expect(layout).toEqual({artAbove:true,toolsBelow:true,matVisible:true,overflow:false});
+  assertSeparatedToolbar(await hero.locator('.brochure-header-tools').evaluate(measureSeparatedToolbar),'Vitrine at '+width);
+  await expect(cover).toHaveAttribute('data-matching-interior','vitrine');
+  await expect(cover.locator('.vitrine-mat img')).toHaveAttribute('src',/vitrine-iris\.webp$/);
+  await expect(cover.locator('.sig-logo,.rc-seal')).toHaveCount(0);
+  for(const section of ['products','services']){
+   const cards=root.locator('.sig-section-'+section+' .premium-item-vitrine');
+   await expect(cards).toHaveCount(2);
+   await expect(cards.first().locator('.item-details-link')).toBeVisible();
+   expect(await cards.first().evaluate(el=>{
+    const r=s=>el.querySelector(s).getBoundingClientRect();
+    return r('.premium-item-details').right<=r('.premium-item-media').left&&r('.premium-item-tools').top>=r('.vitrine-entry').bottom;
+   })).toBe(true);
+  }
+  const ratio=await root.locator('.sig-about').evaluate(card=>{
+   const lum=c=>c.match(/[\d.]+/g).slice(0,3).map(v=>Number(v)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+   const a=lum(getComputedStyle(card.querySelector('p')).color),b=lum(getComputedStyle(card).backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)
+  });
+  expect(ratio).toBeGreaterThanOrEqual(4.5);
+  const slider=root.locator('[data-compare-handle]');await slider.press('ArrowRight');await expect(slider).toHaveAttribute('aria-valuenow','52');
+  if(width===390)await testInfo.attach('vitrine-mobile',{body:await hero.screenshot(),contentType:'image/png'});
+ }
+ await page.evaluate(()=>{
+  const b=templateExampleBusiness('inside','vitrine');b.design.showBanner=false;b.contacts.addressPublic=false;
+  b.items=b.items.map(i=>i.map((v,n)=>n===6?'':v));
+  document.querySelector('#app').innerHTML=signatureBrochure(b,true);
+ });
+ await expect(page.locator('.vitrine-mat')).toHaveCount(0);
+ await expect(page.locator('.vitrine-dock button')).toHaveCount(6);
+ await expect(page.locator('.premium-item-vitrine.no-photo')).toHaveCount(4);
+ verify();
+});
+test('Vitrine can be opened from the public template picker',async({page})=>{
+ const verify=await setup(page);
+ await page.goto(origin+'/business');
+ await page.getByRole('button',{name:'Explorează toate șabloanele'}).click();
+ await page.getByRole('dialog',{name:'Toate șabloanele'}).locator('[data-key="inside:vitrine"]').click();
+ const preview=page.locator('.brochure-preview-overlay');
+ await expect(preview.locator('.signature-vitrine h1')).toHaveText('Ramă Botanică');
+ await expect(preview.locator('[data-landing-template-start]')).toHaveAttribute('href',/template=vitrine$/);
  verify();
 });

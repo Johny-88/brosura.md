@@ -85,3 +85,11 @@ test('Ink Current keeps its three local demo assets inside the WebP weight budge
  assert(files[0].body.length<=90_000);
  assert(files.reduce((n,x)=>n+x.body.length,0)<=220_000);
 });
+
+test('Vitrine ships three local WebP artwork files within its image budget',()=>{
+ const {assets}=buildApplication(null);
+ const files=['iris','iris-mono','yoshino'].map(id=>assets['/assets/vitrine-'+id+'.webp']);
+ assert(files.every(x=>x?.contentType==='image/webp'&&Buffer.isBuffer(x.body)&&x.body.subarray(8,12).toString()==='WEBP'));
+ assert(files[0].body.length<=90_000);
+ assert(files.reduce((n,x)=>n+x.body.length,0)<=230_000);
+});
