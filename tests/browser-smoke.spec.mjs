@@ -423,6 +423,81 @@ test('owner template Apply is draft-only, Design sticky preview uses business de
  verify();
 });
 
+
+test('preview uses unsaved profile and catalogue data without saving, including across tabs',async({page})=>{
+ const ownerWorkspace={business:{...business},pending:{},items:[{...item}],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
+ await page.setViewportSize({width:320,height:780});
+ await mockSignIn(page,'/business/cabinet');
+ await page.locator('#biz-details [name="name"]').fill('Unsaved studio');
+ await page.locator('.workspace-sub-nav [data-key="products"]').click();
+ await page.locator('[data-action="biz-item-edit"]').first().click();
+ await page.locator('#biz-item [name="title_ro"]').fill('Unsaved product');
+ await page.locator('.workspace-action-bar [data-action="biz-preview-workspace"]').click();
+ const preview=page.locator('.brochure-preview-overlay');
+ await expect(preview.locator('.brochure-preview-interior')).toContainText('Unsaved studio');
+ await expect(preview.locator('.brochure-preview-interior')).toContainText('Unsaved product');
+ const top=preview.locator('.brochure-preview-top');
+ const layout=await top.locator('button').evaluateAll(els=>els.map(e=>{const r=e.getBoundingClientRect();return {y:Math.round(r.y+r.height/2),x:r.x,right:r.right,h:r.height}}));
+ expect(layout).toHaveLength(4);expect(new Set(layout.map(r=>r.y)).size).toBe(1);
+ expect(layout.every(r=>r.x>=0&&r.right<=320&&r.h>=40)).toBe(true);
+ await preview.locator('[data-action="template-preview-mode"][data-key="template"]').click();
+ await expect(preview.locator('.brochure-preview-interior')).not.toContainText('Unsaved studio');
+ await preview.locator('[data-action="template-preview-mode"][data-key="business"]').click();
+ await expect(preview.locator('.brochure-preview-interior')).toContainText('Unsaved product');
+ await page.goBack();await expect(preview.locator('[data-action="template-preview-mode"][data-key="template"]')).toHaveAttribute('aria-pressed','true');
+ await preview.locator('.preview-close').click();
+ await expect(page.locator('#biz-item [name="title_ro"]')).toHaveValue('Unsaved product');
+ await page.locator('.workspace-sub-nav [data-key="details"]').click();
+ await expect(page.locator('#biz-details [name="name"]')).toHaveValue('Unsaved studio');
+ expect(ownerWorkspace.pending).toEqual({});expect(ownerWorkspace.business.name).toBe(business.name);
+ expect(ownerWorkspace.actions.filter(a=>['business','item','item_create','publish','design-save'].includes(a))).toEqual([]);
+ await page.locator('.workspace-signout').click();
+ await expect(page.locator('[data-workspace-exit-unsaved]')).toContainText('Unsaved product');
+ await page.locator('[data-workspace-exit="leave"]').click();
+ await expect(page).toHaveURL(origin+'/business');
+ expect(ownerWorkspace.business.name).toBe(business.name);expect(ownerWorkspace.items[0].title_ro).toBe(item.title_ro);
+ verify();
+});
+
+test('publishing from the sample applies the selected template to the owner’s unsaved content, not sample content',async({page})=>{
+ const ownerWorkspace={business:{...business},pending:{},items:[{...item}],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
+ await page.setViewportSize({width:1440,height:900});await mockSignIn(page,'/business/cabinet');
+ await page.locator('#biz-details [name="name"]').fill('Studio published from preview');
+ await page.locator('.workspace-sub-nav [data-key="products"]').click();
+ await page.locator('[data-action="biz-item-edit"]').first().click();
+ await page.locator('#biz-item [name="title_ro"]').fill('Product published from preview');
+ await page.locator('.workspace-sub-nav [data-key="design"]').click();
+ await page.locator('[data-action="design-side"][data-key="inside"]').click();
+ await page.locator('[data-action="template-inspect"][data-key="inside:lightwell"]').last().click();
+ const preview=page.locator('.brochure-preview-overlay');
+ await expect(preview.locator('[data-action="template-preview-mode"][data-key="template"]')).toHaveAttribute('aria-pressed','true');
+ expect(ownerWorkspace.pending).toEqual({});
+ await preview.getByRole('button',{name:'Publică',exact:true}).click();
+ await expect(page.locator('#brochure-published-title')).toBeVisible();
+ await expect(preview).toHaveCount(0);
+ expect(ownerWorkspace.actions.filter(a=>a==='publish')).toHaveLength(1);
+ expect(ownerWorkspace.business).toMatchObject({name:'Studio published from preview',design:{inside:'lightwell'}});
+ expect(ownerWorkspace.items[0].title_ro).toBe('Product published from preview');
+ await page.locator('#modal-root [data-action="close"]').click();await expect(page.locator('.workspace-heading h1')).toContainText('Studio published from preview');
+ verify();
+});
+
+for(const inside of ['lightwell','bloom','nordic-linen','accordion'])test('checkout and details share a separate card footer: '+inside,async({page})=>{
+ const fixture={...business,design:{inside}},link='https://shop.example.invalid/checkout',rows=[{...item,destination_url:link},{...item,id:'77000000-0000-4000-8000-000000000022',kind:'service',destination_url:link}];
+ const verify=await setup(page,{discoveryBusinesses:[fixture],discoveryItems:rows});
+ await page.setViewportSize({width:320,height:780});await page.goto(origin+'/architecture-fixture');
+ const footers=page.locator('.catalogue-checkout:has(.item-payment-button)');
+ await expect(footers).toHaveCount(2);
+ for(const footer of await footers.all()){
+  await expect(footer.locator('.item-payment-button')).toHaveAttribute('href',link);
+  const result=await footer.evaluate(el=>{const card=el.closest('[data-offer-item],.agency-product-card'),f=el.getBoundingClientRect(),buy=el.querySelector('.item-payment-button').getBoundingClientRect(),details=el.querySelector('.item-details-link').getBoundingClientRect(),icons=card?.querySelector('.page-actions');return {aligned:Math.abs((buy.top+buy.bottom-details.top-details.bottom)/2)<2,contained:buy.left>=f.left-1&&details.right<=f.right+1,nonOverlapping:details.left>=buy.right,iconsSeparate:!!icons&&!el.contains(icons)&&icons.getBoundingClientRect().bottom<=f.top+1}});
+  expect(result).toEqual({aligned:true,contained:true,nonOverlapping:true,iconsSeparate:true});
+ }
+ verify();
+});
+
 test('exit warning distinguishes unsaved and saved drafts; failed publication stays in workspace',async({page})=>{
  const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null,failPublish:true};
  const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
