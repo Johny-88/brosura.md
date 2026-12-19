@@ -1592,6 +1592,30 @@ test('new business cover help stays beside the selector and reserves a screensho
  await inside.click();await expect(help).toHaveCount(0);await cover.click();await expect(help).toBeVisible();verify();
 });
 
+test('existing business cover help stays on the template row and does not change the draft',async({page})=>{
+ const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
+ await mockSignIn(page,'/business/cabinet');
+ await page.locator('.workspace-sub-nav [data-key="design"]').click();
+ await page.locator('[data-action="design-side"][data-key="inside"]').click();
+ const toolbar=page.locator('.design-template-toolbar'),help=toolbar.getByRole('button',{name:'Ce este coperta?'});
+ const modal=page.getByRole('dialog',{name:'Ce este coperta?'});
+ for(const width of [320,390,1440]){
+  await page.setViewportSize({width,height:844});
+  const shape=await toolbar.evaluate(el=>{const tabs=el.querySelector('.studio-tabs').getBoundingClientRect(),btn=el.querySelector('.setup-cover-help').getBoundingClientRect(),bar=el.getBoundingClientRect();return {aligned:Math.abs((tabs.top+tabs.bottom-btn.top-btn.bottom)/2)<2,onRight:btn.left>=tabs.right,contained:btn.right<=bar.right+1}});
+  expect(shape).toEqual({aligned:true,onRight:true,contained:true});
+  await help.click();await expect(modal).toContainText('Când se lansează directorul public Broșura.md');await expect(modal).toContainText('deschidă broșura');
+  const slot=modal.locator('[data-cover-directory-screenshot]');await expect(slot).toBeVisible();await expect(slot.locator('img')).toHaveCount(0);
+  expect((await slot.boundingBox()).height).toBeGreaterThan(100);
+  if(width===320)await page.goBack();else await modal.getByRole('button',{name:'Închide'}).click();
+  await expect(modal).toHaveCount(0);await expect(help).toBeFocused();
+ }
+ await toolbar.getByRole('button',{name:'Copertă'}).click();
+ await help.click();await expect(modal).toBeVisible();await modal.getByRole('button',{name:'OK',exact:true}).click();
+ await expect(modal).toHaveCount(0);
+ expect(ownerWorkspace.actions.filter(a=>['publish','design-save','business'].includes(a))).toEqual([]);verify();
+});
+
 test('Darkroom uses its matched cover, working restoration slider and an aligned 3 + 4 toolbar',async({page},testInfo)=>{
  const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
  const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
