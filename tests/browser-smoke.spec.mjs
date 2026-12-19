@@ -484,7 +484,7 @@ test('publishing from the sample applies the selected template to the owner’s 
  verify();
 });
 
-for(const inside of ['lightwell','bloom','nordic-linen'])test('checkout and details share a separate card footer: '+inside,async({page})=>{
+for(const inside of ['lightwell','bloom','nordic-linen','accordion'])test('checkout and details share a separate card footer: '+inside,async({page})=>{
  const fixture={...business,design:{inside}},link='https://shop.example.invalid/checkout',rows=[{...item,destination_url:link},{...item,id:'77000000-0000-4000-8000-000000000022',kind:'service',destination_url:link}];
  const verify=await setup(page,{discoveryBusinesses:[fixture],discoveryItems:rows});
  await page.setViewportSize({width:320,height:780});await page.goto(origin+'/architecture-fixture');
