@@ -37,6 +37,7 @@ async function setup(page,{paused=false,homepageAllowed=false,oauth=false,authRe
    if(url.pathname.endsWith('/saved_selections')){sessionRequests.push('selections:'+req.method());return route.fulfill({headers,json:savedSelections})}
    if(ownerWorkspace&&url.pathname.endsWith('/rpc/brosura_workspace_v1')){
     const {p_action,p_data}=req.postDataJSON();ownerWorkspace.actions.push(p_action);
+    if(p_action==='get'&&ownerWorkspace.readGate)await ownerWorkspace.readGate;
     if(p_action==='get')return route.fulfill({headers,json:{business:{...ownerWorkspace.business,...ownerWorkspace.pending},items:ownerWorkspace.items.map(row=>({...row,...ownerWorkspace.itemPatches?.[row.id]})),published_slug:ownerWorkspace.business.slug,pending:Object.keys(ownerWorkspace.pending).length>0||Object.keys(ownerWorkspace.itemPatches||{}).length>0}});
     if(p_action==='business'){Object.assign(ownerWorkspace.pending,p_data);return route.fulfill({headers,json:{...ownerWorkspace.business,...ownerWorkspace.pending}})}
     if(p_action==='item'){
@@ -1541,7 +1542,7 @@ test('standard Business owner can enable, publish, and remove a checkout link',a
  await expect(page.locator('#brochure-published-title')).toBeVisible();
  expect(liveItem.destination_url).toBe(link);
  await page.locator('#modal-root button[data-action="close"]').click();
- await edit.click();
+ await expect(form).toBeVisible();
  await expect(url).toHaveValue(link);
  await toggle.click();
  await expect(url).toBeDisabled();
@@ -2021,5 +2022,62 @@ test('cover alignment is independent, immediate, draft-safe and kept on publicat
   return {failures,clean,insideControls:templateTextEditor({name:'Demo'},'inside',normalizedDesign({}))};
  });
  expect(layouts).toEqual({failures:[],clean:{coverTitle:'left'},insideControls:''});
+ verify();
+});
+
+test('owner address saves without leaving the editor or shifting the current field',async({page})=>{
+ const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
+ await page.setViewportSize({width:390,height:720});
+ await mockSignIn(page,'/business/cabinet');
+ const form=page.locator('#biz-details'),address=form.locator('[name="address"]'),save=form.getByRole('button',{name:'Salvează',exact:true});
+ await form.locator('[name="address_public"]').check();
+ await address.fill('Strada Florilor 12, Chișinău');
+ await save.evaluate(el=>el.scrollIntoView({block:'center'}));
+ const start=await page.evaluate(()=>window.scrollY),top=await save.evaluate(el=>el.getBoundingClientRect().top);
+ expect(start).toBeGreaterThan(120);
+ let release;ownerWorkspace.readGate=new Promise(resolve=>{release=resolve});
+ try{
+  const before=ownerWorkspace.actions.length;
+  await save.click();
+  await expect.poll(()=>ownerWorkspace.actions.slice(before)).toContain('get');
+  await expect(address).toBeVisible();
+  expect(await page.evaluate(()=>window.scrollY)).toBe(start);
+ }finally{release();delete ownerWorkspace.readGate}
+ await expect(page.locator('.biz-status')).toContainText('salvate în schiță');
+ await expect(address).toHaveValue('Strada Florilor 12, Chișinău');
+ expect(Math.abs((await save.evaluate(el=>el.getBoundingClientRect().top))-top)).toBeLessThan(2);
+ await expect(page.locator('.workspace-sub-nav [data-key="details"]')).toHaveAttribute('aria-current','page');
+ verify();
+});
+
+test('exiting a preview or its nested popup returns to the prior scroll positions',async({page})=>{
+ const ownerWorkspace={business:{...business,contact_details:{phones:['+37379123456']}},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
+ await page.setViewportSize({width:390,height:700});
+ await mockSignIn(page,'/business/cabinet');
+ await expect(page.locator('#biz-details')).toBeVisible();
+ await page.evaluate(()=>window.scrollTo(0,460));
+ const start=await page.evaluate(()=>window.scrollY);
+ expect(start).toBeGreaterThan(300);
+ const preview=page.locator('.brochure-preview-overlay');
+ const open=page.locator('.workspace-action-bar [data-action="biz-preview-workspace"]');
+ await open.click();
+ const contact=preview.locator('[data-action="profile-popup"][data-kind="contacts"]').first();
+ await expect(contact).toBeVisible();await contact.scrollIntoViewIfNeeded();
+ const scroll=preview.locator('.brochure-preview-scroll');
+ await scroll.evaluate(el=>{el.scrollTop=80});
+ const inside=await scroll.evaluate(el=>el.scrollTop);expect(inside).toBeGreaterThan(0);
+ await contact.click();
+ await expect(page.locator('#preview-dialog-layer .modal')).toBeVisible();
+ await page.goBack();
+ await expect(page.locator('#preview-dialog-layer .modal')).toHaveCount(0);
+ expect(await scroll.evaluate(el=>el.scrollTop)).toBe(inside);
+ await preview.locator('.preview-close').click();
+ await expect(preview).toHaveCount(0);
+ await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBe(start);
+ await open.click();await expect(preview).toBeVisible();
+ await page.goBack();await expect(preview).toHaveCount(0);
+ await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBe(start);
  verify();
 });
