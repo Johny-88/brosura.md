@@ -1978,3 +1978,48 @@ test('Vitrine can be opened from the public template picker',async({page})=>{
  await expect(preview.locator('[data-landing-template-start]')).toHaveAttribute('href',/template=vitrine$/);
  verify();
 });
+
+test('cover alignment is independent, immediate, draft-safe and kept on publication',async({page})=>{
+ const ownerWorkspace={business:{...business,design:{cover:'cv-lightwell',inside:'lightwell'}},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
+ await page.setViewportSize({width:320,height:844});
+ await mockSignIn(page,'/business/cabinet');
+ await page.locator('.workspace-sub-nav [data-key="design"]').click();
+ await page.locator('[data-action="design-side"][data-key="cover"]').click();
+ await page.locator('[data-current-template="true"]').click();
+ const preview=page.locator('.brochure-preview-overlay'),field=key=>preview.locator('.template-text-field').filter({has:page.locator('[data-template-copy="'+key+'"]')});
+ const title=preview.locator('.mc-title'),subtitle=preview.locator('.mc-sub');
+ await preview.locator('[data-action="template-preview-mode"][data-key="business"]').click();
+ await preview.locator('[data-action="preview-personalise-toggle"]').click();
+ await field('coverSubtitle').locator('textarea').fill('Endospheres\nMasaj Manual');
+ await field('coverTitle').getByRole('button',{name:'Centru',exact:true}).click();
+ const left=field('coverSubtitle').getByRole('button',{name:'Stânga',exact:true});
+ await left.click();
+ await expect(left).toHaveAttribute('aria-pressed','true');
+ await expect(title).toHaveCSS('text-align','center');
+ await expect(subtitle).toHaveCSS('text-align','left');
+ await expect(subtitle).toHaveText(/Endospheres\s+Masaj Manual/);
+ await left.click();await expect(subtitle).not.toHaveAttribute('data-cover-text-aligned','');
+ await left.click();
+ expect(ownerWorkspace.actions.filter(x=>['design-save','publish'].includes(x))).toEqual([]);
+ await preview.locator('[data-action="template-preview-apply"]').click();
+ await expect.poll(()=>ownerWorkspace.design?.coverTextAlignment).toEqual({coverTitle:'center',coverSubtitle:'left'});
+ expect(ownerWorkspace.business.design.coverTextAlignment).toBeUndefined();
+ await page.locator('[data-current-template="true"]').click();
+ await expect(subtitle).toHaveCSS('text-align','left');
+ await preview.locator('[data-action="template-preview-publish"]').click();
+ await expect.poll(()=>ownerWorkspace.business.design.coverTextAlignment).toEqual({coverTitle:'center',coverSubtitle:'left'});
+ const layouts=await page.evaluate(()=>{
+  const failures=[];
+  for(const preset of availableTemplatePresets('cover')){
+   const b=templateExampleBusiness('cover',preset.id);
+   const root=document.createElement('template');
+   root.innerHTML=cover({...b,design:{...b.design,coverTextAlignment:{coverTitle:'right'}}},0);
+   if(!root.content.querySelector('[data-cover-text-aligned][style*="--cover-text-align:right"]'))failures.push(preset.id);
+  }
+  const clean=normalizedDesign({coverTextAlignment:{coverTitle:'left',insideBrand:'right',coverCity:'invalid'}}).coverTextAlignment;
+  return {failures,clean,insideControls:templateTextEditor({name:'Demo'},'inside',normalizedDesign({}))};
+ });
+ expect(layouts).toEqual({failures:[],clean:{coverTitle:'left'},insideControls:''});
+ verify();
+});

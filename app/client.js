@@ -140,6 +140,19 @@ function cleanTemplateItemText(input){
  for(const id of Object.keys(input).slice(0,1000)){if(!/^[a-zA-Z0-9_-]{1,100}$/.test(id))continue;const v=cleanTemplateTextMap(input[id],['itemTag','itemDuration','itemCode']);if(Object.keys(v).length)out[id]=v}return out;
 }
 const designCopyKeys=Object.keys(templateTextFields).filter(k=>k.startsWith('cover')||k.startsWith('stamp')).concat(['announcement','section_announcement']);
+const coverTextKeys=designCopyKeys.filter(k=>/^(cover|stamp)/.test(k));
+const coverAlignments=['left','center','right'];
+function cleanCoverTextAlignment(input){
+ return Object.fromEntries(coverTextKeys.filter(k=>coverAlignments.includes(input?.[k])).map(k=>[k,input[k]]));
+}
+function coverTextAttrs(d,key){
+ const value=d?.coverTextAlignment?.[key];
+ return coverAlignments.includes(value)?' data-cover-text-aligned style="--cover-text-align:'+value+'"':'';
+}
+function coverAlignmentButtons(d,key,label){
+ const labels=[tr('Stânga','Слева','Left'),tr('Centru','По центру','Center'),tr('Dreapta','Справа','Right')];
+ return '<div class="cover-text-align" role="group" aria-label="'+esc(tr('Aliniere: ','Выравнивание: ','Alignment: ')+label)+'">'+coverAlignments.map((v,i)=>'<button type="button" data-action="cover-text-align" data-key="'+key+'" data-align="'+v+'" aria-pressed="'+(d.coverTextAlignment?.[key]===v)+'">'+labels[i]+'</button>').join('')+'</div>';
+}
 function templateCopy(d,key,fallback=''){if(!designCopyKeys.includes(key))return fallback;const v=d?.templateText?.[key];return typeof v?.[lang]==='string'?v[lang]:fallback}
 function templateItemCopy(d,id,key,fallback=''){return fallback}
 function publicSectionTitle(d,k){return templateCopy(d,'section_'+k,sectionNames[k]())}
@@ -163,7 +176,7 @@ function templateTextLabel(key){if(key==='section_announcement')return tr('Reden
 function templateTextInput(key,placeholder='',id='',draft=designDraft){
  const value=(id?draft.templateItemText?.[id]?.[key]:draft.templateText?.[key])?.[lang],set=typeof value==='string',label=templateTextLabel(key),long=['note','insideIntro','coverSubtitle'].includes(key);
  const attr=' data-template-copy="'+esc(key)+'"'+(id?' data-template-item="'+esc(id)+'"':'')+' maxlength="'+(long?1000:200)+'" data-template-default="'+esc(placeholder)+'"';
- return '<div class="template-text-field"><label class="field">'+esc(label)+(long?'<textarea rows="3"'+attr+'>'+esc(set?value:placeholder)+'</textarea>':'<input type="text"'+attr+' value="'+esc(set?value:placeholder)+'">')+'</label><button type="button" class="btn secondary template-copy-reset" data-template-reset="'+esc(key)+'"'+(id?' data-template-item="'+esc(id)+'"':'')+' title="'+tr('Revino la textul implicit','Вернуть исходный текст','Reset to default')+'">'+tr('Implicit','По умолчанию','Default')+'</button></div>';
+ return '<div class="template-text-field"><label class="field">'+esc(label)+(long?'<textarea rows="3"'+attr+'>'+esc(set?value:placeholder)+'</textarea>':'<input type="text"'+attr+' value="'+esc(set?value:placeholder)+'">')+'</label><button type="button" class="btn secondary template-copy-reset" data-template-reset="'+esc(key)+'"'+(id?' data-template-item="'+esc(id)+'"':'')+' title="'+tr('Revino la textul implicit','Вернуть исходный текст','Reset to default')+'">'+tr('Implicit','По умолчанию','Default')+'</button>'+(coverTextKeys.includes(key)?coverAlignmentButtons(draft,key,label):'')+'</div>';
 }
 function templateTextEditor(b,side,d=designDraft){
  if(side!=='cover')return '';
@@ -189,7 +202,7 @@ function writeTemplateCopy(el,reset=false){if(el.closest('[data-preview-personal
 document.addEventListener('input',e=>{if(e.target.matches('[data-template-copy]'))writeTemplateCopy(e.target)});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-template-reset]');if(el){e.preventDefault();writeTemplateCopy(el,true)}});
 
-function normalizedDesign(d={}){const cover=coverPreset(d.cover),inside=preset(d.inside),customTextBlocks=cleanCustomTextBlocks(d.customTextBlocks),sections=normalizeSectionOrder(d.sections,customTextBlocks);if(d.socialSectionConfigured!==true&&!sections.includes('social'))sections.splice(sections.indexOf('profile')+1,0,'social');return {socialSectionConfigured:true,cover:cover.id,inside:inside.id,layout:inside.layout,showBanner:inside.banner&&d.showBanner!==false,coverColors:cover.palette.map((v,i)=>hex(d.coverColors?.[i],v)),insideColors:inside.palette.map((v,i)=>hex(d.insideColors?.[i],v)),announcementBackground:hex(d.announcementBackground,null),announcementForeground:hex(d.announcementForeground,null),sections,customTextBlocks,templateText:cleanTemplateTextMap(d.templateText,designCopyKeys),templateItemText:{},featuredIds:designItemIds(d.featuredIds),popularIds:designItemIds(d.popularIds),coverImage:safeWeb(d.coverImage)||'',logo:safeWeb(d.logo)||'',banner:safeWeb(d.banner)||''}}
+function normalizedDesign(d={}){const cover=coverPreset(d.cover),inside=preset(d.inside),customTextBlocks=cleanCustomTextBlocks(d.customTextBlocks),sections=normalizeSectionOrder(d.sections,customTextBlocks);if(d.socialSectionConfigured!==true&&!sections.includes('social'))sections.splice(sections.indexOf('profile')+1,0,'social');return {socialSectionConfigured:true,cover:cover.id,inside:inside.id,layout:inside.layout,showBanner:inside.banner&&d.showBanner!==false,coverColors:cover.palette.map((v,i)=>hex(d.coverColors?.[i],v)),insideColors:inside.palette.map((v,i)=>hex(d.insideColors?.[i],v)),announcementBackground:hex(d.announcementBackground,null),announcementForeground:hex(d.announcementForeground,null),sections,customTextBlocks,templateText:cleanTemplateTextMap(d.templateText,designCopyKeys),coverTextAlignment:cleanCoverTextAlignment(d.coverTextAlignment),templateItemText:{},featuredIds:designItemIds(d.featuredIds),popularIds:designItemIds(d.popularIds),coverImage:safeWeb(d.coverImage)||'',logo:safeWeb(d.logo)||'',banner:safeWeb(d.banner)||''}}
 function styleVars(p,colors){const [bg,fg,accent,paper]=colors;return '--design-bg:'+bg+';--design-ink:'+readable(fg,bg)+';--design-paper-ink:'+readable(fg,paper)+';--design-accent:'+accent+';--design-paper:'+paper+';--design-font:'+p.font}
 let ownedItemRows=[],ownedBusinesses=[],designDraft=null,designBusiness=null,designSide=sessionStorage.getItem('brosura-design-side')==='inside'?'inside':'cover',designLoading=false,designLoadError=false,designStatus='';
 function activeOffer(i){return i.offer_price!=null&&i.price!=null&&Number(i.offer_price)<Number(i.price)&&(!i.offer_ends_at||Date.parse(i.offer_ends_at)>Date.now())}
@@ -679,8 +692,8 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
           return `
             <div class="a4-sheet paper-grain p-[6.5cqw] justify-between text-center" style="background:#F6F3EE;color:#2C2925;">
               <div>
-                <span class="text-[2cqw] tracking-[0.26em] uppercase text-[#A47E5C] font-semibold">${d.eyebrow}</span>
-                <h2 class="font-cormorant text-[7.4cqw] font-semibold tracking-wide text-[#2C2925] leading-none mt-[1.8cqw]">
+                <span class="text-[2cqw] tracking-[0.26em] uppercase text-[#A47E5C] font-semibold"${d.align?.('coverCategory')||''}>${d.eyebrow}</span>
+                <h2 class="font-cormorant text-[7.4cqw] font-semibold tracking-wide text-[#2C2925] leading-none mt-[1.8cqw]"${d.align?.('coverTitle')||''}>
                   ${d.brand}
                 </h2>
               </div>
@@ -690,10 +703,10 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
               </div>
 
               <div class="max-w-[86%] mx-auto space-y-[2cqw]">
-                <p class="font-cormorant italic text-[3.4cqw] leading-snug text-[#4E4840]">${d.tagline}</p>
+                <p class="font-cormorant italic text-[3.4cqw] leading-snug text-[#4E4840]"${d.align?.('coverSubtitle')||''}>${d.tagline}</p>
                 <div class="pt-[2cqw] border-t border-[#DED6C9] flex justify-between text-[2cqw] uppercase tracking-widest text-[#8C7A68]">
-                  <span>${d.city}</span>
-                  <span>${d.year||''}</span>
+                  <span${d.align?.('coverCity')||''}>${d.city}</span>
+                  <span${d.align?.('coverYear')||''}>${d.year||''}</span>
                 </div>
               </div>
             </div>
@@ -753,21 +766,21 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
 
               <div class="relative z-20 flex flex-col justify-between h-full p-[9cqw]">
                 <div class="pt-[1.5cqw]">
-                  <span class="text-[2cqw] tracking-[0.3em] uppercase text-[#C9A66B] font-medium">${d.eyebrow}</span>
+                  <span class="text-[2cqw] tracking-[0.3em] uppercase text-[#C9A66B] font-medium"${d.align?.('coverCategory')||''}>${d.eyebrow}</span>
                 </div>
 
                 <div class="my-auto">
                   <div class="w-10 h-[1px] bg-[#C9A66B] mx-auto mb-[3.5cqw]"></div>
-                  <h2 class="font-cormorant text-[8cqw] font-semibold tracking-[0.06em] leading-[1.02] text-[#F5F2EB]">
+                  <h2 class="font-cormorant text-[8cqw] font-semibold tracking-[0.06em] leading-[1.02] text-[#F5F2EB]"${d.align?.('coverTitle')||''}>
                     ${d.brand}
                   </h2>
-                  <p class="font-cormorant italic text-[3.4cqw] text-[#D7CFC0] mt-[3cqw] max-w-[85%] mx-auto leading-snug">
+                  <p class="font-cormorant italic text-[3.4cqw] text-[#D7CFC0] mt-[3cqw] max-w-[85%] mx-auto leading-snug"${d.align?.('coverSubtitle')||''}>
                     ${d.tagline}
                   </p>
                   <div class="w-10 h-[1px] bg-[#C9A66B] mx-auto mt-[3.5cqw]"></div>
                 </div>
 
-                <div class="text-[2cqw] tracking-[0.2em] uppercase text-[#C9A66B]">
+                <div class="text-[2cqw] tracking-[0.2em] uppercase text-[#C9A66B]"${d.align?.('coverCity')||''}>
                   ${d.city}
                 </div>
               </div>
@@ -817,10 +830,10 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
           return `
             <div class="a4-sheet paper-grain p-[6.5cqw] justify-between text-center" style="background:#EFF3EE;color:#1E2D24;">
               <div>
-                <span class="inline-block px-3 py-1 rounded-full bg-[#5A7D65]/14 text-[#5A7D65] text-[2cqw] font-semibold tracking-widest uppercase">
+                <span class="inline-block px-3 py-1 rounded-full bg-[#5A7D65]/14 text-[#5A7D65] text-[2cqw] font-semibold tracking-widest uppercase"${d.align?.('coverCategory')||''}>
                   ${d.eyebrow}
                 </span>
-                <h2 class="font-playfair text-[6.8cqw] font-bold text-[#1E2D24] leading-tight mt-[2cqw]">
+                <h2 class="font-playfair text-[6.8cqw] font-bold text-[#1E2D24] leading-tight mt-[2cqw]"${d.align?.('coverTitle')||''}>
                   ${d.brand}
                 </h2>
               </div>
@@ -831,8 +844,8 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
               </div>
 
               <div class="max-w-[85%] mx-auto">
-                <p class="text-[2.8cqw] text-[#455B4D] leading-snug">${d.tagline}</p>
-                <div class="mt-[2.5cqw] pt-[2cqw] border-t border-[#5A7D65]/25 text-[2cqw] font-semibold uppercase tracking-widest text-[#5A7D65]">
+                <p class="text-[2.8cqw] text-[#455B4D] leading-snug"${d.align?.('coverSubtitle')||''}>${d.tagline}</p>
+                <div class="mt-[2.5cqw] pt-[2cqw] border-t border-[#5A7D65]/25 text-[2cqw] font-semibold uppercase tracking-widest text-[#5A7D65]"${d.align?.('coverCity')||''}>
                   ${d.city}
                 </div>
               </div>
@@ -875,13 +888,13 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
               <!-- Top Editorial Header + Stamp Badge -->
               <div class="flex items-start justify-between gap-3 border-b-2 border-[#2B1D16] pb-[3cqw]">
                 <div>
-                  <span class="text-[2cqw] font-mono-code uppercase tracking-widest text-[#C85A32] font-bold">${d.eyebrow}</span>
-                  <h2 class="font-playfair text-[7.2cqw] font-bold leading-[0.98] mt-1">${d.brand}</h2>
+                  <span class="text-[2cqw] font-mono-code uppercase tracking-widest text-[#C85A32] font-bold"${d.align?.('coverCategory')||''}>${d.eyebrow}</span>
+                  <h2 class="font-playfair text-[7.2cqw] font-bold leading-[0.98] mt-1"${d.align?.('coverTitle')||''}>${d.brand}</h2>
                 </div>
                 <div class="${d.stampTop||d.stampMiddle||d.stampBottom?'':'agency-copy-hidden'} w-[14cqw] h-[14cqw] rounded-full border-2 border-[#C85A32] text-[#C85A32] flex flex-col items-center justify-center text-center shrink-0 -rotate-6 font-mono-code">
-                  <span class="text-[1.7cqw] font-bold uppercase">${d.stampTop||''}</span>
-                  <span class="text-[2.4cqw] font-extrabold leading-none">${d.stampMiddle||''}</span>
-                  <span class="text-[1.6cqw] uppercase">${d.stampBottom||''}</span>
+                  <span class="text-[1.7cqw] font-bold uppercase"${d.align?.('stampTop')||''}>${d.stampTop||''}</span>
+                  <span class="text-[2.4cqw] font-extrabold leading-none"${d.align?.('stampMiddle')||''}>${d.stampMiddle||''}</span>
+                  <span class="text-[1.6cqw] uppercase"${d.align?.('stampBottom')||''}>${d.stampBottom||''}</span>
                 </div>
               </div>
 
@@ -892,10 +905,10 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
 
               <!-- Bottom Roastery Footer -->
               <div class="bg-[#2B1D16] text-[#FBF7F2] rounded-[2.5cqw] p-[3.5cqw]">
-                <p class="font-playfair italic text-[3.1cqw] leading-snug text-[#F3E9DC]">${d.tagline}</p>
+                <p class="font-playfair italic text-[3.1cqw] leading-snug text-[#F3E9DC]"${d.align?.('coverSubtitle')||''}>${d.tagline}</p>
                 <div class="mt-[2cqw] pt-[1.8cqw] border-t border-white/15 flex justify-between text-[2cqw] font-mono-code text-[#E5987B]">
-                  <span>${d.city}</span>
-                  <span>${(d.contact.split('•')[1]||'')}</span>
+                  <span${d.align?.('coverCity')||''}>${d.city}</span>
+                  <span${d.align?.('coverContact2')||''}>${(d.contact.split('•')[1]||'')}</span>
                 </div>
               </div>
             </div>
@@ -934,9 +947,9 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
               <div class="p-[6cqw] pb-[3cqw] flex items-center justify-between">
                 <div class="flex items-center gap-2">
                   <span class="w-[4.5cqw] h-[4.5cqw] rounded-lg bg-[#0284C7] text-white font-bold text-[2.4cqw] flex items-center justify-center">+</span>
-                  <span class="text-[2cqw] font-bold uppercase tracking-widest text-[#0284C7]">${d.eyebrow}</span>
+                  <span class="text-[2cqw] font-bold uppercase tracking-widest text-[#0284C7]"${d.align?.('coverCategory')||''}>${d.eyebrow}</span>
                 </div>
-                <span class="text-[2cqw] font-mono-code text-[#64748B]">${d.year||''}</span>
+                <span class="text-[2cqw] font-mono-code text-[#64748B]"${d.align?.('coverYear')||''}>${d.year||''}</span>
               </div>
 
               <!-- Clean Rounded Cover Photo -->
@@ -949,13 +962,13 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
               <!-- Translucent Floating Card -->
               <div class="p-[6cqw]">
                 <div class="rounded-[3cqw] bg-white/95 border border-[#E2E8F0] p-[4.5cqw] shadow-lg">
-                  <h2 class="font-inter text-[6.4cqw] font-extrabold tracking-tight text-[#0F172A] leading-tight">
+                  <h2 class="font-inter text-[6.4cqw] font-extrabold tracking-tight text-[#0F172A] leading-tight"${d.align?.('coverTitle')||''}>
                     ${d.brand}
                   </h2>
-                  <p class="text-[2.8cqw] text-[#475569] mt-[1.8cqw] leading-snug">${d.tagline}</p>
+                  <p class="text-[2.8cqw] text-[#475569] mt-[1.8cqw] leading-snug"${d.align?.('coverSubtitle')||''}>${d.tagline}</p>
                   <div class="mt-[2.5cqw] pt-[2cqw] border-t border-[#F1F5F9] flex justify-between text-[2cqw] font-semibold text-[#0284C7]">
-                    <span>${d.city}</span>
-                    <span>${d.contact.split('•')[0]}</span>
+                    <span${d.align?.('coverCity')||''}>${d.city}</span>
+                    <span${d.align?.('coverContact')||''}>${d.contact.split('•')[0]}</span>
                   </div>
                 </div>
               </div>
@@ -999,10 +1012,10 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
               <!-- Bold Oversized Display Typography -->
               <div>
                 <div class="flex items-center justify-between text-[2cqw] font-mono-code font-bold uppercase tracking-wider text-[#D97706] mb-[1.5cqw]">
-                  <span>${d.eyebrow}</span>
-                  <span>${d.extra??d.eyebrow}</span>
+                  <span${d.align?.('coverCategory')||''}>${d.eyebrow}</span>
+                  <span${d.align?.('coverExtra')||''}>${d.extra??d.eyebrow}</span>
                 </div>
-                <h2 class="font-grotesk text-[8.4cqw] font-bold uppercase tracking-[-0.04em] leading-[0.92] text-[#18181B]">
+                <h2 class="font-grotesk text-[8.4cqw] font-bold uppercase tracking-[-0.04em] leading-[0.92] text-[#18181B]"${d.align?.('coverTitle')||''}>
                   ${d.brand}
                 </h2>
               </div>
@@ -1010,17 +1023,17 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
               <!-- Full-Bleed Rounded Action Frame -->
               <div class="relative my-[3cqw] flex-1 rounded-[3cqw] overflow-hidden">
                 <img src="${t.photos.cover}" alt="${d.brand}" class="sheet-photo w-full h-full object-cover" />
-                <div class="${d.coverBadge?'':'agency-copy-hidden'} absolute bottom-3 right-3 bg-[#D97706] text-white font-grotesk font-bold text-[2.2cqw] uppercase px-3 py-1.5 rounded-full shadow-md">
+                <div class="${d.coverBadge?'':'agency-copy-hidden'} absolute bottom-3 right-3 bg-[#D97706] text-white font-grotesk font-bold text-[2.2cqw] uppercase px-3 py-1.5 rounded-full shadow-md"${d.align?.('coverBadge')||''}>
                   ${d.coverBadge||''}
                 </div>
               </div>
 
               <!-- Bottom Bar -->
               <div class="flex items-end justify-between gap-4 pt-[1.5cqw] border-t border-[#18181B]/15">
-                <p class="text-[2.6cqw] font-medium text-[#3F3F46] max-w-[70%] leading-snug">${d.tagline}</p>
+                <p class="text-[2.6cqw] font-medium text-[#3F3F46] max-w-[70%] leading-snug"${d.align?.('coverSubtitle')||''}>${d.tagline}</p>
                 <div class="text-right font-mono-code text-[1.9cqw] text-[#71717A] shrink-0">
-                  <div>${(d.city.split('•')[1]||d.city)}</div>
-                  <div class="font-bold text-[#18181B]">${d.contact.split('•')[0]}</div>
+                  <div${d.align?.('coverCity')||''}>${(d.city.split('•')[1]||d.city)}</div>
+                  <div class="font-bold text-[#18181B]"${d.align?.('coverContact')||''}>${d.contact.split('•')[0]}</div>
                 </div>
               </div>
             </div>
@@ -1066,10 +1079,10 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
             <div class="a4-sheet p-[5cqw] justify-between" style="background:#F5F5F3;color:#0A0A0A;">
               <div class="border-[2.5px] border-[#0A0A0A] bg-white p-[3.5cqw] shadow-[5px_5px_0_#0A0A0A]">
                 <div class="flex items-center justify-between border-b-[2.5px] border-[#0A0A0A] pb-[1.8cqw] mb-[2cqw] font-mono-code text-[2cqw] font-bold">
-                  <span class="bg-[#DC2626] text-white px-2 py-0.5">${d.eyebrow}</span>
-                  <span>${d.extra??d.eyebrow}</span>
+                  <span class="bg-[#DC2626] text-white px-2 py-0.5"${d.align?.('coverCategory')||''}>${d.eyebrow}</span>
+                  <span${d.align?.('coverExtra')||''}>${d.extra??d.eyebrow}</span>
                 </div>
-                <h2 class="font-grotesk text-[7.6cqw] font-bold uppercase leading-[0.94] tracking-tight">
+                <h2 class="font-grotesk text-[7.6cqw] font-bold uppercase leading-[0.94] tracking-tight"${d.align?.('coverTitle')||''}>
                   ${d.brand}
                 </h2>
               </div>
@@ -1079,10 +1092,10 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
               </div>
 
               <div class="border-[2.5px] border-[#0A0A0A] bg-[#0A0A0A] text-white p-[3.5cqw]">
-                <p class="text-[2.7cqw] font-semibold uppercase tracking-wide leading-snug">${d.tagline}</p>
+                <p class="text-[2.7cqw] font-semibold uppercase tracking-wide leading-snug"${d.align?.('coverSubtitle')||''}>${d.tagline}</p>
                 <div class="mt-[2cqw] pt-[1.8cqw] border-t border-white/25 flex justify-between font-mono-code text-[2cqw] text-[#FCA5A5]">
-                  <span>${d.city}</span>
-                  <span>${d.contact.split('•')[0]}</span>
+                  <span${d.align?.('coverCity')||''}>${d.city}</span>
+                  <span${d.align?.('coverContact')||''}>${d.contact.split('•')[0]}</span>
                 </div>
               </div>
             </div>
@@ -1124,7 +1137,7 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
 
               <div class="relative z-10 flex flex-col justify-between h-full p-[8cqw]">
                 <div>
-                  <span class="text-[2cqw] tracking-[0.28em] uppercase text-[#D4A359]">${d.eyebrow}</span>
+                  <span class="text-[2cqw] tracking-[0.28em] uppercase text-[#D4A359]"${d.align?.('coverCategory')||''}>${d.eyebrow}</span>
                 </div>
 
                 <!-- Centered Serif Crest Box -->
@@ -1132,16 +1145,16 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
                   <div class="w-8 h-8 mx-auto mb-[2.5cqw] border border-[#D4A359] rotate-45 flex items-center justify-center">
                     <span class="-rotate-45 font-cormorant text-[2.4cqw] text-[#D4A359] font-bold">${d.initial||''}</span>
                   </div>
-                  <h2 class="font-cormorant text-[7.4cqw] font-semibold tracking-wide leading-[1.04] text-[#FAF6F0]">
+                  <h2 class="font-cormorant text-[7.4cqw] font-semibold tracking-wide leading-[1.04] text-[#FAF6F0]"${d.align?.('coverTitle')||''}>
                     ${d.brand}
                   </h2>
                   <div class="w-14 h-[1px] bg-[#D4A359] mx-auto my-[2.8cqw]"></div>
-                  <p class="font-cormorant italic text-[3.3cqw] text-[#E6DDD0] leading-snug">
+                  <p class="font-cormorant italic text-[3.3cqw] text-[#E6DDD0] leading-snug"${d.align?.('coverSubtitle')||''}>
                     ${d.tagline}
                   </p>
                 </div>
 
-                <div class="text-[2cqw] tracking-[0.2em] uppercase text-[#D4A359]">
+                <div class="text-[2cqw] tracking-[0.2em] uppercase text-[#D4A359]"${d.align?.('coverCity')||''}>
                   ${d.city}
                 </div>
               </div>
@@ -1182,10 +1195,10 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
             <div class="a4-sheet paper-grain p-[6cqw] justify-between" style="background:#EAE8E3;color:#1C1B1A;">
               <div>
                 <div class="flex justify-between items-center font-mono-code text-[1.9cqw] text-[#8C6D46] font-bold">
-                  <span>${d.eyebrow}</span>
-                  <span>${d.extra??d.eyebrow}</span>
+                  <span${d.align?.('coverCategory')||''}>${d.eyebrow}</span>
+                  <span${d.align?.('coverExtra')||''}>${d.extra??d.eyebrow}</span>
                 </div>
-                <h2 class="font-grotesk text-[7.4cqw] font-bold tracking-tight leading-[0.98] mt-[2cqw]">
+                <h2 class="font-grotesk text-[7.4cqw] font-bold tracking-tight leading-[0.98] mt-[2cqw]"${d.align?.('coverTitle')||''}>
                   ${d.brand}
                 </h2>
               </div>
@@ -1196,7 +1209,7 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
                   <img src="${t.photos.cover}" alt="${d.brand}" class="sheet-photo w-full h-full object-cover" />
                 </div>
                 <div class="col-span-1 flex items-center justify-center border-l border-[#8C6D46]/40">
-                  <span class="font-mono-code text-[1.8cqw] tracking-[0.28em] uppercase text-[#8C6D46] [writing-mode:vertical-rl] rotate-180">
+                  <span class="font-mono-code text-[1.8cqw] tracking-[0.28em] uppercase text-[#8C6D46] [writing-mode:vertical-rl] rotate-180"${d.align?.('coverVertical')||''}>
                     ${d.vertical??d.eyebrow}
                   </span>
                 </div>
@@ -1205,11 +1218,11 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
               <!-- Architectural Specification Strip -->
               <div>
                 <div class="border-y border-[#8C6D46] py-[1.6cqw] mb-[2.2cqw] flex justify-between font-mono-code text-[1.9cqw] text-[#57524B]">
-                  <span>${d.city}</span>
-                  <span>${d.spec??d.eyebrow}</span>
-                  <span>${d.contact.split('•')[0]||''}</span>
+                  <span${d.align?.('coverCity')||''}>${d.city}</span>
+                  <span${d.align?.('coverSpec')||''}>${d.spec??d.eyebrow}</span>
+                  <span${d.align?.('coverContact')||''}>${d.contact.split('•')[0]||''}</span>
                 </div>
-                <p class="text-[2.7cqw] text-[#3B3936] leading-snug">${d.tagline}</p>
+                <p class="text-[2.7cqw] text-[#3B3936] leading-snug"${d.align?.('coverSubtitle')||''}>${d.tagline}</p>
               </div>
             </div>
           `;
@@ -1251,7 +1264,7 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
 
               <!-- Top Pill Badge -->
               <div class="relative z-10 p-[6cqw] flex justify-center">
-                <span class="px-[3.5cqw] py-[1.2cqw] rounded-full bg-[#F43F5E] text-white text-[2.1cqw] font-bold uppercase tracking-widest shadow-lg">
+                <span class="px-[3.5cqw] py-[1.2cqw] rounded-full bg-[#F43F5E] text-white text-[2.1cqw] font-bold uppercase tracking-widest shadow-lg"${d.align?.('coverCategory')||''}>
                   ${d.eyebrow}
                 </span>
               </div>
@@ -1259,14 +1272,14 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
               <!-- Floating Glass Pill Panel -->
               <div class="relative z-10 mt-auto p-[6cqw]">
                 <div class="rounded-[4.5cqw] bg-[#FDF8FF]/90 backdrop-blur-xl border-2 border-white p-[5cqw] text-center shadow-2xl">
-                  <h2 class="font-grotesk text-[6.8cqw] font-bold tracking-tight text-[#1E1B4B] leading-[1.04]">
+                  <h2 class="font-grotesk text-[6.8cqw] font-bold tracking-tight text-[#1E1B4B] leading-[1.04]"${d.align?.('coverTitle')||''}>
                     ${d.brand}
                   </h2>
-                  <p class="text-[2.8cqw] text-[#4338CA] mt-[1.8cqw] leading-snug font-medium">
+                  <p class="text-[2.8cqw] text-[#4338CA] mt-[1.8cqw] leading-snug font-medium"${d.align?.('coverSubtitle')||''}>
                     ${d.tagline}
                   </p>
                   <div class="mt-[2.8cqw] inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1E1B4B] text-white text-[2cqw] font-semibold">
-                    <span>${d.city}</span>
+                    <span${d.align?.('coverCity')||''}>${d.city}</span>
                   </div>
                 </div>
               </div>
@@ -1313,7 +1326,7 @@ function agencyPlaceholder(b){return 'data:image/svg+xml,'+encodeURIComponent(ar
 function agencyContact(b){return esc((b.contacts?.phones||[])[0]||'')}
 function agencyLiveData(b,d,items,section,side='inside',showNote=false){const photos=items.filter(i=>safeWeb(i[6])).map(i=>safeWeb(i[6])),fallback=agencyPlaceholder(b),category=text(categories[b.cat]||categories.other),tagline=contentText(b.headline)||contentText(b.desc)||'',brand=esc(b.name);const rows=items.map((i,n)=>{const key=b.slug+'/'+i[0],name=esc(itemName(i)),desc=esc(catalogueExcerpt(i)),sale=discountLabel(i),price='<span class="agency-price" data-item-price="'+esc(key)+'">'+itemPrice(i)+(sale?' <span class="discount-label" data-saving-key="'+esc(key)+'">'+esc(sale)+'</span>':'')+'</span>';const image=safeWeb(i[6]),photoMarkup=image?route('/'+key,'<img src="'+esc(image)+'" alt="'+name+'" loading="lazy" decoding="async">','agency-product-photo'):'';return {key:esc(key),photoMarkup,name:route('/'+key,name,'agency-item-title')+recommendationBadges(d,i[0]),titleOnly:route('/'+key,name,'agency-item-title'),badges:recommendationBadges(d,i[0]),plainName:name,plainPrice:esc(i[3]==null?'':money(i[3])),desc,notes:desc,wine:desc,price,tag:esc(templateItemCopy(d,i[0],'itemTag',i[15]||i[8]||'')),dur:esc(templateItemCopy(d,i[0],'itemDuration','')),tier:esc(templateItemCopy(d,i[0],'itemTag',i[15]||i[8]||'')),course:esc(templateItemCopy(d,i[0],'itemTag',i[15]||i[8]||'')),badge:'',code:esc(templateItemCopy(d,i[0],'itemCode',String(n+1).padStart(2,'0'))),allergenIndicator:itemNoteIndicator(b,i),actions:catalogueDetails(key)+'<div class="agency-actions">'+allActions(key)+'</div>',photo:safeWeb(i[6])||fallback}});const isCover=side==='cover',primary=templateCopy(d,isCover?'coverTitle':'insideBrand',b.name),note=showNote?templateCopy(d,'note','').trim():'',secondary=showNote?templateCopy(d,'noteContact','').trim():'',contact1=templateCopy(d,'coverContact',(b.contacts?.phones||[])[0]||''),contact2=templateCopy(d,'coverContact2','');return {brand:esc(primary),eyebrow:esc(templateCopy(d,isCover?'coverCategory':'insideCategory',category)),tagline:esc(isCover?templateCopy(d,'coverSubtitle',tagline):''),city:esc(templateCopy(d,'coverCity',b.city||'')),section:esc(section===undefined?publicSectionTitle(d,'catalog'):section),note:esc(note),noteContact:esc(secondary),contact:isCover?[contact1,contact2].filter(Boolean).map(esc).join(' • '):esc(secondary),year:esc(templateCopy(d,'coverYear','')),initial:esc(primary.trim().slice(0,1)),extra:esc(templateCopy(d,'coverExtra','')),vertical:esc(templateCopy(d,'coverVertical','')),spec:esc(templateCopy(d,'coverSpec','')),coverBadge:esc(templateCopy(d,'coverBadge','')),stampTop:esc(templateCopy(d,'stampTop','')),stampMiddle:esc(templateCopy(d,'stampMiddle','')),stampBottom:esc(templateCopy(d,'stampBottom','')),featureLabel:recommendationLabel('featured'),currency:esc(templateCopy(d,'unitLabel','MDL')),items:rows,photos:{cover:safeWeb(d.coverImage)||safeWeb(b.coverPhoto)||fallback,p1:rows[0]?.photo||photos[0]||safeWeb(d.banner)||fallback,p2:rows[1]?.photo||photos[1]||photos[0]||fallback}}}
 function agencyApplyTheme(html,id){const p=agencyStyles.find(t=>t.id===id);return html.replace(/style="([^"]*)"/g,(_,s)=>'style="'+p.palette.slice(0,3).reduce((v,hex)=>v.replace(new RegExp(hex,'gi'),'var(--ag-'+hex.slice(1).toLowerCase()+','+hex+')'),s)+'"')}
-function agencyCoverRender(b,d,p,id){const data=agencyLiveData(b,d,[],'','cover'),html=agencyApplyTheme(agencySpecimens[id].renderCover({photos:data.photos},data),id);return '<span class="cover-v3 agency-frame agency-cover agency-fluid agency-cover-'+esc(id)+'" style="'+agencyTheme(id,p,d.coverColors)+'">'+html+'</span>'}
+function agencyCoverRender(b,d,p,id){const data={...agencyLiveData(b,d,[],'','cover'),align:key=>coverTextAttrs(d,key)},html=agencyApplyTheme(agencySpecimens[id].renderCover({photos:data.photos},data),id);return '<span class="cover-v3 agency-frame agency-cover agency-fluid agency-cover-'+esc(id)+'" style="'+agencyTheme(id,p,d.coverColors)+'">'+html+'</span>'}
 function agencyCatalogueRender(b,items,p,id,section,showNote=false){const d=normalizedDesign(b.design),data=agencyLiveData(b,d,items,section,'inside',showNote),html=agencyApplyTheme(agencySpecimens[id].renderInterior({photos:data.photos},data),id);return '<div class="agency-frame agency-interior" style="'+agencyTheme(id,p,d.insideColors)+'">'+html+'</div>'}
 function agencyThumb(id,side,p){if(side==='inside'){const b=templateExampleBusiness('inside',p.id);if(b){const section=populatedCatalogueSections(b.design,b.items)[0]||'products',items=catalogueSectionItems(b.items,section),html=agencyCatalogueRender(b,items,p,id,catalogueSectionTitle(b.design,b,section));return '<span class="legacy-preview agency-preview-card" aria-hidden="true"><span class="legacy-preview-stage agency-thumb-stage" inert><span class="agency-thumb-content signature-'+esc(p.id)+'">'+legacyPreviewStatic(html)+'</span></span></span>'}}const s=agencySamples[id],copy=s.copy[lang]||s.copy.ro,demo=side==='inside'?legacyExampleBusiness(p,'inside',id):null,d={...copy,...(demo?{section:catalogueSectionTitle(demo.design,demo,populatedCatalogueSections(demo.design,demo.items)[0]||'products')}:{}),note:'',noteContact:'',year:'2026',initial:copy.brand[0],coverBadge:id==='kinetic-studio'?tr('6 REFORMERE MAX.','ДО 6 РЕФОРМЕРОВ','6 REFORMERS MAX'):'',stampTop:id==='espresso-crumb'?tr('PROASPĂT','СВЕЖИЙ','FRESH'):'',stampMiddle:id==='espresso-crumb'?'100%':'',stampBottom:id==='espresso-crumb'?'ARABICA':'',featureLabel:'',currency:'MDL',items:copy.items.map((i,n)=>{const item=demo?.items[n],img=item?.[6]||s.photos['p'+(n+1)];return {...i,key:'sample-'+n,name:side==='inside'&&item?esc(itemName(item))+recommendationBadges(demo.design,item[0]):i.name,desc:side==='inside'&&item?esc(contentText(item[9])):i.desc,notes:side==='inside'&&item?esc(contentText(item[9])):i.notes,wine:side==='inside'&&item?esc(contentText(item[9])):i.wine,price:side==='inside'&&item?itemPrice(item)+(discountLabel(item)?' <span class="discount-label">'+esc(discountLabel(item))+'</span>':''):i.price,plainName:i.name,plainPrice:i.price,actions:'',photoMarkup:img?'<span class="agency-product-photo"><img src="'+esc(img)+'" alt="'+esc(i.name)+'"></span>':''}})},html=agencySpecimens[id][side==='cover'?'renderCover':'renderInterior']({photos:s.photos},d);return '<span class="agency-frame agency-specimen-preview" style="'+agencyTheme(id,p,p.palette)+'">'+html.replace(/<img /g,'<img loading="lazy" decoding="async" ')+'</span>'}
 
