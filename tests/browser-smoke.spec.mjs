@@ -2355,3 +2355,35 @@ test('Kilometru opens from the public picker with an accessible rental fleet and
  expect(coverCheck).toEqual({id:'cv-kilometru',title:'LINIA 47',align:'right',logo:false});
  verify();
 });
+
+test('catalogue editor fields and placeholder text share one type scale',async({page})=>{
+ const fixture={...item,kind:'service',category:'Masaj Corp',title_ro:'Masaj Clasic',description_ro:'Pe zi',destination_url:'https://pay.example.invalid/fixture',offer_price:80};
+ const ownerWorkspace={business:{...business},pending:{},items:[fixture],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
+ await mockSignIn(page,'/business/cabinet');
+ await page.locator('.workspace-sub-nav [data-key="products"]').click();
+ await page.locator('[data-action="biz-item-edit"]').first().click();
+ const form=page.locator('#biz-item');
+ await expect(form.locator('[name=kind]')).toHaveValue('service');
+ await expect(form.locator('[name=title_ro]')).toHaveValue('Masaj Clasic');
+ await expect(form.locator('.item-category-picker summary')).toHaveText('Masaj Corp');
+ await expect(form.locator('[name=desc_ro]')).toHaveValue('Pe zi');
+ await form.locator('.item-category-picker summary').click();
+ for(const width of [320,390,1440]){
+  await page.setViewportSize({width,height:844});
+  const typography=await form.evaluate(el=>{
+   const selectors=['[name=kind]','[name=title_ro]','.item-category-picker summary','.category-select-option','[name=desc_ro]','[name=price]','[name=promotion_value]','[name=destination_url]'];
+   const spec=style=>[style.fontFamily,style.fontSize,style.fontWeight];
+   const controls=selectors.map(sel=>spec(getComputedStyle(el.querySelector(sel))));
+   const hint=spec(getComputedStyle(el.querySelector('[name=destination_url]'),'::placeholder'));
+   const label=getComputedStyle(el.querySelector('.item-category-field')).fontWeight;
+   return {controls,hint,label};
+  });
+  expect(typography.controls[0].slice(1)).toEqual(['16px','400']);
+  expect(typography.controls.every(x=>x.join()===typography.controls[0].join())).toBe(true);
+  expect(typography.hint).toEqual(typography.controls[0]);
+  expect(Number(typography.label)).toBeGreaterThan(400);
+ }
+ expect(ownerWorkspace.actions.some(x=>['publish','item','business'].includes(x))).toBe(false);
+ verify();
+});

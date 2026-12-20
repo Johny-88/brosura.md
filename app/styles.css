@@ -2879,3 +2879,7 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .cover-text-align button[aria-pressed=true]{background:#994631;color:white}
 .cover-text-align button:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
 .cover-v3 [data-cover-text-aligned]{text-align:var(--cover-text-align)!important;align-self:stretch;justify-self:stretch;min-width:0}
+
+/* Catalogue values and hints share a type scale; labels and actions keep theirs. */
+#biz-item :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=file]),select,textarea,.item-category-picker>summary,.category-select-option){font:400 16px/1.5 var(--dash-font);letter-spacing:normal}
+#biz-item :is(input,textarea)::placeholder{font:inherit}
