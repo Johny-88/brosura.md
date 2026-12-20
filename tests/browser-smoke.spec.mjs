@@ -2570,13 +2570,14 @@ test('item photos open independently, swipe both ways and return to the list',as
  await viewer.locator('[data-action="close"]').click();verify();
 });
 
-test('directory circles open offers and all active packages without navigating',async({page})=>{
+test('directory footer opens offers and all active packages without navigating',async({page})=>{
  const second={...packagedItem,id:item.id.slice(0,-1)+'3',title_ro:'Masaj',kind:'service'};
  const verify=await setup(page,{discoveryItems:[item,{...packagedItem,id:item.id.slice(0,-1)+'2'},second]});
  await page.setViewportSize({width:360,height:660});await page.goto(origin+'/');
- const icons=page.locator('.directory-deals button'),modal=page.locator('.modal');
- await expect(icons).toHaveCount(2);
- expect(await icons.evaluateAll(ns=>ns.every(n=>!n.textContent&&n.offsetWidth===n.offsetHeight&&n.querySelector('svg')))).toBe(true);
+ const strip=page.locator('.directory-deals'),icons=strip.locator('button'),modal=page.locator('.modal');
+ await expect(icons).toHaveText(['Reduceri','Pachete']);
+ await expect(page.locator('.brochure-card-cover button')).toHaveCount(0);
+ expect(await icons.evaluateAll(ns=>ns.every(n=>n.querySelector('svg')))).toBe(true);
  await icons.last().evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));const top=await page.evaluate(()=>scrollY);
  await icons.last().click();await expect(modal.locator('.directory-pack')).toHaveCount(2);
  await expect(modal).toContainText('Masaj');await expect(modal.locator('.pkg-option')).toHaveCount(4);
@@ -2586,9 +2587,35 @@ test('directory circles open offers and all active packages without navigating',
  await modal.locator('[data-action="close"]').click();await expect(modal).toHaveCount(0);
  await expect(page).toHaveURL(origin+'/');
  await page.evaluate(()=>{Date.now=()=>Date.parse('2100-01-01T00:00:00Z');tickOffers()});
- await expect(icons).toHaveCount(0);
+ await expect(strip).toHaveCount(0);
  await page.goto(origin+'/architecture-fixture/'+second.id);
  await expect(page.locator('.detail h1')).toHaveText('Masaj');
  await expect(page.locator('.detail .item-image')).toHaveCount(0);
  await expect(page.locator('.detail .pkg-option')).toHaveCount(2);verify();
+});
+
+test('directory offer strips use the correct half only when it applies',async({page})=>{
+ const shops=['Both','Discounts only','Packages only','Neither'].map((name,n)=>({...business,name,id:business.id.slice(0,-2)+(41+n),slug:'test-shop-'+n}));
+ const offer=(row,n,k)=>({...row,id:item.id.slice(0,-2)+k,business_id:shops[n].id});
+ const verify=await setup(page,{discoveryBusinesses:shops,discoveryItems:[offer(item,0,31),offer(packagedItem,0,32),offer(item,1,33),offer(packagedItem,2,34)]});
+ for(const [width,locale,expected] of [[320,'en',['Discounts','Packages']],[390,'ru',['Скидки','Пакеты']],[1440,'ro',['Reduceri','Pachete']]]){
+  await page.setViewportSize({width,height:720});await page.goto(origin+'/?lang='+locale);
+  const cards=page.locator('.brochure-card');
+  await expect(cards).toHaveCount(4);
+  const strip=name=>cards.filter({has:page.getByRole('heading',{name,exact:true})}).locator('.directory-deals');
+  const both=strip('Both');
+  await expect(both.locator('button')).toHaveText(expected);
+  await expect(strip('Discounts only').locator('button')).toHaveText([expected[0]]);
+  await expect(strip('Packages only').locator('button')).toHaveText([expected[1]]);
+  await expect(strip('Neither')).toHaveCount(0);
+  const problems=await cards.evaluateAll(cards=>cards.flatMap(card=>{
+   const footer=card.querySelector('.directory-deals');if(!footer)return [];
+   const row=footer.getBoundingClientRect(),box=card.getBoundingClientRect(),info=card.querySelector('.brochure-card-info').getBoundingClientRect();
+   if(footer!==card.lastElementChild||row.top<info.bottom||Math.abs(row.width-box.width)>3||Math.abs(row.bottom-box.bottom)>2)return ['footer placement'];
+   return [...footer.children].flatMap(b=>{const rect=b.getBoundingClientRect(),pack=b.dataset.action==='business-packages',label=b.querySelector('span').getBoundingClientRect();
+    return Math.abs(rect.width-row.width/2)>1||Math.abs(rect.left-row.left-(pack?row.width/2:0))>1||label.right>rect.right||label.left<rect.left?['button placement']:[]});
+  }));
+  expect(problems).toEqual([]);
+ }
+ verify();
 });
