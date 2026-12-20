@@ -1548,7 +1548,8 @@ test('standard Business owner can enable, publish, and remove a checkout link',a
  await expect(page.locator('#brochure-published-title')).toBeVisible();
  expect(liveItem.destination_url).toBe(link);
  await page.locator('#modal-root button[data-action="close"]').click();
- await expect(form).toBeVisible();
+ await expect(form).toHaveCount(0);
+ await edit.click();
  await expect(url).toHaveValue(link);
  await toggle.click();
  await expect(url).toBeDisabled();
@@ -2189,5 +2190,40 @@ test('fully visible item titles and photos stay on the brochure',async({page})=>
   await expect(page).toHaveURL(origin+'/architecture-fixture');
  }
  await expect(card.locator('.actions button').first()).toBeVisible();
+ verify();
+});
+
+test('Save returns to Add after creating and editing promoted products and services',async({page})=>{
+ const ownerWorkspace={business:{...business},pending:{},items:[],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
+ await page.setViewportSize({width:390,height:740});
+ await mockSignIn(page,'/business/cabinet');
+ await page.locator('.workspace-sub-nav [data-key="products"]').click();
+ const add=page.locator('[data-action="biz-item-new"]'),form=page.locator('#biz-item');
+ const save=async()=>{
+  await form.getByRole('button',{name:'Salvează',exact:true}).click();
+  await expect(form).toHaveCount(0);
+  await expect(add).toBeInViewport();
+ };
+ for(const kind of ['product','service']){
+  await add.click();
+  await form.locator('[name="kind"]').selectOption(kind);
+  await form.locator('[name="title_ro"]').fill('Promo '+kind);
+  await form.locator('[name="price"]').fill('200');
+  await form.locator('[name="promotion"]').check();
+  await form.locator('[name="promotion_kind"]').selectOption(kind==='product'?'percent':'amount');
+  await form.locator('[name="promotion_value"]').fill('20');
+  if(kind==='product')await form.locator('[name="offer_end"]').fill('2099-01-01T12:00');
+  await save();
+  const row=ownerWorkspace.items.find(r=>r.kind===kind);
+  expect(row.offer_price).toBe(kind==='product'?160:180);
+  await page.locator('[data-action="biz-item-edit"][data-key="'+row.id+'"]').click();
+  await form.locator('[name="promotion_kind"]').selectOption('price');
+  await form.locator('[name="promotion_value"]').fill('125');
+  await save();
+  expect(ownerWorkspace.itemPatches[row.id].offer_price).toBe(125);
+ }
+ expect(ownerWorkspace.items).toHaveLength(2);
+ expect(ownerWorkspace.actions).not.toContain('publish');
  verify();
 });
