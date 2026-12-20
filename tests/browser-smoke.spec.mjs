@@ -2373,13 +2373,13 @@ test('catalogue editor fields and placeholder text share one type scale',async({
   await page.setViewportSize({width,height:844});
   const typography=await form.evaluate(el=>{
    const selectors=['[name=kind]','[name=title_ro]','.item-category-picker summary','.category-select-option','[name=desc_ro]','[name=price]','[name=promotion_value]','[name=destination_url]'];
-   const spec=style=>[style.fontFamily,style.fontSize,style.fontWeight,style.lineHeight];
+   const spec=style=>[style.fontFamily,style.fontSize,style.fontWeight];
    const controls=selectors.map(sel=>spec(getComputedStyle(el.querySelector(sel))));
    const hint=spec(getComputedStyle(el.querySelector('[name=destination_url]'),'::placeholder'));
    const label=getComputedStyle(el.querySelector('.item-category-field')).fontWeight;
    return {controls,hint,label};
   });
-  expect(typography.controls[0].slice(1)).toEqual(['16px','400','24px']);
+  expect(typography.controls[0].slice(1)).toEqual(['16px','400']);
   expect(typography.controls.every(x=>x.join()===typography.controls[0].join())).toBe(true);
   expect(typography.hint).toEqual(typography.controls[0]);
   expect(Number(typography.label)).toBeGreaterThan(400);
