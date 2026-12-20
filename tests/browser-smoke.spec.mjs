@@ -2299,3 +2299,43 @@ test('discount preview keeps the business header and full catalogue on Back',asy
  await expect(cards).toHaveCount(2);
  verify();
 });
+
+test('Kilometru opens from the public picker with an accessible rental fleet and matching cover',async({page})=>{
+ const verify=await setup(page);
+ await page.setViewportSize({width:390,height:844});
+ await page.goto(origin+'/business');
+ await page.getByRole('button',{name:'Explorează toate șabloanele'}).click();
+ await page.getByRole('dialog',{name:'Toate șabloanele'}).locator('[data-key="inside:kilometru"]').click();
+ const preview=page.locator('.brochure-preview-overlay'),root=preview.locator('.signature-kilometru'),hero=root.locator('.premium-hero-kilometru');
+ await expect(hero.locator('h1')).toHaveText('LINIA 47');
+ await expect.poll(()=>hero.locator('.km-view img').evaluate(i=>i.naturalWidth)).toBe(1120);
+ await expect(preview.locator('[data-landing-template-start]')).toHaveAttribute('href',/template=kilometru$/);
+ const fleet=root.locator('.premium-item-kilometru');
+ await expect(fleet).toHaveCount(4);
+ await expect(root.getByText('Tarif pe zi',{exact:true})).toHaveCount(3);
+ await expect(fleet.last()).not.toContainText('Tarif pe zi');
+ for(const locator of [fleet.first().locator('.km-item-rate>small'),root.locator('.filter-all.filter-current')]){
+  const contrast=await locator.evaluate(el=>{
+   const lum=rgb=>rgb.match(/[\d.]+/g).slice(0,3).map(x=>Number(x)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((s,x,i)=>s+x*[.2126,.7152,.0722][i],0);
+   const ink=lum(getComputedStyle(el).color),paper=lum(getComputedStyle(el.matches('small')?el.closest('article'):el).backgroundColor);
+   return (Math.max(ink,paper)+.05)/(Math.min(ink,paper)+.05);
+  });expect(contrast).toBeGreaterThanOrEqual(4.5);
+ }
+ await expect(fleet.first().locator('.old-price')).toBeVisible();
+ await expect(fleet.first().locator('.item-details-link')).toBeVisible();
+ await expect(fleet.first().getByText('Cumpără',{exact:true})).toHaveCount(0);
+ for(const width of [320,390,1440]){
+  await page.setViewportSize({width,height:880});
+  assertSeparatedToolbar(await hero.locator('.brochure-header-tools').evaluate(measureSeparatedToolbar),'Kilometru at '+width);
+  expect(await fleet.first().evaluate(el=>el.querySelector('.premium-item-media').getBoundingClientRect().right<=el.querySelector('.km-item-info').getBoundingClientRect().left&&el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ }
+ const slider=root.locator('[data-compare-handle]');await slider.press('ArrowRight');await expect(slider).toHaveAttribute('aria-valuenow','52');
+ const coverCheck=await page.evaluate(()=>{
+  const id=interiorCoverPairs.kilometru,b=templateExampleBusiness('cover',id);
+  const n=document.createElement('template');
+  n.innerHTML=cover({...b,design:{...b.design,coverTextAlignment:{coverTitle:'right'}}},0);
+  return {id,title:n.content.querySelector('.mc-title')?.textContent,align:n.content.querySelector('.mc-title')?.style.getPropertyValue('--cover-text-align'),logo:!!n.content.querySelector('.sig-logo,.rc-seal')};
+ });
+ expect(coverCheck).toEqual({id:'cv-kilometru',title:'LINIA 47',align:'right',logo:false});
+ verify();
+});
