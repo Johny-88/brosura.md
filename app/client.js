@@ -390,7 +390,7 @@ function packageTimer(p){
 function packageExpiry(p){return p.end?' data-package-end="'+esc(p.end)+'"':''}
 function packageBadge(key,p){
  const label=packageLabel()+' · '+(p.rows.length>1?tr('până la ','до ','up to '):'')+'−'+p.best.percent;
- return '<button type="button" class="iconbtn pkg-badge"'+packageExpiry(p)+' aria-label="'+esc(label)+'" title="'+esc(label)+'" aria-haspopup="dialog" data-action="package-open" data-key="'+esc(key)+'">'+brochureFilterIcon('packages')+'</button>';
+ return '<button type="button" class="pkg-badge"'+packageExpiry(p)+' aria-label="'+esc(label)+'" title="'+esc(label)+'" aria-haspopup="dialog" data-action="package-open" data-key="'+esc(key)+'">'+brochureFilterIcon('packages')+'<span>'+esc(packageLabel())+'</span></button>';
 }
 function packageList(b,i,p=activePackages(i)){
  if(!p)return '';
