@@ -2227,3 +2227,75 @@ test('Save returns to Add after creating and editing promoted products and servi
  expect(ownerWorkspace.actions).not.toContain('publish');
  verify();
 });
+
+test('filters keep the full brochure and only change catalogue rows across all templates',async({page})=>{
+ test.setTimeout(90000);
+ const verify=await setup(page);
+ await page.goto(origin+'/architecture-fixture');
+ await expect(page.locator('#app')).toContainText(item.title_ro);
+ const pairs=await page.evaluate(()=>Object.entries(interiorCoverPairs));
+ const product={...item,category:'A'},service={...item,id:'77000000-0000-4000-8000-000000000022',kind:'service',category:'B',title_ro:'Serviciu',offer_price:null,offer_ends_at:null};
+ await page.setViewportSize({width:390,height:800});
+ for(const [inside,cover] of pairs){
+  const b={...business,design:{inside,cover,popularIds:[service.id],featuredIds:[product.id],sections:['profile','products','services','about']}};
+  const errors=await page.evaluate(({b,rows})=>{
+   const data=localizeBusiness(b,rows),app=document.querySelector('#app'),errors=[];
+   app.className='public-brochure-page';
+   app.innerHTML=brochure(data);
+   const profile=()=>app.querySelector('.sig-section-profile')?.innerHTML.replace(/data-key="[^"]+"/g,'');
+   const header=profile(),chips=()=>Array.from(app.querySelectorAll('.brochure-filter-chip'),a=>a.dataset.route).join('|'),all=chips();
+   for(const [filter,n] of [['filter-discount',0],['filter-popular',1],['filter-featured',0],['group-41',0]]){
+    app.innerHTML=categoryPage(data,brochureCategoryGroup(data,filter));
+    if(!header||profile()!==header||chips()!==all||!app.querySelector('.filter-current')?.dataset.route.endsWith('/'+filter))errors.push(filter+' header or filters');
+    const cards=app.querySelectorAll('[data-offer-item]');
+    if(cards.length!==1||!cards[0].dataset.offerItem.endsWith(rows[n].id)||!cards[0].closest('.sig-section-'+(n?'services':'products')))errors.push(filter+' items');
+   }
+   return errors;
+  },{b,rows:[product,service]});
+  expect(errors,inside).toEqual([]);
+ }
+ verify();
+});
+
+for(const inside of ['bloom','the-residence',''])test('filter navigation preserves the profile, sharing and All '+(inside||'classic'),async({page})=>{
+ const fixture={...business,design:inside?{inside}:{}};
+ const rows=[{...item,category:'A'},{...item,id:'77000000-0000-4000-8000-000000000022',kind:'service',category:'B',offer_price:null,offer_ends_at:null}];
+ const verify=await setup(page,{discoveryBusinesses:[fixture],discoveryItems:rows});
+ await page.setViewportSize({width:390,height:740});
+ await page.goto(origin+'/architecture-fixture');
+ const profile=page.locator('.sig-section-profile,.section-profile'),cards=page.locator('[data-offer-item]');
+ await expect(cards).toHaveCount(2);
+ await page.evaluate(()=>window.scrollTo(0,80));
+ const start=await page.evaluate(()=>window.scrollY);
+ await page.locator('.filter-discount').click();
+ await expect(profile).toBeVisible();
+ await expect(cards).toHaveCount(1);
+ await expect(profile.locator('[data-action="share"]')).toHaveAttribute('data-key','architecture-fixture/category/filter-discount');
+ expect(await page.evaluate(()=>window.scrollY)).toBe(start);
+ await page.locator('.filter-category').last().click();
+ await expect(cards).toHaveAttribute('data-offer-item','architecture-fixture/'+rows[1].id);
+ await page.locator('.filter-all').click();
+ await expect(cards).toHaveCount(2);
+ await page.locator('.filter-discount').click();
+ await page.evaluate(()=>{const now=Date.now;try{Date.now=()=>Date.parse('2100-01-01T00:00:00Z');tickOffers()}finally{Date.now=now}});
+ await expect(cards).toHaveCount(0);
+ await expect(profile).toBeVisible();
+ await expect(page.locator('.filter-all')).toBeVisible();
+ verify();
+});
+
+test('discount preview keeps the business header and full catalogue on Back',async({page})=>{
+ const ownerWorkspace={business:{...business,design:{inside:'lightwell'}},pending:{},items:[item,{...item,id:'77000000-0000-4000-8000-000000000022',kind:'service',offer_price:null,offer_ends_at:null}],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
+ await mockSignIn(page,'/business/cabinet');
+ await expect(page.locator('#biz-details')).toBeVisible();
+ await page.locator('.workspace-action-bar [data-action="biz-preview-workspace"]').click();
+ const preview=page.locator('.brochure-preview-scroll'),cards=preview.locator('[data-offer-item]');
+ await expect(cards).toHaveCount(2);
+ await preview.locator('.filter-discount').click();
+ await expect(cards).toHaveCount(1);
+ await expect(preview.locator('.sig-section-profile')).toBeVisible();
+ await page.goBack();
+ await expect(cards).toHaveCount(2);
+ verify();
+});
