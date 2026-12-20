@@ -2180,7 +2180,7 @@ test('new products and services return to the list only after a successful Save'
 
 test('fully visible item titles and photos stay on the brochure',async({page})=>{
  const fixture={...business,design:{inside:'bloom'}};
- const product={...item,description_ro:'Scurt',offer_price:null,offer_ends_at:null};
+ const product={...item,image_url:origin+'/assets/darkroom-lens.svg',description_ro:'Scurt',offer_price:null,offer_ends_at:null};
  const verify=await setup(page,{discoveryBusinesses:[fixture],discoveryItems:[product]});
  await page.goto(origin+'/architecture-fixture');
  const card=page.locator('.sig-item').first();
