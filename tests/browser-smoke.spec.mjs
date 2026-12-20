@@ -2424,6 +2424,7 @@ test('packages edit, conflict, preview, save, reload and publish',async({page})=
  await field('pack_links').check();await field('pack_url').last().fill(packageFixture.rows[1].url);
  await field('pack_timed').check();await field('pack_end').fill('2099-01-01T00:00');
  await page.locator('[data-action="biz-preview-workspace"]').click();
+ await expect(page.locator('.brochure-preview-scroll .pkg-badge')).toHaveText('Pachete disponibile');
  await page.locator('.brochure-preview-scroll .pkg-badge').click();
  await expect(page.locator('#preview-dialog-layer .pkg-option')).toHaveCount(2);
  await page.goBack();await page.locator('.preview-close').click();
@@ -2443,7 +2444,9 @@ test('packages filter, badge, details, checkout and expiry',async({page})=>{
  await page.setViewportSize({width:360,height:740});await page.goto(origin+'/architecture-fixture');
  await page.locator('.filter-packages').click();
  await expect(page.locator('[data-offer-item]')).toHaveCount(1);
- const badge=page.locator('.pkg-badge');await expect(badge).toHaveAccessibleName(/Pachete.*20%/);
+ const badge=page.locator('.pkg-badge');await expect(badge).toHaveAccessibleName(/Pachete disponibile.*20%/);
+ const badgeStyle=locator=>locator.evaluate(el=>{const s=getComputedStyle(el);return [s.fontSize,s.fontWeight,s.lineHeight,s.padding,s.borderRadius]});
+ const sizing=await badgeStyle(badge);
  await badge.scrollIntoViewIfNeeded();const top=await page.evaluate(()=>scrollY);
  await badge.click();await expect(page.locator('.modal .pkg-option')).toHaveCount(2);
  await expect(page.locator('.modal .item-payment-button')).toHaveAttribute('href',packageFixture.rows[1].url);
@@ -2453,6 +2456,8 @@ test('packages filter, badge, details, checkout and expiry',async({page})=>{
  await expect(page.locator('.pkg-best')).toHaveCount(1);
  await page.evaluate(()=>{Date.now=()=>Date.parse('2100-01-01T00:00:00Z');tickOffers()});
  await expect(page.locator('.pkg-list')).toHaveCount(0);
+ await page.goto(origin+'/architecture-fixture');
+ expect(await badgeStyle(page.locator('.discount-label'))).toEqual(sizing);
  verify();
 });
 for(const width of [320,360,390,1440])test('packages sit beside the price without altering the four actions '+width,async({page})=>{
@@ -2465,15 +2470,51 @@ for(const width of [320,360,390,1440])test('packages sit beside the price withou
    const design=inside==='legacy'?{}:{inside,cover};
    app.innerHTML=brochure(localizeBusiness({...b,design},[{...row,image_url:photo}]));
    const badge=app.querySelector('.pkg-badge'),price=badge?.parentElement,box=badge?.getBoundingClientRect(),card=badge?.closest('[data-offer-item]'),actions=card?.querySelector('.page-actions');
-   if(!box?.width||!price?.matches('.price,.agency-price')||badge.textContent!==packageLabel()||badge.closest('a,.page-actions')||box.right>innerWidth+1||box.left<0)errors.push([inside,'price badge']);
+   if(!box?.width||!price?.matches('.price,.agency-price')||badge.textContent!=={ro:'Pachete disponibile',ru:'Доступные пакеты',en:'Available packages'}[locale]||badge.closest('a,.page-actions')||box.right>innerWidth+1||box.left<0)errors.push([inside,'price badge']);
    const value=price&&[...price.childNodes].find(n=>n.nodeType===3&&n.textContent.trim()),range=document.createRange();
-   if(value&&box){range.selectNodeContents(value);const r=range.getBoundingClientRect();if(r.top>=box.bottom||r.bottom<=box.top)errors.push([locale,inside,'price and badge must share a line',Math.round(price.clientWidth)]);}
+   if(value&&box){
+    range.selectNodeContents(value);const r=range.getBoundingClientRect(),gap=parseFloat(getComputedStyle(price).columnGap)||0;
+    const fits=r.width+box.width+gap<=price.clientWidth-1;
+    if((fits||inside==='opaline'&&locale==='ro'&&innerWidth>=390)&&(r.top>=box.bottom||r.bottom<=box.top))errors.push([locale,inside,'price and badge should share a line when they fit']);
+   }
    const controls=[...(actions?.querySelectorAll('button[data-action]')||[])].map(n=>n.dataset.action);
    if(controls.join()!=='favorites,webFollows,alerts,share'||actions?.className!=='page-actions'||!app.querySelector('.item-details-link'))errors.push([inside,'original actions']);
   }
   }lang=previous;return errors;
  },{b:business,row:packagedItem});
  expect(errors).toEqual([]);verify();
+});
+
+test('discount countdowns only appear with a deadline',async({page})=>{
+ const undated={...item,offer_ends_at:null,description_ro:'Vezi descrierea completă a produsului.'};
+ const verify=await setup(page,{discoveryBusinesses:[{...business,design:{inside:'bloom'}}],discoveryItems:[undated]});
+ await page.goto(origin+'/architecture-fixture');
+ await expect(page.locator('[data-offer-item] .discount-label')).toBeVisible();
+ await expect(page.locator('[data-offer-timing]')).toHaveCount(0);
+ const result=await page.evaluate(({b,undated,dated})=>{
+  const errors=[],host=document.createElement('div');
+  for(const [inside,cover] of [...Object.entries(interiorCoverPairs),['legacy','']]){
+   const design=inside==='legacy'?{}:{inside,cover};
+   for(const photo of [null,location.origin+'/assets/darkroom-lens.svg']){
+    for(const row of [undated,dated]){
+     const subject=localizeBusiness({...b,design},[{...row,image_url:photo}]);
+     host.innerHTML=brochure(subject);
+     const card=host.querySelector('[data-offer-item]');
+     const timers=card?.querySelectorAll('[data-countdown]');
+     if(!card?.querySelector('.discount-label')||timers?.length!==Number(!!row.offer_ends_at)||(!row.offer_ends_at&&card.querySelector('[data-offer-timing]')))errors.push([inside,!!photo,!!row.offer_ends_at,timers?.length]);
+     host.innerHTML=offerPopupRows(subject);
+     if(host.querySelectorAll('[data-offer-timing]').length!==Number(!!row.offer_ends_at))errors.push([inside,'popup timing']);
+    }
+   }
+  }
+  return errors;
+ },{b:business,undated,dated:item});
+ expect(result).toEqual([]);
+ const key=await page.locator('[data-offer-item]').getAttribute('data-offer-item');
+ await page.goto(origin+'/'+key);
+ await expect(page.locator('.detail .discount-label')).toBeVisible();
+ await expect(page.locator('.detail [data-offer-timing]')).toHaveCount(0);
+ verify();
 });
 
 test('item photos support batches, limits, reordering, preview and draft saves',async({page})=>{
