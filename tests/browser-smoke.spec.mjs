@@ -914,7 +914,7 @@ test('recent fourteen template pairs use distinct industries, catalogues and mat
 });
 
 
-test('selectable templates preview before-and-after demos in all languages except the rental example',async({page})=>{
+test('every selectable template and matched cover previews the optional before-and-after demonstration in all languages',async({page})=>{
  const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
  const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
  await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
@@ -935,7 +935,7 @@ test('selectable templates preview before-and-after demos in all languages excep
   return out;
  });
  expect(results.length).toBeGreaterThan(300);
- for(const r of results){const key=r.locale+' '+r.side+' '+r.id;if(['kilometru','cv-kilometru'].includes(r.id)){expect(r.sections,key).toBe(0);expect(r.pairs,key).toBe(0);expect(r.slider,key).toBe(false);continue}expect(r.sections,key).toBe(1);expect(r.pairs,key).toBeGreaterThan(0);expect(r.demonstration,key).toBe(true);expect(r.slider,key).toBe(true);expect(r.photos,key).toBe(true);expect(r.caption,key).toBe(true)}
+ for(const r of results){const key=r.locale+' '+r.side+' '+r.id;expect(r.sections,key).toBe(1);expect(r.pairs,key).toBeGreaterThan(0);expect(r.demonstration,key).toBe(true);expect(r.slider,key).toBe(true);expect(r.photos,key).toBe(true);expect(r.caption,key).toBe(true)}
  verify();
 });
 
@@ -2300,62 +2300,6 @@ test('discount preview keeps the business header and full catalogue on Back',asy
  verify();
 });
 
-test('Kilometru opens from the public picker with an accessible rental fleet and matching cover',async({page})=>{
- const verify=await setup(page);
- await page.setViewportSize({width:390,height:844});
- await page.goto(origin+'/business');
- await page.getByRole('button',{name:'Explorează toate șabloanele'}).click();
- await page.getByRole('dialog',{name:'Toate șabloanele'}).locator('[data-key="inside:kilometru"]').click();
- const preview=page.locator('.brochure-preview-overlay'),root=preview.locator('.signature-kilometru'),hero=root.locator('.premium-hero-kilometru');
- await expect(hero.locator('h1')).toHaveText('LINIA 47');
- await expect.poll(()=>hero.locator('.km-view img').evaluate(i=>i.naturalWidth)).toBe(1120);
- await expect(preview.locator('[data-landing-template-start]')).toHaveAttribute('href',/template=kilometru$/);
- const fleet=root.locator('.premium-item-kilometru');
- await expect(fleet).toHaveCount(4);
- await expect(root.getByText('Tarif pe zi',{exact:true})).toHaveCount(3);
- await expect(fleet.last()).not.toContainText('Tarif pe zi');
- for(const locator of [fleet.first().locator('.km-item-rate>small'),root.locator('.filter-all.filter-current')]){
-  const contrast=await locator.evaluate(el=>{
-   const lum=rgb=>rgb.match(/[\d.]+/g).slice(0,3).map(x=>Number(x)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((s,x,i)=>s+x*[.2126,.7152,.0722][i],0);
-   const ink=lum(getComputedStyle(el).color),paper=lum(getComputedStyle(el.matches('small')?el.closest('article'):el).backgroundColor);
-   return (Math.max(ink,paper)+.05)/(Math.min(ink,paper)+.05);
-  });expect(contrast).toBeGreaterThanOrEqual(4.5);
- }
- await expect(fleet.first().locator('.old-price')).toBeVisible();
- await expect(fleet.first().locator('.item-details-link')).toBeVisible();
- await expect(fleet.first().getByText('Cumpără',{exact:true})).toHaveCount(0);
- for(const width of [320,390,1440]){
-  await page.setViewportSize({width,height:880});
-  assertSeparatedToolbar(await hero.locator('.brochure-header-tools').evaluate(measureSeparatedToolbar),'Kilometru at '+width);
-  expect(await fleet.first().evaluate(el=>el.querySelector('.premium-item-media').getBoundingClientRect().right<=el.querySelector('.km-item-info').getBoundingClientRect().left&&el.scrollWidth<=el.clientWidth+1)).toBe(true);
- }
-
- await expect(root.locator('.compare-stage,[data-compare-handle]')).toHaveCount(0);
- await page.setViewportSize({width:390,height:844});
- await fleet.first().locator('.item-details-link').click();
- const detail=preview.locator('.sig-detail.signature-kilometru');
- await expect(detail.locator('h1')).toHaveText('Volkswagen Golf');
- const timing=detail.locator('.offer-timing');
- await expect(timing).toContainText('Ofertă fără termen fix');
- for(const theme of ['light','dark']){
-  const contrast=await timing.evaluate((el,theme)=>{
-   document.documentElement.dataset.theme=theme;
-   const lum=rgb=>rgb.match(/[\d.]+/g).slice(0,3).map(x=>Number(x)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((s,x,i)=>s+x*[.2126,.7152,.0722][i],0);
-   const a=lum(getComputedStyle(el.querySelector('.offer-time-label')).color),b=lum(getComputedStyle(el).backgroundColor);
-   return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
-  },theme);
-  expect(contrast).toBeGreaterThanOrEqual(4.5);
- }
- const coverCheck=await page.evaluate(()=>{
-  const id=interiorCoverPairs.kilometru,b=templateExampleBusiness('cover',id);
-  const n=document.createElement('template');
-  n.innerHTML=cover({...b,design:{...b.design,coverTextAlignment:{coverTitle:'right'}}},0);
-  return {id,title:n.content.querySelector('.mc-title')?.textContent,align:n.content.querySelector('.mc-title')?.style.getPropertyValue('--cover-text-align'),logo:!!n.content.querySelector('.sig-logo,.rc-seal')};
- });
- expect(coverCheck).toEqual({id:'cv-kilometru',title:'LINIA 47',align:'right',logo:false});
- verify();
-});
-
 test('catalogue editor fields and placeholder text share one type scale',async({page})=>{
  const fixture={...item,kind:'service',category:'Masaj Corp',title_ro:'Masaj Clasic',description_ro:'Pe zi',destination_url:'https://pay.example.invalid/fixture',offer_price:80};
  const ownerWorkspace={business:{...business},pending:{},items:[fixture],actions:[],design:null};
@@ -2385,5 +2329,32 @@ test('catalogue editor fields and placeholder text share one type scale',async({
   expect(Number(typography.label)).toBeGreaterThan(400);
  }
  expect(ownerWorkspace.actions.some(x=>['publish','item','business'].includes(x))).toBe(false);
+ verify();
+});
+ 
+test('removed rental design resolves to Élan without changing the saved content',async({page})=>{
+ const ownerWorkspace={business:{...business,design:{inside:'kilometru',cover:'cv-elan'}},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
+ await page.setViewportSize({width:390,height:844});
+ await page.goto(origin+'/business');
+ await page.getByRole('button',{name:'Explorează toate șabloanele'}).click();
+ const gallery=page.getByRole('dialog',{name:'Toate șabloanele'});
+ await expect(gallery.locator('[data-key="inside:kilometru"]')).toHaveCount(0);
+ await expect(gallery.locator('[data-key="inside:elan"]')).toHaveCount(1);
+ await gallery.getByRole('button',{name:'Închide'}).click();
+ await mockSignIn(page,'/business/cabinet');
+ await page.locator('.workspace-sub-nav [data-key="design"]').click();
+ await page.locator('[data-action="design-side"][data-key="inside"]').click();
+ await page.locator('[data-current-template="true"][data-key="inside:elan"]').click();
+ const preview=page.locator('.brochure-preview-overlay');
+ await expect(preview.locator('.signature-elan h1')).toHaveText(business.name);
+ await expect(preview.locator('.signature-elan')).toContainText(item.title_ro);
+ await expect(preview.locator('.signature-kilometru')).toHaveCount(0);
+ expect(await page.evaluate(()=>({
+  retiredCover:coverPreset('cv-kilometru').id,
+  matchedCover:interiorCoverPairs.elan,
+  retiredExists:designPresets.some(p=>p.id==='kilometru')||coverPresets.some(p=>p.id==='cv-kilometru')
+ }))).toEqual({retiredCover:'cv-elan',matchedCover:'cv-elan',retiredExists:false});
+ expect(ownerWorkspace.actions.some(x=>['publish','design-save','item','business'].includes(x))).toBe(false);
  verify();
 });
