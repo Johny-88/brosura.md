@@ -914,7 +914,7 @@ test('recent fourteen template pairs use distinct industries, catalogues and mat
 });
 
 
-test('selectable templates preview before-and-after demos in all languages except the rental example',async({page})=>{
+test('selectable templates preview optional before-and-after demos in all languages',async({page})=>{
  const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
  const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
  await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
@@ -935,7 +935,7 @@ test('selectable templates preview before-and-after demos in all languages excep
   return out;
  });
  expect(results.length).toBeGreaterThan(300);
- for(const r of results){const key=r.locale+' '+r.side+' '+r.id;if(['kilometru','cv-kilometru'].includes(r.id)){expect(r.sections,key).toBe(0);expect(r.pairs,key).toBe(0);expect(r.slider,key).toBe(false);continue}expect(r.sections,key).toBe(1);expect(r.pairs,key).toBeGreaterThan(0);expect(r.demonstration,key).toBe(true);expect(r.slider,key).toBe(true);expect(r.photos,key).toBe(true);expect(r.caption,key).toBe(true)}
+ for(const r of results){const key=r.locale+' '+r.side+' '+r.id;expect(r.sections,key).toBe(1);expect(r.pairs,key).toBeGreaterThan(0);expect(r.demonstration,key).toBe(true);expect(r.slider,key).toBe(true);expect(r.photos,key).toBe(true);expect(r.caption,key).toBe(true)}
  verify();
 });
 
@@ -2300,16 +2300,31 @@ test('discount preview keeps the business header and full catalogue on Back',asy
  verify();
 });
 
-test('Kilometru opens from the public picker with an accessible rental fleet and matching cover',async({page})=>{
- const verify=await setup(page);
+test('Kilometru is hidden from pickers but remains compatible with saved brochures',async({page})=>{
+ const ownerWorkspace={business:{...business,design:{inside:'kilometru',cover:'cv-kilometru'}},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
  await page.setViewportSize({width:390,height:844});
  await page.goto(origin+'/business');
  await page.getByRole('button',{name:'Explorează toate șabloanele'}).click();
- await page.getByRole('dialog',{name:'Toate șabloanele'}).locator('[data-key="inside:kilometru"]').click();
+ const gallery=page.getByRole('dialog',{name:'Toate șabloanele'});
+ await expect(gallery.locator('[data-key="inside:kilometru"]')).toHaveCount(0);
+ await expect(gallery.locator('[data-key="inside:vitrine"]')).toHaveCount(1);
+ await gallery.getByRole('button',{name:'Închide'}).click();
+
+ await mockSignIn(page,'/business/cabinet');
+ await page.locator('.workspace-sub-nav [data-key="design"]').click();
+ await page.locator('[data-action="design-side"][data-key="cover"]').click();
+ await expect(page.locator('.preset-grid [data-key="cover:cv-kilometru"]')).toHaveCount(0);
+ await expect(page.locator('[data-current-template="true"]')).toHaveAttribute('data-key','cover:cv-kilometru');
+ await page.locator('[data-action="design-side"][data-key="inside"]').click();
+ await expect(page.locator('.preset-grid [data-key="inside:kilometru"]')).toHaveCount(0);
+ await page.locator('[data-current-template="true"][data-key="inside:kilometru"]').click();
  const preview=page.locator('.brochure-preview-overlay'),root=preview.locator('.signature-kilometru'),hero=root.locator('.premium-hero-kilometru');
+ await expect(hero.locator('h1')).toHaveText(business.name);
+ await preview.locator('[data-action="template-preview-mode"][data-key="template"]').click();
  await expect(hero.locator('h1')).toHaveText('LINIA 47');
  await expect.poll(()=>hero.locator('.km-view img').evaluate(i=>i.naturalWidth)).toBe(1120);
- await expect(preview.locator('[data-landing-template-start]')).toHaveAttribute('href',/template=kilometru$/);
+ await expect(preview.locator('[data-landing-template-start]')).toHaveCount(0);
  const fleet=root.locator('.premium-item-kilometru');
  await expect(fleet).toHaveCount(4);
  await expect(root.getByText('Tarif pe zi',{exact:true})).toHaveCount(3);
