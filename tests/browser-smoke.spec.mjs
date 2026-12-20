@@ -2455,22 +2455,23 @@ test('packages filter, badge, details, checkout and expiry',async({page})=>{
  await expect(page.locator('.pkg-list')).toHaveCount(0);
  verify();
 });
-for(const width of [320,360,390,1440])test('packages are aligned with Share across templates '+width,async({page})=>{
+for(const width of [320,360,390,1440])test('packages sit beside the price without altering the four actions '+width,async({page})=>{
  const verify=await setup(page);await page.goto(origin+'/architecture-fixture');
  await expect(page.locator('#app')).toContainText(item.title_ro);
  await page.setViewportSize({width,height:730});
  const errors=await page.evaluate(({b,row})=>{
   const app=document.querySelector('#app'),errors=[];
-  if(designPresets.some(p=>p.id==='gallerywall')||coverPresets.some(p=>p.id==='spotlight')||preset('gallerywall').id!=='elan'||coverPreset('spotlight').id!=='cv-elan')errors.push('Collage');
-  for(const [inside,cover] of Object.entries(interiorCoverPairs)){
-   app.innerHTML=brochure(localizeBusiness({...b,design:{inside,cover}},[row]));
-   const badge=app.querySelector('.pkg-badge'),box=badge?.getBoundingClientRect();
-   const share=badge?.previousElementSibling?.getBoundingClientRect();
-   if(!box||!share||badge.textContent!=="Pachete"||box.width<=share.width||box.width<24||Math.abs(share.y+share.height/2-box.y-box.height/2)>1||box.left-share.right<8)errors.push([inside,'share alignment and spacing']);
-   if(box?.width&&(getComputedStyle(badge,'::before').width!=='1px'||parseFloat(getComputedStyle(badge).borderTopLeftRadius)<box.height/2||box.height>29))errors.push([inside,'pill and divider']);
-   if(!box?.width||box.right>innerWidth+1||box.left<0||badge.closest('a')||!app.querySelector('.item-details-link'))errors.push([inside,box?.right]);
+  const previous=lang; for(const locale of ['ro','ru','en']){lang=locale; for(const photo of [null,location.origin+'/assets/darkroom-lens.svg'])for(const [inside,cover] of [...Object.entries(interiorCoverPairs),['legacy','']]){
+   const design=inside==='legacy'?{}:{inside,cover};
+   app.innerHTML=brochure(localizeBusiness({...b,design},[{...row,image_url:photo}]));
+   const badge=app.querySelector('.pkg-badge'),price=badge?.parentElement,box=badge?.getBoundingClientRect(),card=badge?.closest('[data-offer-item]'),actions=card?.querySelector('.page-actions');
+   if(!box?.width||!price?.matches('.price,.agency-price')||badge.textContent!==packageLabel()||badge.closest('a,.page-actions')||box.right>innerWidth+1||box.left<0)errors.push([inside,'price badge']);
+   const value=price&&[...price.childNodes].find(n=>n.nodeType===3&&n.textContent.trim()),range=document.createRange();
+   if(value&&box){range.selectNodeContents(value);const r=range.getBoundingClientRect();if(r.top>=box.bottom||r.bottom<=box.top)errors.push([locale,inside,'price and badge must share a line',Math.round(price.clientWidth)]);}
+   const controls=[...(actions?.querySelectorAll('button[data-action]')||[])].map(n=>n.dataset.action);
+   if(controls.join()!=='favorites,webFollows,alerts,share'||actions?.className!=='page-actions'||!app.querySelector('.item-details-link'))errors.push([inside,'original actions']);
   }
-  return errors;
+  }lang=previous;return errors;
  },{b:business,row:packagedItem});
  expect(errors).toEqual([]);verify();
 });
