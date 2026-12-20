@@ -351,7 +351,7 @@ function tickOffers(){const now=Date.now();for(const el of document.querySelecto
 function cataloguePreview(key,i,mode){
  const text=contentText(i[9]||{}).replace(/\s+/g,' ').trim(),chars=Array.from(text);
  const truncated=chars.length>80,excerpt=truncated?chars.slice(0,79).join('').trimEnd()+'…':text;
- const hiddenDescription=mode==='ink-current'&&text&&safeWeb(i[6]);
+ const hiddenDescription=mode==='ink-current'&&text;
  const hiddenPhoto=(mode==='pricelist'||mode==='alphabet')&&safeWeb(i[6]);
  const more=truncated||hiddenDescription||hiddenPhoto||itemAllergens(i[16])||itemNotes(i[16]).length||paymentDestination(i[17])||(i[14]&&itemHasOffer(i));
  // Never let a narrow card clamp the only visible copy of a short description.
