@@ -2885,3 +2885,4 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .catalogue-text-body{display:grid;min-width:0;gap:6px;padding:10px;overflow-wrap:anywhere}
 .catalogue-text-body .new-template-tools{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
 .offer-popup-row.no-photo{grid-template-columns:minmax(0,1fr)}
+.signature-premium .premium-item.no-photo:not(.premium-item-ritual)>.premium-item-body{grid-column:1/-1;min-width:0}

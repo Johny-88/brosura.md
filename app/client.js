@@ -608,7 +608,7 @@ default:return '<header class="sig-hero collections-hero">'+photo+'<div class="c
 
 function premiumCatalogueItem(b,i,index,mode,parts){
  const {photoLink,title,price,actions,copy,note,visit,num,url,key}=parts,kind=premiumInteriorMap[mode].catalogue;
- const photo=url?'<div class="premium-item-media">'+photoLink+'</div>':'',details='<div class="premium-item-details">'+title+price+copy+offerCountdown(i,key,true)+'</div>',tools='<div class="premium-item-tools">'+actions+visit+'</div>',body='<div class="premium-item-body">'+details+tools+'</div>',avatar=profileImage(b.logo,'premium-post-avatar',b.name)||'<span class="premium-post-avatar premium-post-initial">'+esc(b.name.trim().slice(0,1))+'</span>',postHead='<div class="premium-post-head">'+avatar+'<strong>'+esc(b.name)+'</strong></div>';
+ const photo=url?'<div class="premium-item-media">'+photoLink+'</div>':'',details='<div class="premium-item-details">'+title+price+copy+offerCountdown(i,key,true)+'</div>',tools='<div class="premium-item-tools">'+actions+visit+'</div>',body='<div class="premium-item-body">'+details+tools+'</div>',avatar=(url&&profileImage(b.logo,'premium-post-avatar',b.name))||'<span class="premium-post-avatar premium-post-initial">'+esc(b.name.trim().slice(0,1))+'</span>',postHead='<div class="premium-post-head">'+avatar+'<strong>'+esc(b.name)+'</strong></div>';
  let html;
  switch(kind){
  case 'aperture-house':html=(url?'<div class="aperture-item-photo">'+photoLink+'</div>':'')+'<div class="aperture-item-copy">'+details+tools+'</div>';break;
@@ -640,7 +640,7 @@ function premiumCatalogueItem(b,i,index,mode,parts){
  case 'portrait':html=photo+body;break;
  case 'number':html='<div class="premium-item-index">'+num+'</div><div class="premium-index-content">'+details+photo+tools+'</div>';break;
  case 'lens':html=photo+'<div class="premium-lens-caption">'+num+details+tools+'</div>';break;
- case 'spread':html='<div class="premium-spread-page">'+photo+'</div><div class="premium-spread-copy">'+num+details+tools+'</div>';break;
+ case 'spread':html=(url?'<div class="premium-spread-page">'+photo+'</div>':'')+'<div class="premium-spread-copy">'+num+details+tools+'</div>';break;
  case 'arch':html=photo+body;break;
  case 'market':html=photo+'<div class="premium-market-copy">'+title+copy+'</div><div class="premium-market-price">'+price+offerCountdown(i,key,true)+'</div>'+tools;break;
  case 'mosaic':html=photo+body;break;
@@ -658,8 +658,8 @@ function premiumCatalogueItem(b,i,index,mode,parts){
 const textCatalogueModes=new Set(['pricelist','alphabet','ticket','timeline','searchbook','gazette','dealbook','categoryindex','accordion','industrial','linkpage','splitview','bento']);
 function sigItem(b,i,index,mode){const key=b.slug+'/'+i[0],url=safeWeb(i[6]),photo=url?'<div class="sig-item-photo has-item-photo"><img src="'+esc(url)+'" alt="'+esc(itemName(i))+'" loading="lazy" decoding="async"></div>':'',{copy,visit,link}=cataloguePreview(key,i,mode),photoLink=photo?link(photo,'sig-photo-link'):'',title=link('<h3>'+esc(itemName(i))+recommendationBadges(b.design,i[0])+'</h3>','sig-item-title'),price=priceBlock(b,i),actions=allActions(key),note=itemNoteIndicator(b,i),num='<span class="sig-number" aria-hidden="true">'+String(index+1).padStart(2,'0')+'</span>';
 // Routes, pricing, offers and actions still work when a visual layout has no media.
-if(!url&&!textCatalogueModes.has(mode)){
- const premium=premiumInteriorMap[mode],cls=premium?'premium-item premium-item-'+premium.catalogue:proTemplateIds.includes(mode)?'pro-item pro-item-'+mode:'sig-item-'+mode;
+if(!url&&!Object.hasOwn(premiumInteriorMap,mode)&&!textCatalogueModes.has(mode)){
+ const cls=proTemplateIds.includes(mode)?'pro-item pro-item-'+mode:'sig-item-'+mode;
  return '<article class="sig-item '+cls+' no-photo catalogue-text-only" data-offer-item="'+esc(key)+'"><div class="catalogue-text-body">'+title+price+copy+offerCountdown(i,key,true)+'<div class="new-template-tools">'+actions+visit+'</div></div>'+note+'</article>';
 }
 if(Object.hasOwn(premiumInteriorMap,mode))return premiumCatalogueItem(b,i,index,mode,{photoLink,title,price,actions,copy,note,visit,num,url,key});
