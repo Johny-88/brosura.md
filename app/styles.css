@@ -2918,7 +2918,7 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .signature-nordic-linen .agency-product-card [class~="shrink-0"]:has(>.agency-price>.pkg-badge){max-width:100%}
 @media(max-width:470px){
  .agency-price:has(>.pkg-badge){font-size:min(1em,14px);gap:3px}
- .signature-quickgrid .price:has(>.pkg-badge){font-size:14px;gap:4px}
+ :is(.signature-quickgrid,.signature-prism-studio) .price:has(>.pkg-badge){font-size:14px;gap:4px}
 }
 .pkg-time{font:500 12px/1.4 system-ui;color:inherit;overflow-wrap:anywhere}
 .pkg-list{margin:14px 0;font:500 15px/1.45 system-ui}

@@ -2461,9 +2461,9 @@ for(const width of [320,360,390,1440])test('packages sit beside the price withou
  await page.setViewportSize({width,height:730});
  const errors=await page.evaluate(({b,row})=>{
   const app=document.querySelector('#app'),errors=[];
-  const previous=lang; for(const locale of ['ro','ru','en']){lang=locale; for(const [inside,cover] of [...Object.entries(interiorCoverPairs),['legacy','']]){
+  const previous=lang; for(const locale of ['ro','ru','en']){lang=locale; for(const photo of [null,location.origin+'/assets/darkroom-lens.svg'])for(const [inside,cover] of [...Object.entries(interiorCoverPairs),['legacy','']]){
    const design=inside==='legacy'?{}:{inside,cover};
-   app.innerHTML=brochure(localizeBusiness({...b,design},[row]));
+   app.innerHTML=brochure(localizeBusiness({...b,design},[{...row,image_url:photo}]));
    const badge=app.querySelector('.pkg-badge'),price=badge?.parentElement,box=badge?.getBoundingClientRect(),card=badge?.closest('[data-offer-item]'),actions=card?.querySelector('.page-actions');
    if(!box?.width||!price?.matches('.price,.agency-price')||badge.textContent!==packageLabel()||badge.closest('a,.page-actions')||box.right>innerWidth+1||box.left<0)errors.push([inside,'price badge']);
    const value=price&&[...price.childNodes].find(n=>n.nodeType===3&&n.textContent.trim()),range=document.createRange();
