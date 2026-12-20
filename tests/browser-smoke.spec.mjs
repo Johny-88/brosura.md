@@ -2619,3 +2619,25 @@ test('directory offer strips use the correct half only when it applies',async({p
  }
  verify();
 });
+
+test('brochure filters show All, active Discounts and Packages, then other filters',async({page})=>{
+ const pack={...packagedItem,id:item.id.slice(0,-1)+'2',kind:'service',category:'Massage'};
+ const other={...item,id:item.id.slice(0,-1)+'3',category:'Care',offer_price:null,offer_ends_at:null};
+ const shop={...business,design:{inside:'opaline',featuredIds:[pack.id],popularIds:[other.id]}};
+ const verify=await setup(page,{discoveryBusinesses:[shop],discoveryItems:[{...item,category:'Special'},pack,other]});
+ await page.setViewportSize({width:390,height:760});await page.goto(origin+'/architecture-fixture');
+ const bar=page.locator('.brochure-category-bar');
+ const order=async()=>bar.locator('a').evaluateAll(as=>as.map(a=>a.classList.contains('filter-category')?'category':a.dataset.route.split('/').pop().replace('architecture-fixture','all')));
+ await expect(bar.locator('a')).toHaveCount(8);
+ expect(await order()).toEqual(['all','filter-discount','filter-packages','filter-featured','filter-popular','category','category','category']);
+ await bar.locator('.filter-packages').click();
+ await expect(page.locator('[data-offer-item]')).toHaveCount(1);
+ await expect(bar.locator('[aria-current=page]')).toHaveClass(/filter-packages/);
+ expect((await order()).slice(0,3)).toEqual(['all','filter-discount','filter-packages']);
+ const missing=await page.evaluate(({shop,pack,other})=>{
+  const keys=rows=>{const box=document.createElement('div');box.innerHTML=brochureCategoryBar(localizeBusiness(shop,rows));return [...box.querySelectorAll('.filter-special')].map(a=>a.dataset.route.split('/').pop())};
+  return [keys([pack,other]),keys([other])];
+ },{shop,pack,other});
+ expect(missing).toEqual([['filter-packages','filter-featured','filter-popular'],['filter-popular']]);
+ verify();
+});
