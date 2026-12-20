@@ -30,13 +30,15 @@ test('first discovery page server renders shared cards and valid links with iner
  assert(discoveryLabels().other);const html=injectDiscoveryPage(buildApplication(null).html,r,data);
  assert.match(html,/id="brosura-home-seed"/);assert.match(html,/Architecture Fixture Shop/);
 });
-test('anonymous discovery loader scopes offer-only requests and refuses nonpublic data',async()=>{
+test('anonymous discovery loader scopes offer and package requests and refuses nonpublic data',async()=>{
  const {loadFirstDiscovery}=await import('../lib/public-discovery.mjs');
  const calls=[];const b={...business},d={businesses:[b],categories:['other'],total:1,has_more:false};
- let n=0;const fetcher=async(url,opts)=>{calls.push([url,opts]);return new Response(JSON.stringify(n++===0?d:n===2?[item]:[]))};
+ let n=0;const fetcher=async(url,opts)=>{calls.push([url,opts]);return new Response(JSON.stringify(n++===0?d:n===2?[item,{...item,id:item.id.slice(0,-1)+'2',offer_price:null,packages:{unit:'piece',rows:[{qty:2,total:150}]}},{...item,id:item.id.slice(0,-1)+'3',offer_price:null,packages:{unit:'piece',rows:[{qty:2,total:150}],end:'2020-01-01T00:00:00Z'}}]:[]))};
  const result=await loadFirstDiscovery({url:'https://fixture.supabase.co',key:'sb_publishable_fixture',labels:{other:'Other'},fetcher});
- assert.equal(result.items.length,1);assert.equal(result.businesses.length,1);
- const q=new URL(calls[1][0]);assert.equal(q.searchParams.get('business_id'),'in.('+b.id+')');assert.equal(q.searchParams.get('offer_price'),'not.is.null');assert.equal(q.searchParams.get('price'),'not.is.null');
+ assert.equal(result.items.length,2);assert.equal(result.businesses.length,1);
+ const html=renderDiscoveryPage(result).html;
+ assert.match(html,/data-action="business-packages"/);assert.match(html,/data-action="business-offers"/);
+ const q=new URL(calls[1][0]);assert.equal(q.searchParams.get('business_id'),'in.('+b.id+')');assert.equal(q.searchParams.get('or'),'(offer_price.not.is.null,packages.not.is.null)');assert.equal(q.searchParams.get('price'),'not.is.null');
  await assert.rejects(loadFirstDiscovery({url:'https://fixture.supabase.co',key:'sb_publishable_fixture',labels:{},fetcher:async()=>new Response(JSON.stringify({...d,businesses:[{...b,published:false}]}))}),/Invalid public business/);
 });
 
