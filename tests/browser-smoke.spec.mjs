@@ -2523,3 +2523,26 @@ test('item photos open independently, swipe both ways and return to the list',as
  await expect(stage).toBeVisible();await expect(viewer.locator('.media-nav')).toBeHidden();
  await viewer.locator('[data-action="close"]').click();verify();
 });
+
+test('directory circles open offers and all active packages without navigating',async({page})=>{
+ const second={...packagedItem,id:item.id.slice(0,-1)+'3',title_ro:'Masaj',kind:'service'};
+ const verify=await setup(page,{discoveryItems:[item,{...packagedItem,id:item.id.slice(0,-1)+'2'},second]});
+ await page.setViewportSize({width:360,height:660});await page.goto(origin+'/');
+ const icons=page.locator('.directory-deals button'),modal=page.locator('.modal');
+ await expect(icons).toHaveCount(2);
+ expect(await icons.evaluateAll(ns=>ns.every(n=>!n.textContent&&n.offsetWidth===n.offsetHeight&&n.querySelector('svg')))).toBe(true);
+ await icons.last().evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));const top=await page.evaluate(()=>scrollY);
+ await icons.last().click();await expect(modal.locator('.directory-pack')).toHaveCount(2);
+ await expect(modal).toContainText('Masaj');await expect(modal.locator('.pkg-option')).toHaveCount(4);
+ await expect(page).toHaveURL(origin+'/');await page.goBack();await expect(modal).toHaveCount(0);
+ await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(top);
+ await icons.first().click();await expect(modal.locator('.offer-popup-row')).toHaveCount(1);
+ await modal.locator('[data-action="close"]').click();await expect(modal).toHaveCount(0);
+ await expect(page).toHaveURL(origin+'/');
+ await page.evaluate(()=>{Date.now=()=>Date.parse('2100-01-01T00:00:00Z');tickOffers()});
+ await expect(icons).toHaveCount(0);
+ await page.goto(origin+'/architecture-fixture/'+second.id);
+ await expect(page.locator('.detail h1')).toHaveText('Masaj');
+ await expect(page.locator('.detail .item-image')).toHaveCount(0);
+ await expect(page.locator('.detail .pkg-option')).toHaveCount(2);verify();
+});
