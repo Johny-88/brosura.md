@@ -1676,7 +1676,19 @@ html.has-workspace-action-bar .workspace-action-bar{background:var(--paper)}
 .biz-workspace .biz-form input[type=file]:focus-visible{outline-offset:2px}
 .biz-workspace .workspace-media-empty{display:flex;align-items:center;gap:10px;padding:16px;border:1px dashed var(--line);border-radius:var(--dash-inner-radius);background:var(--dash-subtle);font-size:13px;color:var(--muted);min-height:76px}
 .biz-workspace .workspace-media-empty svg{width:24px;height:24px;flex:none}
-.item-photo-picker{position:relative;cursor:pointer}.item-photo-picker:focus-within{outline:2px solid var(--accent)}.item-photo-picker input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}#item-photo-preview{display:flex;flex:none}#item-photo-preview>img{width:80px;height:80px;object-fit:contain;border-radius:8px}
+[data-action=item-photos]{position:relative;cursor:zoom-in}
+[data-photo-count]::after{content:attr(data-photo-count);position:absolute;right:9%;bottom:10%;background:#000b;color:white;border-radius:20px;font:600 11px/1.5 system-ui;padding:2px 7px;pointer-events:none}
+.media-nav[hidden],.item-photo-picker label[hidden]{display:none}
+.item-photo-picker{display:grid;gap:8px}
+.item-photo-picker label{position:relative;cursor:pointer}
+.item-photo-picker label:focus-within{outline:2px solid var(--accent)}
+.item-photo-picker input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.photo-row{display:flex;align-items:center;gap:4px;padding:6px 0;border-bottom:1px solid var(--line)}
+.photo-row span{flex:1;font-size:12px;overflow-wrap:anywhere}
+.photo-row img{width:44px;height:44px;border-radius:8px;object-fit:cover}
+.photo-row button{width:36px;height:38px;font-size:19px}
+.photo-row button:disabled{opacity:.3}
+
 .biz-workspace .biz-promotion{background:var(--dash-subtle);border-radius:var(--dash-inner-radius);margin:0}
 .biz-workspace .promotion-calculation:empty,.biz-workspace .biz-gallery:empty{display:none}
 .biz-workspace .compare-upload-row,.biz-workspace .comparison-saved{background:var(--dash-subtle);border-radius:var(--dash-inner-radius);padding:14px}

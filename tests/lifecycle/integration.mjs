@@ -21,6 +21,7 @@ before(async()=>{
  await exec(read('seed.sql'));
  await exec(read('../../sql/20261217203708_business_item_checkout_links.sql').split('CREATE OR REPLACE FUNCTION private.launch_content_guard')[0]);
  await exec(read('../../sql/20261220190500_item_packages.sql').split('-- Extend the installed functions')[0]);
+ await exec(read('../../sql/20261220195000_item_photos.sql').split('-- Update installed functions')[0]);
 
 });
 after(()=>pg.close());
@@ -102,7 +103,7 @@ scenario('missing worker heartbeat blocks destructive business action',async()=>
  await assert.rejects(act('delete',await review('business',4)),/blocked/);
 });
 scenario('one business only, same owner preserved, foreign keys and scoped storage retry',async()=>{
- await exec(`update items set price=100,packages='{"unit":"piece","rows":[{"qty":2,"total":180}]}';
+ await exec(`update items set image_url='cover.jpg',extra_images=jsonb_build_array('https://eyzcrtrnpngixcpdvzlg.supabase.co/storage/v1/object/public/brochure-images/${id(1)}/'||business_id||'/${id(71)}.jpg'),price=100,packages='{"unit":"piece","rows":[{"qty":2,"total":180}]}';
  update brosura_workspace_drafts set item_patches='{"draft":{"packages":{"unit":"piece","rows":[{"qty":3,"total":240}]}}}'`);
  await exec("insert into private.access_audit(id,business_id) values(gen_random_uuid(),'"+id(4)+"');insert into private.billing_notes(id,business_id) values(gen_random_uuid(),'"+id(4)+"');insert into private.sms_jobs(id,campaign_id,user_id,status) values(gen_random_uuid(),'"+id(9)+"','"+id(2)+"','queued')");
  await exec("insert into storage.objects(id,owner_id,name) select gen_random_uuid(),owner_id,replace(name,'"+id(4)+"','"+id(5)+"') from storage.objects");
@@ -111,7 +112,7 @@ scenario('one business only, same owner preserved, foreign keys and scoped stora
  assert.equal((await act('delete',p)).state,'pending');
  await size("businesses where slug in ('two','three')",2);
  await size('businesses',2);await size('items',1);await size('auth.users',5);
- await size("items where packages is not null and business_id='"+id(5)+"'",1);
+ await size("items where packages is not null and jsonb_array_length(extra_images)=1 and business_id='"+id(5)+"'",1);
  await size("brosura_workspace_drafts where item_patches is not null and business_id='"+id(5)+"'",1);
  await size("brosura_workspace_drafts where business_id='"+id(4)+"'",0);
  await size('saved_selections',1);await size('subscriptions',1);await size('private.device_push_jobs',0);
@@ -256,4 +257,12 @@ scenario('packages require real savings, distinct quantities and safe checkout l
  assert.equal(await valid([row]),true);
  assert.equal(await valid([row],80),false);
  for(const rows of [[],[row,row],[{...row,qty:1}],[{...row,total:200}],[{...row,total:0}],[{...row,url:'javascript:void(0)'}],Array.from({length:6},(_,i)=>({...row,qty:i+2}))])assert.equal(await valid(rows),false);
+});
+
+scenario('item galleries require a cover and at most four distinct business-owned extras',async()=>{
+ const photo=(n,b=4)=>'https://eyzcrtrnpngixcpdvzlg.supabase.co/storage/v1/object/public/brochure-images/'+id(1)+'/'+id(b)+'/'+id(n)+'.jpg';
+ const valid=(extras,main=photo(1))=>scalar("select private.valid_item_photos($1,$2,$3::jsonb)",[id(4),main,JSON.stringify(extras)]);
+ assert.equal(await valid([2,3,4,5].map(n=>photo(n))),true);
+ assert.equal(await valid([photo(2)],null),false);
+ for(const extras of [[photo(1)],[photo(2),photo(2)],[photo(2,5)],[2,3,4,5,6].map(n=>photo(n)),[null],['https://example.com/image.jpg'],{}])assert.equal(await valid(extras),false);
 });
