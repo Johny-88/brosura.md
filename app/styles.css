@@ -2886,3 +2886,28 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .catalogue-text-body .new-template-tools{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
 .offer-popup-row.no-photo{grid-template-columns:minmax(0,1fr)}
 .signature-premium .premium-item.no-photo:not(.premium-item-ritual)>.premium-item-body{grid-column:1/-1;min-width:0}
+
+/* Package offers */
+.pkg-links,.pkg-badge-wrap,.pkg-list,.pkg-option,.pkg-editor,.pkg-editor fieldset:not([hidden]){display:grid;gap:8px;min-width:0;max-width:100%}
+.pkg-links,.pkg-badge-wrap{justify-items:start;align-content:center}
+.pkg-badge,.brochure-category-bar .filter-packages,.pkg-status,.pkg-best{display:inline-flex;align-items:center;gap:5px;background:#f4edff;color:#5b278b;border:1px solid #c8a7ef;border-radius:18px;padding:5px 9px;font:650 12px/1.3 system-ui;text-align:left;max-width:100%}
+.pkg-badge{cursor:pointer;white-space:normal;min-height:32px}
+.pkg-badge svg{width:16px!important;height:16px!important;flex:none}
+.pkg-time{font:500 12px/1.4 system-ui;color:inherit;overflow-wrap:anywhere}
+.pkg-list{margin:14px 0;font:500 15px/1.45 system-ui}
+.pkg-option,.pkg-row{border:1px solid #ac91cd80;border-radius:14px;padding:12px;background:#ad81e610}
+.pkg-option>div,.pkg-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.pkg-option small{font-size:13px}
+.pkg-option .pkg-best,.pkg-status{width:fit-content}
+.pkg-option .item-payment-button{justify-self:start;max-width:100%;margin:0}
+.pkg-editor fieldset{margin:0;padding:10px;border:1px solid #ac91cd80;border-radius:16px;gap:14px}
+.pkg-heading .checkline{flex:1;margin:0}
+.pkg-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end;padding:10px}
+.pkg-row+.pkg-row{margin-top:10px}
+.pkg-editor .field,.pkg-editor input:not([type=checkbox]),.pkg-editor select{min-width:0;width:100%;margin:0}
+.pkg-editor [hidden]{display:none!important}
+.pkg-row [data-pack-link],.pkg-row small{grid-column:1/-1}
+.pkg-row .iconbtn{height:40px;width:34px}
+.pkg-row .field{font-size:13px}
+.pkg-editor small{font:500 13px/1.45 system-ui}
+.pkg-row .iconbtn:disabled{visibility:hidden}

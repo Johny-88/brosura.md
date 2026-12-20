@@ -19,6 +19,9 @@ before(async()=>{
  await exec(read('../../sql/20261214165000_account_email_block.sql'));
  await exec(read('../../sql/20261214173000_admin_account_profile_edit.sql'));
  await exec(read('seed.sql'));
+ await exec(read('../../sql/20261217203708_business_item_checkout_links.sql').split('CREATE OR REPLACE FUNCTION private.launch_content_guard')[0]);
+ await exec(read('../../sql/20261220190500_item_packages.sql').split('-- Extend the installed functions')[0]);
+
 });
 after(()=>pg.close());
 function scenario(title,fn){test(title,async()=>{
@@ -99,6 +102,8 @@ scenario('missing worker heartbeat blocks destructive business action',async()=>
  await assert.rejects(act('delete',await review('business',4)),/blocked/);
 });
 scenario('one business only, same owner preserved, foreign keys and scoped storage retry',async()=>{
+ await exec(`update items set price=100,packages='{"unit":"piece","rows":[{"qty":2,"total":180}]}';
+ update brosura_workspace_drafts set item_patches='{"draft":{"packages":{"unit":"piece","rows":[{"qty":3,"total":240}]}}}'`);
  await exec("insert into private.access_audit(id,business_id) values(gen_random_uuid(),'"+id(4)+"');insert into private.billing_notes(id,business_id) values(gen_random_uuid(),'"+id(4)+"');insert into private.sms_jobs(id,campaign_id,user_id,status) values(gen_random_uuid(),'"+id(9)+"','"+id(2)+"','queued')");
  await exec("insert into storage.objects(id,owner_id,name) select gen_random_uuid(),owner_id,replace(name,'"+id(4)+"','"+id(5)+"') from storage.objects");
  const p=await review('business',4);
@@ -106,6 +111,9 @@ scenario('one business only, same owner preserved, foreign keys and scoped stora
  assert.equal((await act('delete',p)).state,'pending');
  await size("businesses where slug in ('two','three')",2);
  await size('businesses',2);await size('items',1);await size('auth.users',5);
+ await size("items where packages is not null and business_id='"+id(5)+"'",1);
+ await size("brosura_workspace_drafts where item_patches is not null and business_id='"+id(5)+"'",1);
+ await size("brosura_workspace_drafts where business_id='"+id(4)+"'",0);
  await size('saved_selections',1);await size('subscriptions',1);await size('private.device_push_jobs',0);
  await size('private.device_push_subscriptions',1);await size('private.sms_jobs',0);
  await size('private.affiliate_commissions',1);await size('private.affiliate_referrals',0);
@@ -240,4 +248,12 @@ scenario('affiliate profile correction preserves referral code and status',async
 });
 scenario('stale profile edits are rejected',async()=>{
  const p=await review('person',32);await exec("update auth.users set raw_user_meta_data='{\"full_name\":\"Concurrent\"}' where id='"+id(32)+"'");await assert.rejects(act('edit',p,{fields:{name:'X',language:'en'}}),/changed/);
+});
+
+scenario('packages require real savings, distinct quantities and safe checkout links',async()=>{
+ const valid=(rows,promo=null)=>scalar("select private.valid_item_packages($1::jsonb,100,$2)",[JSON.stringify({unit:'piece',rows}),promo]);
+ const row={qty:2,total:160,url:'https://example.com/checkout'};
+ assert.equal(await valid([row]),true);
+ assert.equal(await valid([row],80),false);
+ for(const rows of [[],[row,row],[{...row,qty:1}],[{...row,total:200}],[{...row,total:0}],[{...row,url:'javascript:void(0)'}],Array.from({length:6},(_,i)=>({...row,qty:i+2}))])assert.equal(await valid(rows),false);
 });
