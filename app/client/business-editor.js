@@ -632,8 +632,8 @@ function kilometruDemo(b){
  b.coverExampleCategory=L(['Închirieri auto','Прокат автомобилей','Car hire']);b.contacts={...b.contacts,slogan:b.headline};
  b.items=rows.map(([t,desc,price,old,photo,group],n)=>{const title=Array.isArray(t)?t:[t,t,t];return ['sample-kilometru-'+n,title[0],title[1],price,b.cat,title[2],photo?img(photo):'',price<old,tr(...group),L(desc),old,true,false,'service',null,undefined,null]});
  b.demoDailyRates=b.items.slice(0,3).map(item=>item[0]);
- b.design={...b.design,logo:'',banner:b.coverPhoto,coverImage:b.coverPhoto,showBanner:true,sections:['profile','services','comparison','about','social','gallery']};
- b.content={...b.content,about:b.desc,gallery:[img('golf'),img('octavia'),img('suv'),img('angle')],comparisons:[{before:img('golf'),after:img('golf'),demo:true}]};
+ b.design={...b.design,logo:'',banner:b.coverPhoto,coverImage:b.coverPhoto,showBanner:true,sections:['profile','services','about','social','gallery']};
+ b.content={...b.content,about:b.desc,gallery:[img('golf'),img('octavia'),img('suv'),img('angle')],comparisons:[]};
  return b;
 }
 function vitrineDemo(b){

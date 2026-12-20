@@ -914,7 +914,7 @@ test('recent fourteen template pairs use distinct industries, catalogues and mat
 });
 
 
-test('every selectable template and matched cover previews the optional before-and-after demonstration in all languages',async({page})=>{
+test('selectable templates preview before-and-after demos in all languages except the rental example',async({page})=>{
  const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
  const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
  await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
@@ -935,7 +935,7 @@ test('every selectable template and matched cover previews the optional before-a
   return out;
  });
  expect(results.length).toBeGreaterThan(300);
- for(const r of results){const key=r.locale+' '+r.side+' '+r.id;expect(r.sections,key).toBe(1);expect(r.pairs,key).toBeGreaterThan(0);expect(r.demonstration,key).toBe(true);expect(r.slider,key).toBe(true);expect(r.photos,key).toBe(true);expect(r.caption,key).toBe(true)}
+ for(const r of results){const key=r.locale+' '+r.side+' '+r.id;if(['kilometru','cv-kilometru'].includes(r.id)){expect(r.sections,key).toBe(0);expect(r.pairs,key).toBe(0);expect(r.slider,key).toBe(false);continue}expect(r.sections,key).toBe(1);expect(r.pairs,key).toBeGreaterThan(0);expect(r.demonstration,key).toBe(true);expect(r.slider,key).toBe(true);expect(r.photos,key).toBe(true);expect(r.caption,key).toBe(true)}
  verify();
 });
 
@@ -2329,7 +2329,23 @@ test('Kilometru opens from the public picker with an accessible rental fleet and
   assertSeparatedToolbar(await hero.locator('.brochure-header-tools').evaluate(measureSeparatedToolbar),'Kilometru at '+width);
   expect(await fleet.first().evaluate(el=>el.querySelector('.premium-item-media').getBoundingClientRect().right<=el.querySelector('.km-item-info').getBoundingClientRect().left&&el.scrollWidth<=el.clientWidth+1)).toBe(true);
  }
- const slider=root.locator('[data-compare-handle]');await slider.press('ArrowRight');await expect(slider).toHaveAttribute('aria-valuenow','52');
+
+ await expect(root.locator('.compare-stage,[data-compare-handle]')).toHaveCount(0);
+ await page.setViewportSize({width:390,height:844});
+ await fleet.first().locator('.item-details-link').click();
+ const detail=preview.locator('.sig-detail.signature-kilometru');
+ await expect(detail.locator('h1')).toHaveText('Volkswagen Golf');
+ const timing=detail.locator('.offer-timing');
+ await expect(timing).toContainText('Ofertă fără termen fix');
+ for(const theme of ['light','dark']){
+  const contrast=await timing.evaluate((el,theme)=>{
+   document.documentElement.dataset.theme=theme;
+   const lum=rgb=>rgb.match(/[\d.]+/g).slice(0,3).map(x=>Number(x)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((s,x,i)=>s+x*[.2126,.7152,.0722][i],0);
+   const a=lum(getComputedStyle(el.querySelector('.offer-time-label')).color),b=lum(getComputedStyle(el).backgroundColor);
+   return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+  },theme);
+  expect(contrast).toBeGreaterThanOrEqual(4.5);
+ }
  const coverCheck=await page.evaluate(()=>{
   const id=interiorCoverPairs.kilometru,b=templateExampleBusiness('cover',id);
   const n=document.createElement('template');
