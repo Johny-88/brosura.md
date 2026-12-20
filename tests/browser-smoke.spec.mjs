@@ -841,7 +841,7 @@ test('twelve new template headers retain their own photo geometry and actions in
  const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
  await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
  const ids=['orbit-atelier','the-fold','the-dossier','marquee-studio','the-canopy','cameo-house','ribbon-studio','quadrant-house','aperture-house','the-letter','capsule-studio','the-spine'];
- const photo=origin+'/assets/nocturne-amber.svg';
+ const photo=origin+'/assets/darkroom-lens.svg';
  for(const width of [320,390,1440]){
   await page.setViewportSize({width,height:844});
   for(const id of ids){
@@ -1260,7 +1260,7 @@ test('all brochure templates keep contact and audience actions visibly separated
   await page.setViewportSize({width,height:844});
   for(const id of ids){
    for(const address of [true,false]){
-    const b={...business,contact_details:{addressPublic:address,address:address?'12 Example Street, Chișinău, Moldova':''},design:{inside:id,cover:id,banner:origin+'/assets/nocturne-amber.svg',showBanner:address,sections:['profile','products','services']}};
+    const b={...business,contact_details:{addressPublic:address,address:address?'12 Example Street, Chișinău, Moldova':''},design:{inside:id,cover:id,banner:origin+'/assets/darkroom-lens.svg',showBanner:address,sections:['profile','products','services']}};
     const rendered=renderPublicPage('/architecture-fixture',[b],[item],previewConfig(env));
     await page.evaluate(({html,id})=>{ensureResidenceIndexStyles(id);const app=document.querySelector('#app');app.className='public-brochure-page';app.innerHTML=html},{html:rendered.html,id});
     const toolbar=page.locator('#app .brochure-header-tools');
@@ -2356,5 +2356,43 @@ test('removed rental design resolves to Élan without changing the saved content
   retiredExists:designPresets.some(p=>p.id==='kilometru')||coverPresets.some(p=>p.id==='cv-kilometru')
  }))).toEqual({retiredCover:'cv-elan',matchedCover:'cv-elan',retiredExists:false});
  expect(ownerWorkspace.actions.some(x=>['publish','design-save','item','business'].includes(x))).toBe(false);
+ verify();
+});
+
+test('catalogue lists never substitute stock art for missing item photos',async({page})=>{
+ const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
+ await mockSignIn(page,'/business/cabinet');
+ const checked=await page.evaluate(()=>{
+  const logo=location.origin+'/assets/darkroom-before.svg',photo=location.origin+'/assets/darkroom-lens.svg',b=localizeBusiness({id:'photo-fixture',slug:'photo-fixture',name:'Photo coverage',category_key:'beauty',logo_url:logo,published:true,access_status:'active'},[
+   {id:'service-no-image',business_id:'photo-fixture',kind:'service',category:'Example',published:true,title_ro:'Serviciu fără poză',price:300,offer_price:280,description_ro:'O descriere scurtă.'},
+   {id:'product-no-image',business_id:'photo-fixture',kind:'product',category:'Example',published:true,title_ro:'Produs fără poză',price:100},
+   {id:'service-with-image',business_id:'photo-fixture',kind:'service',category:'Example',published:true,title_ro:'Serviciu cu poză',price:400,image_url:photo}
+  ]);
+  const box=document.createElement('template'),errors=[];let photosKept=0;
+  const check=(html,id)=>{
+   box.innerHTML=html;
+   const q=(item)=>box.content.querySelector('[data-offer-item="photo-fixture/'+item+'"]');
+   for(const item of ['service-no-image','product-no-image']){
+    const n=q(item);if(!n||!n.textContent.includes('fără poză')||n.querySelector('img,picture,.sig-item-photo,.item-image,.premium-item-media'))errors.push(id+'/'+item);
+   }
+   const images=[...(q('service-with-image')?.querySelectorAll('img.product-photo,.sig-item-photo img,.agency-product-photo img')||[])];
+   if(images.some(i=>i.getAttribute('src')!==photo))errors.push(id+'/wrongPhoto');
+   photosKept+=images.length;
+  };
+  for(const p of designPresets){
+   const design=normalizedDesign({inside:p.id,sections:['profile','products','services']});
+   const row={...b,design};check(brochure(row,false,true),p.id);
+   const g=groupOf(row.items[0]);check(categoryPage(row,g,true),p.id+'/filtered');
+  }
+  check(brochure({...b,design:{}},false,true),'legacy');
+  box.innerHTML=offerPopupRows(b);
+  if(box.content.querySelector('img,.offer-popup-image')||!box.content.textContent.includes('Serviciu fără poză'))errors.push('offers');
+  return {errors,photosKept,templates:designPresets.length,nocturne:designPresets.some(p=>p.id==='nocturne')||coverPresets.some(p=>p.id==='cv-nocturne')};
+ });
+ expect(checked.errors).toEqual([]);
+ expect(checked.photosKept).toBeGreaterThan(100);
+ expect(checked.templates).toBeGreaterThan(60);
+ expect(checked.nocturne).toBe(false);
  verify();
 });
