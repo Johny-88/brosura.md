@@ -40,6 +40,12 @@ async function setup(page,{paused=false,homepageAllowed=false,oauth=false,authRe
     if(p_action==='get'&&ownerWorkspace.readGate)await ownerWorkspace.readGate;
     if(p_action==='get')return route.fulfill({headers,json:{business:{...ownerWorkspace.business,...ownerWorkspace.pending},items:ownerWorkspace.items.map(row=>({...row,...ownerWorkspace.itemPatches?.[row.id]})),published_slug:ownerWorkspace.business.slug,pending:Object.keys(ownerWorkspace.pending).length>0||Object.keys(ownerWorkspace.itemPatches||{}).length>0}});
     if(p_action==='business'){Object.assign(ownerWorkspace.pending,p_data);return route.fulfill({headers,json:{...ownerWorkspace.business,...ownerWorkspace.pending}})}
+    if(p_action==='new_item'){
+     if(ownerWorkspace.failCreate)return route.fulfill({status:403,headers,json:{code:'42501'}});
+     const row={...item,...p_data.patch,id:'77000000-0000-4000-8000-'+String(100+ownerWorkspace.items.length).padStart(12,'0')};
+     ownerWorkspace.items.push(row);
+     return route.fulfill({headers,json:row});
+    }
     if(p_action==='item'){
      const row=ownerWorkspace.items.find(x=>x.id===p_data.id);
      if(!row)return route.fulfill({status:404,headers,json:{code:'42501'}});
@@ -2101,10 +2107,11 @@ test('short catalogue copy stays readable without a redundant details link',asyn
   const r=renderPublicPage('/architecture-fixture',[b],[product,service],previewConfig(env));
   const result=await page.evaluate(({markup,description})=>{
    const app=document.querySelector('#app');app.classList.add('public-brochure-page');app.innerHTML=markup;
-   return {links:app.querySelectorAll('.item-details-link').length,copies:app.textContent.split(description).length-1,
+   const staleRoutes=app.querySelectorAll('[data-route*="77000000-"],[href*="77000000-"]');
+   return {opensItem:staleRoutes.length>0,links:app.querySelectorAll('.item-details-link').length,copies:app.textContent.split(description).length-1,
     clipped:[...app.querySelectorAll('.sig-item-copy')].some(p=>p.scrollHeight>p.clientHeight+1)};
   },{markup:r.html,description:description_ro});
-  expect(result,inside).toEqual({links:inside==='ink-current'?2:0,copies:inside==='ink-current'?0:2,clipped:false});
+  expect(result,inside).toEqual({opensItem:inside==='ink-current',links:inside==='ink-current'?2:0,copies:inside==='ink-current'?0:2,clipped:false});
  }
  verify();
 });
@@ -2138,5 +2145,49 @@ for(const width of [390,1440])test('template list keeps the same row on close, B
    expect(Math.abs(end[1]-start[1])).toBeLessThanOrEqual(1);
   }else expect(end).toEqual(start);
  }
+ verify();
+});
+
+test('new products and services return to the list only after a successful Save',async({page})=>{
+ const ownerWorkspace={business:{...business},pending:{},items:[],actions:[],design:null,failCreate:true};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
+ await page.setViewportSize({width:390,height:740});
+ await mockSignIn(page,'/business/cabinet');
+ await page.locator('.workspace-sub-nav [data-key="products"]').click();
+ const add=page.locator('[data-action="biz-item-new"]'),form=page.locator('#biz-item');
+ for(const kind of ['product','service']){
+  await add.click();
+  const title=form.locator('[name="title_ro"]'),save=form.getByRole('button',{name:'Salvează',exact:true});
+  await expect(title).toHaveValue('');
+  await form.locator('[name="kind"]').selectOption(kind);
+  await title.fill('Test '+kind);
+  if(ownerWorkspace.failCreate){
+   await save.click();
+   await expect(form.locator('.item-save-status')).toContainText('403');
+   await expect(title).toHaveValue('Test '+kind);
+   ownerWorkspace.failCreate=false;
+  }
+  await save.click();
+  await expect(form).toHaveCount(0);
+  await expect(add).toBeInViewport();
+  await expect(page.locator('[data-item-sort-list]')).toContainText('Test '+kind);
+ }
+ expect(ownerWorkspace.items.map(row=>row.kind)).toEqual(['product','service']);
+ expect(ownerWorkspace.actions).not.toContain('publish');
+ verify();
+});
+
+test('fully visible item titles and photos stay on the brochure',async({page})=>{
+ const fixture={...business,design:{inside:'bloom'}};
+ const product={...item,description_ro:'Scurt',offer_price:null,offer_ends_at:null};
+ const verify=await setup(page,{discoveryBusinesses:[fixture],discoveryItems:[product]});
+ await page.goto(origin+'/architecture-fixture');
+ const card=page.locator('.sig-item').first();
+ await expect(card.locator('.item-details-link')).toHaveCount(0);
+ for(const part of ['.sig-item-title','.sig-photo-link','.sig-item-copy']){
+  await card.locator(part).click();
+  await expect(page).toHaveURL(origin+'/architecture-fixture');
+ }
+ await expect(card.locator('.actions button').first()).toBeVisible();
  verify();
 });
