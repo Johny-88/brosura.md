@@ -14,6 +14,7 @@ async function setup(page,{paused=false,homepageAllowed=false,oauth=false,authRe
   const req=route.request(),url=new URL(req.url());
   if(['brosura.md','business.brosura.md','brosuramd.vercel.app','eyzcrtrnpngixcpdvzlg.supabase.co'].includes(url.hostname)){productionRequests.push(url.hostname);return route.abort();}
   if(url.origin===origin){
+   if(ownerWorkspace&&url.pathname==='/api/media'&&url.search==='?session=1')return route.fulfill({json:{ok:true}});
    if(assets[url.pathname])return route.fulfill({contentType:assets[url.pathname].contentType,body:assets[url.pathname].body});
    if(url.pathname==='/api/homepage-preview')return route.fulfill({json:{paused,allowed:homepageAllowed}});
    if(url.pathname==='/api/public-page'&&url.searchParams.get('mode')==='data'){catalogueRequests.push(url.href);const slug=url.searchParams.get('route'),b=discoveryBusinesses.find(x=>(x.custom_slug||x.slug)===slug&&x.published&&x.access_status==='active');return route.fulfill({status:b?200:404,json:{businesses:b?[b]:[],items:b?discoveryItems.filter(i=>i.business_id===b.id&&i.published&&!i.moderation_hidden&&!i.deleted_at):[]}})}
@@ -23,6 +24,7 @@ async function setup(page,{paused=false,homepageAllowed=false,oauth=false,authRe
   if(url.origin===backend){
    const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET, POST, PATCH, DELETE, OPTIONS'};
    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+   if(ownerWorkspace&&url.pathname.includes('/storage/v1/object/brochure-images/')&&req.method()==='POST')return route.fulfill({headers,json:{}});
    if(url.pathname.endsWith('/recover')){authRequests.push(url.href);return route.fulfill({headers,json:{}})}
    if(url.pathname.endsWith('/auth/v1/user')&&req.method()==='PUT'){sessionRequests.push('password-update:'+req.headers()['authorization']);return route.fulfill({headers,json:{id:'77000000-0000-4000-8000-000000000099',email:'fixture@example.invalid'}})}
    if(url.pathname.endsWith('/authorize')){authRequests.push(url.href);return route.fulfill({status:200,headers,contentType:'text/plain',body:'Mocked OAuth endpoint'});}
@@ -1508,8 +1510,8 @@ test('product and service share a single photo picker, with checkout just above 
   beforeVisibility:!!el.nextElementSibling?.querySelector('[name="published"]')
  }))).toEqual({afterPhoto:true,beforeVisibility:true});
  await photo.setInputFiles({name:'photo.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aZxoAAAAASUVORK5CYII=','base64')});
- await expect(picker.locator('img')).toHaveAttribute('src',/^data:image\/png;base64,/);
- await expect(picker.getByLabel('Schimbă fotografia')).toHaveCount(1);
+ await expect(picker.locator('img')).toHaveAttribute('src',/^blob:/);
+ await expect(picker.getByLabel('Adaugă o fotografie')).toHaveCount(1);
  await form.locator('[name="kind"]').selectOption('service');
  await expect(form.locator('input[type="file"]')).toHaveCount(1);
  await expect(picker.locator('img')).toBeVisible();
@@ -2187,6 +2189,7 @@ test('fully visible item titles and photos stay on the brochure',async({page})=>
  await expect(card.locator('.item-details-link')).toHaveCount(0);
  for(const part of ['.sig-item-title','.sig-photo-link','.sig-item-copy']){
   await card.locator(part).click();
+  if(part==='.sig-photo-link')await page.locator('.media-overlay [data-action="close"]').click();
   await expect(page).toHaveURL(origin+'/architecture-fixture');
  }
  await expect(card.locator('.actions button').first()).toBeVisible();
@@ -2377,6 +2380,7 @@ test('catalogue lists never substitute stock art for missing item photos',async(
     const n=q(item);if(!n||!n.textContent.includes('fără poză')||n.querySelector('img,picture,.sig-item-photo,.item-image,.premium-item-media'))errors.push(id+'/'+item);
    }
    const images=[...(q('service-with-image')?.querySelectorAll('img.product-photo,.sig-item-photo img,.agency-product-photo img')||[])];
+   if(images.some(i=>!i.closest('[data-action="item-photos"]')||i.closest('[data-route]')))errors.push(id+'/missingViewer');
    if(images.some(i=>i.getAttribute('src')!==photo))errors.push(id+'/wrongPhoto');
    photosKept+=images.length;
   };
@@ -2465,4 +2469,57 @@ test('packages are visible and outside navigation links across templates',async(
   return errors;
  },{b:business,row:packagedItem});
  expect(errors).toEqual([]);verify();
+});
+
+test('item photos support batches, limits, reordering, preview and draft saves',async({page})=>{
+ const ownerWorkspace={business:{...business,design:{inside:'bloom'}},pending:{},items:[{...item,kind:'service',image_url:origin+'/assets/darkroom-before.svg'}],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
+ await page.setViewportSize({width:350,height:760});
+ await mockSignIn(page,'/business/cabinet');
+ await page.locator('.workspace-sub-nav [data-key="products"]').click();
+ const edit=page.locator('[data-action="biz-item-edit"]').first(),form=page.locator('#biz-item'),picker=form.locator('[data-item-photo]'),rows=form.locator('.photo-row');
+ await edit.click();
+ const photos=Array.from({length:5},(_,n)=>({name:n+'.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aZxoAAAAASUVORK5CYII=','base64')}));
+ await picker.setInputFiles(photos);
+ await expect(form.locator('[data-photo-error]')).toContainText('5');
+ await expect(rows).toHaveCount(1);
+ await picker.setInputFiles(photos.slice(0,2));await picker.setInputFiles(photos.slice(2,4));
+ await expect(rows).toHaveCount(5);
+ await rows.first().locator('[data-step="1"]').click();
+ await expect(rows.nth(1).locator('img')).toHaveAttribute('src',/before.svg/);
+ await rows.last().locator('[data-step="0"]').click();
+ await expect(rows).toHaveCount(4);
+ await picker.setInputFiles(photos.slice(4));
+ await page.locator('[data-action="biz-preview-workspace"]').click();
+ await page.locator('.brochure-preview-scroll [data-action="item-photos"]').first().click();
+ await expect(page.locator('#preview-dialog-layer .media-top')).toContainText('1 / 5');
+ await page.goBack();await page.locator('.preview-close').click();
+ await form.getByRole('button',{name:'Salvează',exact:true}).click();
+ await expect(page.locator('[data-action="biz-item-new"]')).toBeVisible();
+ const patch=ownerWorkspace.itemPatches[item.id];
+ expect(patch.extra_images).toHaveLength(4);expect(patch.extra_images[0]).toContain('before.svg');
+ expect(patch.image_url).toContain('brochure-images');
+ await edit.click();await expect(rows).toHaveCount(5);
+ verify();
+});
+test('item photos open independently, swipe both ways and return to the list',async({page})=>{
+ const photos=['darkroom-before.svg','darkroom-restored.svg','darkroom-lens.svg'].map(x=>origin+'/assets/'+x);
+ const verify=await setup(page,{discoveryBusinesses:[{...business,design:{inside:'bloom'}}],discoveryItems:[{...item,image_url:photos[0],extra_images:photos.slice(1),description_ro:'Scurt'},{...item,id:'77000000-0000-4000-8000-000000000022',image_url:photos[0]}]});
+ await page.setViewportSize({width:360,height:720});await page.goto(origin+'/architecture-fixture');
+ const photo=page.locator('[data-photo-count]').first(),viewer=page.locator('.media-overlay'),stage=viewer.locator('.media-stage img');
+ await photo.scrollIntoViewIfNeeded();const top=await page.evaluate(()=>scrollY);
+ await photo.locator('img').click();await expect(stage).toHaveAttribute('src',photos[0]);
+ const swipe=async(from,to)=>stage.evaluate((img,[x,y])=>{
+  const touch=clientX=>new Touch({identifier:0,target:img,clientX,clientY:170});
+  img.dispatchEvent(new TouchEvent('touchstart',{bubbles:true,touches:[touch(x)]}));
+  img.dispatchEvent(new TouchEvent('touchend',{bubbles:true,changedTouches:[touch(y)]}));
+ },[from,to]);
+ await swipe(250,60);await expect(stage).toHaveAttribute('src',photos[1]);
+ await swipe(60,250);await expect(stage).toHaveAttribute('src',photos[0]);
+ await page.keyboard.press('ArrowRight');await viewer.locator('[data-action="media-next"]').click();
+ await expect(stage).toHaveAttribute('src',photos[2]);
+ await page.goBack();await expect(viewer).toHaveCount(0);await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(top);
+ await page.locator('[data-action="item-photos"]:not([data-photo-count])').first().click();
+ await expect(stage).toBeVisible();await expect(viewer.locator('.media-nav')).toBeHidden();
+ await viewer.locator('[data-action="close"]').click();verify();
 });
