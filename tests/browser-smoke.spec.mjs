@@ -2396,3 +2396,73 @@ test('catalogue lists never substitute stock art for missing item photos',async(
  expect(checked.nocturne).toBe(false);
  verify();
 });
+
+const packageFixture={unit:'session',rows:[{qty:2,total:180},{qty:4,total:320,url:'https://shop.example.invalid/pay-four'}],end:'2099-01-01T00:00:00.000Z'};
+const packagedItem={...item,offer_price:null,offer_ends_at:null,packages:packageFixture,description_ro:'Scurt'};
+test('packages edit, conflict, preview, save, reload and publish',async({page})=>{
+ const ownerWorkspace={business:{...business,design:{inside:'bloom'}},pending:{},items:[{...packagedItem,packages:null}],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
+ await page.setViewportSize({width:360,height:760});
+ await mockSignIn(page,'/business/cabinet');
+ await page.locator('.workspace-sub-nav [data-key="products"]').click();
+ const edit=page.locator('[data-action="biz-item-edit"]').first(),form=page.locator('#biz-item'),field=n=>form.locator('[name="'+n+'"]');
+ await edit.click();
+ await form.locator('[data-action="package-help"]').click();
+ await expect(page.locator('.modal')).toContainText('320 lei');
+ await page.locator('.modal [data-action="close"]').click();
+ await field('promotion').check();await expect(field('pack_enabled')).toBeDisabled();await field('promotion').uncheck();
+ await field('pack_enabled').check();await expect(field('promotion')).toBeDisabled();
+ await field('pack_unit').selectOption('session');
+ await field('pack_total').first().fill('180');
+ await form.locator('[data-pack-add]').click();
+ await field('pack_qty').last().fill('4');await field('pack_total').last().fill('320');
+ await expect(form.locator('[data-pack-saving]').last()).toContainText('80 lei');
+ await field('pack_links').check();await field('pack_url').last().fill(packageFixture.rows[1].url);
+ await field('pack_timed').check();await field('pack_end').fill('2099-01-01T00:00');
+ await page.locator('[data-action="biz-preview-workspace"]').click();
+ await page.locator('.brochure-preview-scroll .pkg-badge').click();
+ await expect(page.locator('#preview-dialog-layer .pkg-option')).toHaveCount(2);
+ await page.goBack();await page.locator('.preview-close').click();
+ await form.getByRole('button',{name:'Salvează',exact:true}).click();
+ await expect(page.locator('[data-action="biz-item-new"]')).toBeVisible();
+ expect(ownerWorkspace.itemPatches[item.id].packages.rows).toEqual(packageFixture.rows);
+ expect(ownerWorkspace.items[0].packages).toBeNull();
+ await expect(page.locator('[data-quick-promotion]')).toHaveCount(0);
+ await edit.click();await expect(field('pack_total').last()).toHaveValue('320');
+ await page.locator('[data-action="biz-publish-workspace"]').click();
+ await expect(page.locator('#brochure-published-title')).toBeVisible();
+ expect(ownerWorkspace.items[0].packages.rows).toEqual(packageFixture.rows);
+ verify();
+});
+test('packages filter, badge, details, checkout and expiry',async({page})=>{
+ const verify=await setup(page,{discoveryBusinesses:[{...business,design:{inside:'bloom'}}],discoveryItems:[packagedItem,{...item,id:'77000000-0000-4000-8000-000000000022'}]});
+ await page.setViewportSize({width:360,height:740});await page.goto(origin+'/architecture-fixture');
+ await page.locator('.filter-packages').click();
+ await expect(page.locator('[data-offer-item]')).toHaveCount(1);
+ const badge=page.locator('.pkg-badge');await expect(badge).toContainText('20%');
+ await badge.scrollIntoViewIfNeeded();const top=await page.evaluate(()=>scrollY);
+ await badge.click();await expect(page.locator('.modal .pkg-option')).toHaveCount(2);
+ await expect(page.locator('.modal .item-payment-button')).toHaveAttribute('href',packageFixture.rows[1].url);
+ await page.goBack();await expect(page.locator('.modal')).toHaveCount(0);
+ await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(top);
+ await page.locator('.item-details-link').click();await expect(page.locator('.detail .pkg-list')).toContainText('4 ședințe');
+ await expect(page.locator('.pkg-best')).toHaveCount(1);
+ await page.evaluate(()=>{Date.now=()=>Date.parse('2100-01-01T00:00:00Z');tickOffers()});
+ await expect(page.locator('.pkg-list')).toHaveCount(0);
+ verify();
+});
+test('packages are visible and outside navigation links across templates',async({page})=>{
+ const verify=await setup(page);await page.goto(origin+'/architecture-fixture');
+ await expect(page.locator('#app')).toContainText(item.title_ro);
+ await page.setViewportSize({width:320,height:730});
+ const errors=await page.evaluate(({b,row})=>{
+  const app=document.querySelector('#app'),errors=[];
+  for(const [inside,cover] of Object.entries(interiorCoverPairs)){
+   app.innerHTML=brochure(localizeBusiness({...b,design:{inside,cover}},[row]));
+   const badge=app.querySelector('.pkg-badge'),box=badge?.getBoundingClientRect();
+   if(!box?.width||box.right>innerWidth+1||box.left<0||badge.closest('a')||!app.querySelector('.item-details-link'))errors.push([inside,box?.right]);
+  }
+  return errors;
+ },{b:business,row:packagedItem});
+ expect(errors).toEqual([]);verify();
+});
