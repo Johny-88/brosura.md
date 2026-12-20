@@ -2314,6 +2314,13 @@ test('Kilometru opens from the public picker with an accessible rental fleet and
  await expect(fleet).toHaveCount(4);
  await expect(root.getByText('Tarif pe zi',{exact:true})).toHaveCount(3);
  await expect(fleet.last()).not.toContainText('Tarif pe zi');
+ for(const locator of [fleet.first().locator('.km-item-rate>small'),root.locator('.filter-all.filter-current')]){
+  const contrast=await locator.evaluate(el=>{
+   const lum=rgb=>rgb.match(/[\d.]+/g).slice(0,3).map(x=>Number(x)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((s,x,i)=>s+x*[.2126,.7152,.0722][i],0);
+   const ink=lum(getComputedStyle(el).color),paper=lum(getComputedStyle(el.matches('small')?el.closest('article'):el).backgroundColor);
+   return (Math.max(ink,paper)+.05)/(Math.min(ink,paper)+.05);
+  });expect(contrast).toBeGreaterThanOrEqual(4.5);
+ }
  await expect(fleet.first().locator('.old-price')).toBeVisible();
  await expect(fleet.first().locator('.item-details-link')).toBeVisible();
  await expect(fleet.first().getByText('Cumpără',{exact:true})).toHaveCount(0);
