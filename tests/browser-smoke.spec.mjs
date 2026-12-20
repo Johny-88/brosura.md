@@ -2466,7 +2466,7 @@ for(const width of [320,360,1440])test('packages are aligned with Share across t
    app.innerHTML=brochure(localizeBusiness({...b,design:{inside,cover}},[row]));
    const badge=app.querySelector('.pkg-badge'),box=badge?.getBoundingClientRect();
    const share=badge?.previousElementSibling?.getBoundingClientRect();
-   if(!box||!share||box.width<24||Math.abs(share.y-box.y)>1||share.right>box.left+1)errors.push([inside,'share alignment']);
+   if(!box||!share||badge.textContent!=="Pachete"||box.width<=share.width||box.width<24||Math.abs(share.y-box.y)>1||share.right>box.left+1)errors.push([inside,'share alignment']);
    if(!box?.width||box.right>innerWidth+1||box.left<0||badge.closest('a')||!app.querySelector('.item-details-link'))errors.push([inside,box?.right]);
   }
   return errors;
