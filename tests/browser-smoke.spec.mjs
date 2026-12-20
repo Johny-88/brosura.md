@@ -2461,17 +2461,17 @@ for(const width of [320,360,390,1440])test('packages sit beside the price withou
  await page.setViewportSize({width,height:730});
  const errors=await page.evaluate(({b,row})=>{
   const app=document.querySelector('#app'),errors=[];
-  for(const [inside,cover] of [...Object.entries(interiorCoverPairs),['legacy','']]){
+  const previous=lang; for(const locale of ['ro','ru','en']){lang=locale; for(const [inside,cover] of [...Object.entries(interiorCoverPairs),['legacy','']]){
    const design=inside==='legacy'?{}:{inside,cover};
    app.innerHTML=brochure(localizeBusiness({...b,design},[row]));
    const badge=app.querySelector('.pkg-badge'),price=badge?.parentElement,box=badge?.getBoundingClientRect(),card=badge?.closest('[data-offer-item]'),actions=card?.querySelector('.page-actions');
-   if(!box?.width||!price?.matches('.price,.agency-price')||badge.textContent!=='Pachete'||badge.closest('a,.page-actions')||box.right>innerWidth+1||box.left<0)errors.push([inside,'price badge']);
+   if(!box?.width||!price?.matches('.price,.agency-price')||badge.textContent!==packageLabel()||badge.closest('a,.page-actions')||box.right>innerWidth+1||box.left<0)errors.push([inside,'price badge']);
    const value=price&&[...price.childNodes].find(n=>n.nodeType===3&&n.textContent.trim()),range=document.createRange();
-   if(value&&box){range.selectNodeContents(value);const r=range.getBoundingClientRect();if(r.top>=box.bottom||r.bottom<=box.top)errors.push([inside,'price and badge must share a line',Math.round(price.clientWidth)]);}
+   if(value&&box){range.selectNodeContents(value);const r=range.getBoundingClientRect();if(r.top>=box.bottom||r.bottom<=box.top)errors.push([locale,inside,'price and badge must share a line',Math.round(price.clientWidth)]);}
    const controls=[...(actions?.querySelectorAll('button[data-action]')||[])].map(n=>n.dataset.action);
    if(controls.join()!=='favorites,webFollows,alerts,share'||actions?.className!=='page-actions'||!app.querySelector('.item-details-link'))errors.push([inside,'original actions']);
   }
-  return errors;
+  }lang=previous;return errors;
  },{b:business,row:packagedItem});
  expect(errors).toEqual([]);verify();
 });

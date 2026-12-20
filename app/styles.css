@@ -2909,13 +2909,17 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 
 .brochure-category-bar .filter-packages,.pkg-status,.pkg-best{display:inline-flex;align-items:center;gap:5px;background:#f4edff;color:#5b278b;border:1px solid #c8a7ef;border-radius:18px;padding:5px 9px;font:650 12px/1.3 system-ui;text-align:left;max-width:100%}
 .price:has(>.pkg-badge),.agency-price:has(>.pkg-badge){display:flex;flex-wrap:wrap;align-items:center;gap:4px 5px;min-width:0}
-:is(.price,.agency-price)>button.pkg-badge{position:relative;display:inline-flex;align-items:center;flex:none;max-width:100%;padding:3px 5px;margin:0;border:0;border-radius:5px;background:#642c8f;color:#fff;font:700 10px/1.2 Arial,sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap;cursor:pointer}
+:is(.price,.agency-price)>button.pkg-badge{position:relative;display:inline-flex;align-items:center;flex:none;max-width:100%;padding:3px 4px;margin:0;border:0;border-radius:5px;background:#642c8f;color:#fff;font:700 10px/1.2 Arial,sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap;cursor:pointer}
 :is(.price,.agency-price)>button.pkg-badge::after{content:"";position:absolute;inset:-3px -2px}
 :is(.price,.agency-price)>button.pkg-badge:hover{background:#522174}
 .accordion-summary:has(>.price>.pkg-badge){flex-wrap:wrap}
 .signature-accordion .accordion-summary .price:has(>.pkg-badge){max-width:100%;flex:0 0 auto}
 .signature-nordic-linen .agency-product-card div:has(>span>.agency-price>.pkg-badge){flex-wrap:wrap}
 .signature-nordic-linen .agency-product-card [class~="shrink-0"]:has(>.agency-price>.pkg-badge){max-width:100%}
+@media(max-width:470px){
+ .agency-price:has(>.pkg-badge){font-size:min(1em,14px);gap:3px}
+ .signature-quickgrid .price:has(>.pkg-badge){font-size:14px;gap:4px}
+}
 .pkg-time{font:500 12px/1.4 system-ui;color:inherit;overflow-wrap:anywhere}
 .pkg-list{margin:14px 0;font:500 15px/1.45 system-ui}
 .pkg-option,.pkg-row{border:1px solid #ac91cd80;border-radius:14px;padding:12px;background:#ad81e610}
