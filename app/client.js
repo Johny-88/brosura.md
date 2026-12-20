@@ -450,7 +450,7 @@ const groups={manicure:['nails','Unghii','Ногти','Nails'],pedicure:['nails'
 const groupOf=i=>groups[i[0]]||(i[8]?['group-'+Array.from(i[8]).map(c=>c.codePointAt(0).toString(16)).join('-'),i[15]||i[8],i[15]||i[8],i[15]||i[8]]:null);const groupLabel=g=>tr(g[1],g[2],g[3]);const shareButton=key=>'<button type="button" class="iconbtn share-button" data-action="share" data-key="'+esc(key)+'" aria-label="'+tr('Distribuie','Поделиться','Share')+'" title="'+tr('Distribuie','Поделиться','Share')+'">'+icon('share')+'</button>';
 function allActions(key,item){
  const pack=activePackages(item);
- return '<div class="page-actions'+(pack?' has-pack':'')+'">'+buttons(key)+shareButton(key)+(pack?packageBadge(key,pack):'')+'</div>';
+ return '<div class="page-actions'+(pack?' has-pack':'')+'">'+buttons(key)+(pack?'<span class="pkg-action-group">'+shareButton(key)+packageBadge(key,pack)+'</span>':shareButton(key))+'</div>';
 }
 function backLinks(b,g,previewMode=false){return '<nav class="back-links" aria-label="'+tr('Navigare','Навигация','Navigation')+'">'+(g?route('/'+b.slug+'/category/'+g[0],'<span aria-hidden="true">‹</span> '+esc(groupLabel(g)),'btn secondary'):'')+route('/'+b.slug,'<span aria-hidden="true">‹</span> '+esc(b.name),'btn secondary')+(previewMode?'':route('/','<span aria-hidden="true">‹</span> '+tr('Acasă','Главная','Home'),'btn secondary'))+'</nav>'}
 function crumbs(b,i,g,profile=false,previewMode=false){return '<div class="breadcrumb">'+(previewMode?'':route('/',tr('Acasă','Главная','Home'))+' / ')+(i||g||profile?route('/'+b.slug,esc(b.name)):esc(b.name))+(g?' / '+(i?route('/'+b.slug+'/category/'+g[0],esc(groupLabel(g))):esc(groupLabel(g))):'')+(i?' / '+esc(itemName(i)):'')+(profile?' / '+tr('Profil','Профиль','Profile'):'')+'</div>'}
