@@ -2443,7 +2443,7 @@ test('packages filter, badge, details, checkout and expiry',async({page})=>{
  await page.setViewportSize({width:360,height:740});await page.goto(origin+'/architecture-fixture');
  await page.locator('.filter-packages').click();
  await expect(page.locator('[data-offer-item]')).toHaveCount(1);
- const badge=page.locator('.pkg-badge');await expect(badge).toContainText('20%');
+ const badge=page.locator('.pkg-badge');await expect(badge).toHaveAccessibleName(/Pachete.*20%/);
  await badge.scrollIntoViewIfNeeded();const top=await page.evaluate(()=>scrollY);
  await badge.click();await expect(page.locator('.modal .pkg-option')).toHaveCount(2);
  await expect(page.locator('.modal .item-payment-button')).toHaveAttribute('href',packageFixture.rows[1].url);
@@ -2455,15 +2455,18 @@ test('packages filter, badge, details, checkout and expiry',async({page})=>{
  await expect(page.locator('.pkg-list')).toHaveCount(0);
  verify();
 });
-test('packages are visible and outside navigation links across templates',async({page})=>{
+for(const width of [320,360,1440])test('packages are aligned with Share across templates '+width,async({page})=>{
  const verify=await setup(page);await page.goto(origin+'/architecture-fixture');
  await expect(page.locator('#app')).toContainText(item.title_ro);
- await page.setViewportSize({width:320,height:730});
+ await page.setViewportSize({width,height:730});
  const errors=await page.evaluate(({b,row})=>{
   const app=document.querySelector('#app'),errors=[];
+  if(designPresets.some(p=>p.id==='gallerywall')||coverPresets.some(p=>p.id==='spotlight')||preset('gallerywall').id!=='elan'||coverPreset('spotlight').id!=='cv-elan')errors.push('Collage');
   for(const [inside,cover] of Object.entries(interiorCoverPairs)){
    app.innerHTML=brochure(localizeBusiness({...b,design:{inside,cover}},[row]));
    const badge=app.querySelector('.pkg-badge'),box=badge?.getBoundingClientRect();
+   const share=badge?.previousElementSibling?.getBoundingClientRect();
+   if(!box||!share||box.width<24||Math.abs(share.y-box.y)>1||share.right>box.left+1)errors.push([inside,'share alignment']);
    if(!box?.width||box.right>innerWidth+1||box.left<0||badge.closest('a')||!app.querySelector('.item-details-link'))errors.push([inside,box?.right]);
   }
   return errors;
