@@ -1512,7 +1512,10 @@ function packageFilterExpiry(b){
  if(!offers.length||offers.some(p=>!p.end))return '';
  return packageExpiry(offers.reduce((a,b)=>a.end>b.end?a:b));
 }
-function brochureCategoryBar(b,active='',specialOnly=false){const d=normalizedDesign(b.design),groups=specialOnly?[]:signatureGroups(b.items).filter(g=>g.key!=='other'),special=brochureSpecialFilters.filter(k=>brochureFilterItems(b,k).length);if(!groups.length&&!special.length&&!active)return '';const cls='sig-category-link brochure-filter-chip',link=(path,label,extra='',current=false)=>route(path,label,cls+' '+extra+(current?' filter-current':'')).replace(' data-route=',(current?' aria-current="page"':'')+' data-route=');return '<nav class="sig-category-nav brochure-category-bar"'+(special.includes('packages')?packageFilterExpiry(b):'')+' aria-label="'+tr('Filtre produse și servicii','Фильтры товаров и услуг','Product and service filters')+'">'+link('/'+b.slug,tr('Toate','Все','All'),'filter-all',!active)+special.map(k=>link('/'+b.slug+'/category/filter-'+k,brochureFilterIcon(k)+esc(brochureFilterLabel(d,k)),'filter-special filter-'+k,active==='filter-'+k)).join('')+groups.map(g=>link('/'+b.slug+'/category/'+g.key,esc(g.label),'filter-category',active===g.key)).join('')+'</nav>'}
+function brochureFilterArrow(side,label){
+ return '<button type="button" class="brochure-filter-arrow" data-filter-scroll="'+side+'" aria-label="'+esc(label)+'" title="'+esc(label)+'" hidden><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(side<0?'m10 3-5 5 5 5':'m6 3 5 5-5 5')+'"/></svg></button>';
+}
+function brochureCategoryBar(b,active='',specialOnly=false){const d=normalizedDesign(b.design),groups=specialOnly?[]:signatureGroups(b.items).filter(g=>g.key!=='other'),special=brochureSpecialFilters.filter(k=>brochureFilterItems(b,k).length);if(!groups.length&&!special.length&&!active)return '';const cls='sig-category-link brochure-filter-chip',link=(path,label,extra='',current=false)=>route(path,label,cls+' '+extra+(current?' filter-current':'')).replace(' data-route=',(current?' aria-current="page"':'')+' data-route=');return '<div class="brochure-filter-rail">'+brochureFilterArrow(-1,tr('Categorii anterioare','Предыдущие категории','Previous categories'))+'<nav class="sig-category-nav brochure-category-bar"'+(special.includes('packages')?packageFilterExpiry(b):'')+' aria-label="'+tr('Filtre produse și servicii','Фильтры товаров и услуг','Product and service filters')+'">'+link('/'+b.slug,tr('Toate','Все','All'),'filter-all',!active)+special.map(k=>link('/'+b.slug+'/category/filter-'+k,brochureFilterIcon(k)+esc(brochureFilterLabel(d,k)),'filter-special filter-'+k,active==='filter-'+k)).join('')+groups.map(g=>link('/'+b.slug+'/category/'+g.key,esc(g.label),'filter-category',active===g.key)).join('')+'</nav>'+brochureFilterArrow(1,tr('Mai multe categorii','Другие категории','More categories'))+'</div>'}
 
 function fixedBrochureFilters(b,signature){
  const bar=brochureCategoryBar(b.fullCatalogue||b,b.filterId||'');
@@ -1552,6 +1555,40 @@ return crumbs(b,null,null,false,previewMode)+frame+(previewMode?'':'<nav class="
 function brochure(b,preview=false,previewMode=false,itemPage=null){if(b.design&&Object.keys(b.design).length)return signatureBrochure(b,previewMode,itemPage);const d=normalizedDesign(b.design),p=preset(d.inside),profile=()=>profileCard({...brochureProfileData(b),logo:d.logo||b.logo,coverPhoto:d.banner||b.coverPhoto},!!itemPage);
  if(itemPage)return crumbs(b,itemPage.item,groupOf(itemPage.item),false,previewMode)+'<div class="brochure-section section-profile item-brochure-head">'+profile()+'</div>'+itemPage.content;
  const grouped=[...new Map(b.items.map(i=>[groupOf(i)?.[0]||'other',groupOf(i)])).values()].filter(Boolean);const heading=l=>'<div class="section-head"><h2>'+l+'</h2></div>';const placeholderItems=()=>[1,2,3,4].map((n)=>'<article class="item-card preview-placeholder"><div class="item-image" style="--bg:'+b.bg+';--fg:'+b.fg+'">'+art(b.cat)+'</div><div class="tile-info"><div><h3>'+tr('Produs / serviciu','Товар / услуга','Product / service')+' '+n+'</h3><small>'+tr('Exemplu','Пример','Example')+'</small></div>'+allActions(b.slug)+'</div></article>').join('');const emptyText=()=>'<p class="preview-empty">'+tr('Conținutul va apărea aici după ce îl adaugi.','Здесь появится добавленный контент.','Your content will appear here once added.')+'</p>';const grid=items=>'<div class="grid brochure-items layout-'+d.layout+'">'+(items.length?items.map(i=>itemTile(b,i)).join(''):preview?placeholderItems():'')+'</div>';const populated=populatedCatalogueSections(d,b.items),renderCatalogue=k=>{const items=catalogueSectionItems(b.items,k);const title=catalogueSectionTitle(d,b,k);return items.length?((b.selectedCategory?categoryHeading(b,title,true):heading(esc(title)))+renderCatalogueWithText(d,p,b,items,rows=>grid(rows))):''};const sections={profile,social:()=>socialMediaSection(b),announcement:()=>announcementSection(d,p),products:()=>renderCatalogue('products'),services:()=>renderCatalogue('services'),about:()=>contentText(businessAbout(b))?'<section class="design-about">'+heading(tr('Despre noi','О нас','About us'))+'<p>'+esc(contentText(businessAbout(b)))+'</p></section>':preview?heading(sectionNames.about())+emptyText():'',gallery:()=>galleryMedia(b).length?heading(sectionNames.gallery())+'<div class="grid">'+galleryTiles(b)+'</div>':preview?heading(sectionNames.gallery())+'<div class="preview-gallery">'+[1,2,3].map(()=>'<div class="item-image" style="--bg:'+b.bg+';--fg:'+b.fg+'">'+art(b.cat)+'</div>').join('')+'</div>':'',comparison:()=>comparisons(b).length?heading(sectionNames.comparison())+'<div class="comparison-grid">'+comparisons(b).map(compareTile).join('')+'</div>':preview?heading(sectionNames.comparison())+emptyText():''};const customized=b.design&&Object.keys(b.design).length;return crumbs(b,null,null,false,previewMode)+'<div'+discountResultsAttr(b)+' class="'+(customized?'designed-interior personality-interior family-'+p.family+' heading-'+p.heading+' density-'+p.density:'')+'" style="'+(customized?styleVars(p,d.insideColors):'')+'">'+d.sections.map(k=>{const content=isCustomTextKey(k)?customTextSection(d,p,b,k):sections[k]();return (content?'<div class="brochure-section section-'+k+(catalogueSectionIds.includes(k)?' section-catalog':'')+'">'+content+'</div>':'')+(k==='profile'?fixedBrochureFilters(b,false):'')}).join('')+'</div>'+(previewMode?'':'<nav class="back-links">'+route('/','‹ '+tr('Acasă','Главная','Home'),'btn secondary')+'</nav>')}
+function syncBrochureFilterArrows(bar){
+ const rail=bar.parentElement,arrows=rail.querySelectorAll('[data-filter-scroll]');
+ if(arrows.length!==2)return;
+ const overflow=bar.scrollWidth>rail.clientWidth+1;
+ for(const arrow of arrows)arrow.hidden=!overflow;
+ const max=bar.scrollWidth-bar.clientWidth;
+ arrows[0].disabled=bar.scrollLeft<=1;
+ arrows[1].disabled=bar.scrollLeft>=max-1;
+}
+function installBrochureFilterArrows(){
+ const selector='.brochure-filter-rail',barSelector='.brochure-category-bar';
+ const style=document.createElement('style');
+ style.textContent='.brochure-filter-rail{display:flex;align-items:flex-start;min-width:0}.brochure-filter-rail>.brochure-category-bar{flex:1;min-width:0}.brochure-filter-arrow:not([hidden]){display:grid;place-items:center;flex:0 0 26px;height:36px;margin-top:2px;padding:0;border:0;border-radius:8px;background:none;color:var(--design-paper-ink,var(--ink));cursor:pointer}.brochure-filter-arrow:disabled{visibility:hidden}';
+ document.head.append(style);
+ const resize=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{for(const {target} of entries)syncBrochureFilterArrows(target.querySelector(barSelector)||target)}):null;
+ const mount=()=>{
+  resize?.disconnect();
+  for(const rail of document.querySelectorAll(selector)){
+   const bar=rail.querySelector(barSelector);
+   if(bar){syncBrochureFilterArrows(bar);resize?.observe(rail);resize?.observe(bar);}
+  }
+ };
+ mount();
+ if(typeof MutationObserver==='function')new MutationObserver(records=>{
+  if(records.some(record=>[...record.addedNodes,...record.removedNodes].some(n=>n.nodeType===1&&(n.matches(selector)||n.querySelector(selector)))))mount();
+ }).observe(document.body,{childList:true,subtree:true});
+ document.addEventListener('scroll',e=>{if(e.target.matches?.(barSelector))syncBrochureFilterArrows(e.target)},true);
+ document.addEventListener('click',e=>{
+  const button=e.target.closest('[data-filter-scroll]');
+  if(!button||button.disabled)return;
+  const bar=button.parentElement.querySelector(barSelector);
+  if(bar)bar.scrollBy({left:Number(button.dataset.filterScroll)*Math.max(60,bar.clientWidth*.75),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+ });
+}
 function selectBrochureFilter(link){
  const preview=link.closest('.brochure-preview-scroll'),container=preview||document.scrollingElement;
  const top=container.scrollTop,left=link.parentElement.scrollLeft;
@@ -1559,7 +1596,7 @@ function selectBrochureFilter(link){
  else go(link.dataset.route);
  container.scrollTo({top,behavior:'instant'});
  const bar=(preview||$('#app')).querySelector('.brochure-category-bar');
- if(bar)bar.scrollLeft=left;
+ if(bar){syncBrochureFilterArrows(bar);bar.scrollLeft=left;syncBrochureFilterArrows(bar);}
 }
 function categoryPage(b,g,previewMode=false){
  // Keep the original catalogue for navigation and profile imagery. Only catalogue rows are filtered.
@@ -1899,4 +1936,4 @@ function hydrateDiscoverySeed(){
   discoveryState={key:discoveryKey(),rows:d.businesses.map(b=>localizeBusiness(b,groups.get(b.id)||[])),categories:d.categories.filter(k=>Object.hasOwn(categories,k)),total:d.total,hasMore:d.has_more,cursor:d.businesses.at(-1)?.id||null,loading:false,error:false,updatedAt:Date.now()};
  }catch{}finally{element.remove()}
 }
-if(!startSmsClickRedirect()){if(document.querySelector('.signature-kilometru,.mc-cv-kilometru'))ensureKilometruStyles('kilometru');if(document.querySelector('.signature-vitrine,.mc-cv-vitrine'))ensureVitrineStyles('vitrine');if(document.querySelector('.signature-ink-current,.mc-cv-ink-current'))ensureInkCurrentStyles('ink-current');if(document.querySelector('.signature-lightwell,.mc-cv-lightwell'))ensureLightwellStyles('lightwell');if(document.querySelector('.signature-darkroom,.mc-cv-darkroom'))ensureDarkroomStyles('darkroom');if(document.querySelector('.signature-the-residence,.signature-the-index,.mc-cv-the-residence,.mc-cv-the-index'))ensureResidenceIndexStyles('the-residence');for(const id of [...bespokeFourIds,...shapeFourIds,...sculpturalFourIds])if(document.querySelector('.signature-'+id+',.mc-cv-'+id))ensureBespokeFourStyles(id);setPublicLanguageUrl();hydratePublicSeed();hydrateDiscoverySeed();if(!local){try{history.scrollRestoration='manual'}catch{}if(!businessHost)ensurePublicPageHistoryId()}void bootAuth();refreshPublicView();setInterval(tickOffers,1000);}
+if(!startSmsClickRedirect()){if(document.querySelector('.signature-kilometru,.mc-cv-kilometru'))ensureKilometruStyles('kilometru');if(document.querySelector('.signature-vitrine,.mc-cv-vitrine'))ensureVitrineStyles('vitrine');if(document.querySelector('.signature-ink-current,.mc-cv-ink-current'))ensureInkCurrentStyles('ink-current');if(document.querySelector('.signature-lightwell,.mc-cv-lightwell'))ensureLightwellStyles('lightwell');if(document.querySelector('.signature-darkroom,.mc-cv-darkroom'))ensureDarkroomStyles('darkroom');if(document.querySelector('.signature-the-residence,.signature-the-index,.mc-cv-the-residence,.mc-cv-the-index'))ensureResidenceIndexStyles('the-residence');for(const id of [...bespokeFourIds,...shapeFourIds,...sculpturalFourIds])if(document.querySelector('.signature-'+id+',.mc-cv-'+id))ensureBespokeFourStyles(id);setPublicLanguageUrl();hydratePublicSeed();hydrateDiscoverySeed();if(!local){try{history.scrollRestoration='manual'}catch{}if(!businessHost)ensurePublicPageHistoryId()}installBrochureFilterArrows();void bootAuth();refreshPublicView();setInterval(tickOffers,1000);}

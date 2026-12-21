@@ -1561,7 +1561,7 @@
 .brochure-category-bar .filter-popular{background:#fce6df;color:#943b29;border-color:#e4b6a9}
 .brochure-category-bar .filter-discount{background:#e6f2e9;color:#245d3b;border-color:#b4d0bd}
 .brochure-category-bar .filter-current{box-shadow:inset 0 0 0 1px currentColor;font-weight:750}
-.brochure-category-bar .filter-all.filter-current,.brochure-category-bar .filter-category.filter-current{background:var(--design-accent,var(--accent));color:var(--design-accent-ink,#fff)}
+.brochure-category-bar .filter-all.filter-current,.brochure-category-bar :is(.filter-category,.filter-packages).filter-current{background:var(--design-accent,var(--accent));color:var(--design-accent-ink,#fff)}
 .brochure-filter-results{min-width:0}.brochure-filter-products{min-width:0}
 .brochure-filter-results .section-head{margin-top:14px}
 @media(max-width:600px){.recommendation-carousel{gap:8px}.recommendation-carousel-card{flex-basis:148px;max-width:148px}.recommendation-carousel-body{padding:8px}.recommendation-carousel .recommendation-carousel-title h3{font-size:14px}.recommendation-carousel-actions .iconbtn{width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important}}
@@ -1925,10 +1925,10 @@ html:has(#landing-gallery[open]){overflow:hidden}
 
 
 .fixed-brochure-filters{min-width:0;max-width:100%}
-.fixed-brochure-filters>.brochure-category-bar{margin-bottom:0}
+.fixed-brochure-filters .brochure-category-bar{margin-bottom:0}
 
 .brochure-category-bar{padding-bottom:14px}
-.fixed-brochure-filters>.brochure-category-bar{margin-bottom:6px}
+.fixed-brochure-filters .brochure-category-bar{margin-bottom:6px}
 
 
 .brochure-custom-text{min-width:0;max-width:100%;box-sizing:border-box;color:var(--custom-text-fg);background:var(--custom-text-bg);font-family:var(--custom-text-font);text-align:var(--custom-text-align);padding:14px 16px;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.6;border-radius:0}
@@ -2910,7 +2910,7 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 /* Package offers */
 .pkg-list,.pkg-option,.pkg-editor,.pkg-editor fieldset:not([hidden]){display:grid;gap:8px;min-width:0;max-width:100%}
 
-.brochure-category-bar .filter-packages,.pkg-status,.pkg-best{display:inline-flex;align-items:center;gap:5px;background:#f4edff;color:#5b278b;border:1px solid #c8a7ef;border-radius:18px;padding:5px 9px;font:650 12px/1.3 system-ui;text-align:left;max-width:100%}
+.pkg-status,.pkg-best{display:inline-flex;align-items:center;gap:5px;background:#f4edff;color:#5b278b;border:1px solid #c8a7ef;border-radius:18px;padding:5px 9px;font:650 12px/1.3 system-ui;text-align:left;max-width:100%}
 .price:has(>.pkg-badge),.agency-price:has(>.pkg-badge){display:flex;flex-wrap:wrap;align-items:center;gap:4px 5px;min-width:0}
 :is(.price,.agency-price)>button.pkg-badge{position:relative;display:inline-flex;align-items:center;flex:none;max-width:100%;padding:3px 6px;margin:0;border:0;border-radius:5px;background:#642c8f;color:#fff;font:700 11px/1.2 Arial,sans-serif;letter-spacing:0;text-transform:none;white-space:normal;overflow-wrap:anywhere;text-align:center;cursor:pointer}
 :is(.sig-item-dealbook,.sig-item-bento) .price>button.pkg-badge{padding:5px 7px}
