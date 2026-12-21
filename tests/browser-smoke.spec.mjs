@@ -2636,9 +2636,23 @@ test('item photos support batches, limits, reordering, preview and draft saves',
  await expect(rows).toHaveCount(1);
  await picker.setInputFiles(photos.slice(0,2));await picker.setInputFiles(photos.slice(2,4));
  await expect(rows).toHaveCount(5);
- await rows.first().locator('[data-step="1"]').click();
+ const handle=n=>rows.nth(n).locator('[data-section-drag]');
+ await expect(rows.locator('button')).toHaveCount(10);
+ await rows.first().evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+ const drag=async(a,b)=>{
+  const from=await handle(a).boundingBox(),to=await handle(b).boundingBox();
+  await page.mouse.move(from.x+16,from.y+16);await page.mouse.down();
+  await page.mouse.move(to.x+16,to.y+(a<b?28:8),{steps:12});await page.mouse.up();
+  await page.waitForTimeout(220);
+ };
+ await drag(0,3);
+ await expect(rows.nth(3).locator('img')).toHaveAttribute('src',/before.svg/);
+ await drag(3,0);
+ await expect(rows.first().locator('img')).toHaveAttribute('src',/before.svg/);
+ await handle(0).press('ArrowDown');
+ await expect(rows.first().locator('span')).toHaveText('Principală');
  await expect(rows.nth(1).locator('img')).toHaveAttribute('src',/before.svg/);
- await rows.last().locator('[data-step="0"]').click();
+ await rows.last().locator('[data-action="photo-edit"]').click();
  await expect(rows).toHaveCount(4);
  await picker.setInputFiles(photos.slice(4));
  await page.locator('[data-action="biz-preview-workspace"]').click();
@@ -2852,5 +2866,23 @@ test('brochure filters show All, active Discounts and Packages, then other filte
   return [keys([pack,other]),keys([other])];
  },{shop,pack,other});
  expect(missing).toEqual([['filter-packages','filter-featured','filter-popular'],['filter-popular']]);
+ verify();
+});
+
+test('desktop catalogue actions stay together with long titles, discounts and packages',async({page})=>{
+ const title_ro='Masaj Manual Clasic + Terapia Punctelor Trigger '.repeat(2);
+ const ownerWorkspace={business,pending:{},items:[{...item,title_ro},{...packagedItem,title_ro,id:item.id.slice(0,-1)+'4',kind:'service'}],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
+ await mockSignIn(page,'/business/cabinet');
+ await page.locator('.workspace-sub-nav [data-key="products"]').click();
+ const rows=page.locator('.catalog-editor-row');
+ await expect(rows).toHaveCount(2);
+ for(const width of [761,980,1024,1440]){
+  await page.setViewportSize({width,height:850});
+  expect(await rows.evaluateAll(nodes=>nodes.map(row=>{
+   const boxes=[...row.querySelectorAll('.catalog-action')].map(b=>b.getBoundingClientRect());
+   return boxes.length===3&&boxes.every(b=>b.width>0&&b.top===boxes[0].top&&b.right<=row.getBoundingClientRect().right+1)&&row.scrollWidth<=row.clientWidth+1;
+  }))).toEqual([true,true]);
+ }
  verify();
 });
