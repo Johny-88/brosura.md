@@ -2713,14 +2713,14 @@ test('item and category routes keep the original brochure header across legacy a
    const category=groupOf(shop.items[0]), key=shop.slug;
    root.innerHTML=brochure(shop);
    const selector='.sig-section-profile,.section-profile', hero=root.querySelector(selector);
-   const heroClass=hero?.className, heroImage=hero?.querySelector('.sig-banner img,.profile-cover img');
+   const heroClass=hero?.firstElementChild?.className, heroImages=[...(hero?.querySelectorAll('img')||[])].map(img=>img.getAttribute('src'));
    root.innerHTML=categoryPage(shop,category);
    const categoryHero=root.querySelector(selector);
-   if(!categoryHero||categoryHero.className!==heroClass||contact(categoryHero)!==key)errors.push(inside+': category');
+   if(!categoryHero||categoryHero.firstElementChild?.className!==heroClass||contact(categoryHero)!==key)errors.push(inside+': category');
    root.innerHTML=detail(shop,shop.items[0]);
    const itemHero=root.querySelector(selector);
-   if(!itemHero||itemHero.className!==heroClass||contact(itemHero)!==key||root.querySelectorAll('.brochure-header-tools').length!==1||root.querySelectorAll('h1').length!==1||!root.querySelector('.detail h1'))errors.push(inside+': item');
-   if(heroImage&&itemHero?.querySelector('.sig-banner img,.profile-cover img')?.getAttribute('src')!==heroImage.getAttribute('src'))errors.push(inside+': banner');
+   if(!itemHero||itemHero.firstElementChild?.className!==heroClass||contact(itemHero)!==key||root.querySelectorAll('.brochure-header-tools').length!==1||root.querySelectorAll('h1').length!==1||!root.querySelector('.detail h1'))errors.push(inside+': item');
+   if(JSON.stringify([...(itemHero?.querySelectorAll('img')||[])].map(img=>img.getAttribute('src')))!==JSON.stringify(heroImages))errors.push(inside+': banner');
    root.innerHTML=detail(shop,shop.items[0],true,true);
    if(root.querySelector('.brochure-header-tools'))errors.push(inside+': embedded payment example');
   }
