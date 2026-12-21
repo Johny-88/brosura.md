@@ -2618,11 +2618,23 @@ test('directory footer opens offers and all active packages without navigating',
  await expect(modal.getByText('Pachete disponibile',{exact:true})).toHaveCount(0);
  const rowStyle=()=>modal.locator('.offer-popup-row').first().evaluate(el=>{const s=getComputedStyle(el);return [s.borderRadius,s.padding,s.backgroundColor,s.borderColor]});
  const packageRowStyle=await rowStyle();
+ const offerColors=()=>modal.locator('.offer-popup-row').first().evaluate(row=>[
+  getComputedStyle(row.querySelector('.discount-label')).backgroundColor,
+  getComputedStyle(row.querySelector('.offer-visit')).color
+ ]);
+ const packageColors=await offerColors();
+ expect(packageColors).toEqual(['rgb(105, 67, 164)','rgb(105, 67, 164)']);
+ expect(await modal.locator('.offer-countdown').first().evaluate(el=>getComputedStyle(el).color)).toBe(packageColors[1]);
+ await page.evaluate(()=>document.documentElement.dataset.theme='dark');
+ expect((await offerColors())[1]).toBe('rgb(210, 181, 255)');
+ await page.evaluate(()=>document.documentElement.dataset.theme='light');
  await expect(modal).toContainText('Masaj · 4 ședințe');await expect(modal.locator('.pkg-option')).toHaveCount(0);
  await expect(page).toHaveURL(origin+'/');await page.goBack();await expect(modal).toHaveCount(0);
  await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(top);
  await icons.first().click();await expect(modal.locator('.offer-popup-row')).toHaveCount(1);
  expect(await rowStyle()).toEqual(packageRowStyle);
+ expect((await offerColors())[0]).toBe('rgb(163, 62, 48)');
+ expect((await offerColors())[1]).not.toBe(packageColors[1]);
  await modal.locator('[data-action="close"]').click();await expect(modal).toHaveCount(0);
  await expect(page).toHaveURL(origin+'/');
  await page.evaluate(()=>{Date.now=()=>Date.parse('2100-01-01T00:00:00Z');tickOffers()});
