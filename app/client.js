@@ -343,7 +343,7 @@ function showBusinessPackages(b){
  const items=brochureFilterItems(b,'packages');
  if(!items.length)return;
  modalKey=b.slug;
- catalogueOfferDialog(packageLabel(),b,items.map(i=>packagePopupCard(b,i,activePackages(i),true)).join(''),true);
+ catalogueOfferDialog(packageLabel(),b,items.map(i=>packagePopupCard(b,i)).join(''),true);
 }
 function offerPopupImage(photo){return photo?'<div class="offer-popup-image"><img src="'+esc(photo)+'" alt=""></div>':''}
 function offerPopupCard(b,i,{title=itemName(i),price=priceBlock(b,i),timer='',attrs='',checkout=''}={}){
@@ -397,36 +397,32 @@ function activePackages(i,now=Date.now()){
  if(rows.some(r=>!r.saving))return null;
  return {...p,rows,best:rows.reduce((a,b)=>a.ratio>=b.ratio?a:b)};
 }
-function packageTimer(p){
- return p.end?'<small class="pkg-time">'+tr('Expiră în','До конца','Ends in')+' <strong data-countdown="'+esc(p.end)+'">'+offerTimeLeft(p.end)+'</strong></small>':'';
-}
 function packageExpiry(p){return p.end?' data-package-end="'+esc(p.end)+'"':''}
 function packageBadge(key,p){
  const caption=tr('Pachete disponibile','Доступные пакеты','Available packages'),label=caption+' · '+(p.rows.length>1?tr('până la ','до ','up to '):'')+'−'+p.best.percent;
  return '<button type="button" class="pkg-badge"'+packageExpiry(p)+' aria-label="'+esc(label)+'" title="'+esc(label)+'" aria-haspopup="dialog" data-action="package-open" data-key="'+esc(key)+'">'+esc(caption)+'</button>';
 }
 function cataloguePackageAction(key,i){const p=activePackages(i);return p?packageBadge(key,p):''}
-function packageList(b,i,p=activePackages(i)){
+function packageList(b,i,p=activePackages(i)){return packagePromotion(b,i,p)}
+function packagePopupCard(b,i,p=activePackages(i)){return packagePromotion(b,i,p,true)}
+function packagePromotion(b,i,p,popup=false){
  if(!p)return '';
- return '<section class="pkg-list"'+packageExpiry(p)+'><strong>'+tr('Pachete disponibile','Доступные пакеты','Available packages')+'</strong>'+packageTimer(p)+packageOptions(b,i,p)+'</section>';
+ const key=b.slug+'/'+i[0],photo=popup?safeWeb(i[6]):'',title=popup?itemName(i):tr('Pachete disponibile','Доступные пакеты','Available packages');
+ const caption=tr('Toate pachetele expiră în','Все пакеты действуют ещё','All packages end in');
+ const timer=p.end?'<span class="offer-timing offer-timing-compact" data-package-timer><span class="offer-time-label">'+caption+'</span> <strong class="offer-countdown" data-countdown="'+esc(p.end)+'">'+offerTimeLeft(p.end)+'</strong></span>':'';
+ const header='<div class="pkg-promotion-head">'+offerPopupImage(photo)+'<div><strong class="offer-item-name">'+esc(title)+'</strong>'+timer+'</div></div>';
+ const details=popup?'<div class="pkg-promotion-foot"><a class="offer-visit" data-route="/'+esc(key)+'" href="'+esc(href('/'+key))+'">'+tr('Vezi produsul / serviciul','Открыть товар / услугу','View product / service')+' ›</a></div>':'';
+ return '<section class="pkg-promotion '+(popup?'offer-popup-row no-photo':'pkg-list')+'"'+(popup?' data-package-offer':'')+packageExpiry(p)+'>'+header+'<div class="pkg-tiers">'+packageOptions(b,i,p,popup)+'</div>'+details+'</section>';
 }
-function packageOptions(b,i,p){
+function packageOptions(b,i,p,popup){
  const best=p.rows.length>1&&p.rows.filter(r=>r.ratio===p.best.ratio).length===1;
  return p.rows.map(r=>{
-  const url=paymentDestination(r.url);
-  return '<div class="pkg-option"><div><strong>'+esc(packageQuantity(p.unit,r.qty))+'</strong><b>'+esc(money(r.total))+'</b></div><small>'+tr('Economisești','Экономия','Save')+' '+esc(money(r.saving))+' · '+esc(r.percent)+'</small>'+(best&&p.best===r?'<small class="pkg-best">'+tr('Cel mai avantajos','Самый выгодный','Best value')+'</small>':'')+(url?itemPaymentButton(b,{13:i[13],17:url}):'')+'</div>';
- }).join('');
-}
-function packagePopupCard(b,i,p=activePackages(i),sharedTimer=false){
- if(!p)return '';
- const best=p.rows.length>1&&p.rows.filter(r=>r.ratio===p.best.ratio).length===1;
- const caption=sharedTimer?tr('Toate pachetele acestui produs / serviciu expiră în','Все пакеты этого товара / услуги действуют ещё','All packages for this product / service end in'):tr('Oferta expiră în','До конца акции','Offer ends in');
- const timer=p.end?'<span class="offer-timing offer-timing-compact"><span class="offer-time-label">'+caption+'</span><strong class="offer-countdown" data-countdown="'+esc(p.end)+'">'+offerTimeLeft(p.end)+'</strong></span>':'';
- return p.rows.map((r,n)=>{
-  const savings=tr('Economisești','Экономия','Save')+' '+money(r.saving),badge='−'+r.percent;
+  const url=paymentDestination(r.url),savings=tr('Economisești','Экономия','Save')+' '+money(r.saving),badge='−'+r.percent;
   const original=Math.round(i[3]*100)*r.qty/100;
-  const price='<div class="price"><del class="old-price">'+esc(money(original))+'</del> '+esc(money(r.total))+'<span class="discount-label" title="'+esc(savings)+'" aria-label="'+esc(savings+' · '+badge)+'">'+esc(badge)+'</span>'+(best&&p.best===r?'<span class="offer-best">'+tr('Cel mai avantajos','Самый выгодный','Best value')+'</span>':'')+'</div>';
-  return offerPopupCard(b,i,{title:itemName(i)+' · '+packageQuantity(p.unit,r.qty),price,timer:sharedTimer&&n>0?'':timer,attrs:packageExpiry(p)+' data-package-offer',checkout:paymentDestination(r.url)});
+  const price='<div class="price"><del class="old-price">'+esc(money(original))+'</del> '+esc(money(r.total))+'<span class="discount-label" title="'+esc(savings)+'" aria-label="'+esc(savings+' · '+badge)+'">'+esc(badge)+'</span></div>';
+  const bestTag=best&&p.best===r?'<small class="pkg-best offer-best">'+tr('Cel mai avantajos','Самый выгодный','Best value')+'</small>':'';
+  const checkout=!url?'':popup?'<a class="offer-visit offer-checkout" data-package-checkout href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(paymentButtonCaption(i[13]))+' <span aria-hidden="true">↗</span></a>':itemPaymentButton(b,{13:i[13],17:url});
+  return '<div class="pkg-option"><div class="pkg-tier-line"><strong>'+esc(packageQuantity(p.unit,r.qty))+'</strong>'+price+'</div>'+(popup?'':'<small>'+esc(savings)+'</small>')+bestTag+checkout+'</div>';
  }).join('');
 }
 function packageDialog(title,body){
