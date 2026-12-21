@@ -126,8 +126,6 @@
 .directory-deal svg{width:14px;height:14px;flex:none;stroke-width:2}
 .directory-deal:focus-visible{outline:2px solid #fff;outline-offset:-4px}
 @media(max-width:360px){.directory-deal{gap:2px;font-size:10px}.directory-deal svg{width:12px;height:12px}}
-.directory-pack+.directory-pack{border-top:1px solid var(--line);margin-top:18px;padding-top:14px}
-.directory-pack h3{overflow-wrap:anywhere;margin:0}
 .detail>div:only-child{grid-column:1/-1;min-width:0}
 .offer-timing{margin:12px 0 15px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;display:grid;gap:4px;width:fit-content;max-width:100%;background:var(--white)}
 .offer-time-label,.offer-end-date{font-size:12px;color:var(--muted);line-height:1.4}
@@ -2932,6 +2930,13 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .pkg-option small{font-size:13px}
 .pkg-option .pkg-best,.pkg-status{width:fit-content}
 .pkg-option .item-payment-button{justify-self:start;max-width:100%;margin:0}
+.pkg-popup-price{font-size:12px;color:var(--muted)}
+.pkg-popup-price b{color:var(--ink)}
+.pkg-popup-options{grid-column:1/-1;min-width:0;border-top:1px solid var(--line)}
+.pkg-popup-options .pkg-option{padding:8px 0;border:0;border-radius:0;background:none;font-size:14px}
+.pkg-popup-options .pkg-option+.pkg-option{border-top:1px solid var(--line)}
+.pkg-popup-options .pkg-option:last-child{padding-bottom:0}
+.pkg-popup-options .pkg-option small:not(.pkg-best){font-size:12px;color:var(--muted)}
 .pkg-editor fieldset{margin:0;padding:10px;border:1px solid #ac91cd80;border-radius:16px;gap:14px}
 .pkg-heading .checkline{flex:1;margin:0}
 .pkg-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end;padding:10px}

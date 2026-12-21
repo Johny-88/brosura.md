@@ -343,10 +343,15 @@ function showBusinessPackages(b){
  const items=brochureFilterItems(b,'packages');
  if(!items.length)return;
  modalKey=b.slug;
- packageDialog(packageLabel()+' · '+b.name,items.map(i=>'<section class="directory-pack"><h3>'+esc(itemName(i))+'</h3><p>'+tr('Preț individual','Цена за единицу','Individual price')+' · '+esc(money(i[3]))+'</p>'+packageList(b,i)+'</section>').join(''));
+ catalogueOfferDialog(packageLabel(),b,items.map(i=>packagePopupCard(b,i)).join(''),true);
 }
-function offerPopupRows(b){return offerItems(b).map(i=>{const key=b.slug+'/'+i[0],pct=discountPercent(i),photo=safeWeb(i[6]);return '<a class="offer-popup-row'+(photo?'':' no-photo')+'" data-route="/'+esc(key)+'" href="'+esc(href('/'+key))+'" data-offer-row="'+esc(key)+'">'+(photo?'<div class="offer-popup-image"><img src="'+esc(photo)+'" alt=""></div>':'')+'<div class="offer-popup-info"><strong class="offer-item-name">'+esc(itemName(i))+'</strong>'+priceBlock(b,i)+offerCountdown(i,key,true)+'<span class="offer-visit">'+tr('Vezi produsul / serviciul','Открыть товар / услугу','View product / service')+' ›</span></div></a>'}).join('')}
-function showBusinessOffers(b){modalKey=b.slug;const title=tr('Oferte active','Действующие акции','Active offers');popupHost().innerHTML='<div class="overlay" data-overlay><section class="modal offer-modal" role="dialog" aria-modal="true" aria-labelledby="offer-popup-title"><div class="top"><h2 id="offer-popup-title">'+title+'</h2><button type="button" class="iconbtn" data-action="close" aria-label="'+tr('Închide','Закрыть','Close')+'">'+icon('close')+'</button></div><p class="offer-business-name">'+esc(b.name)+'</p><div class="offer-popup-list" data-offer-list="'+esc(b.slug)+'">'+(offerPopupRows(b)||'<p>'+tr('Nu există oferte active.','Нет действующих акций.','No active offers.')+'</p>')+'</div></section></div>';lockPopup()}
+function offerPopupImage(photo){return photo?'<div class="offer-popup-image"><img src="'+esc(photo)+'" alt=""></div>':''}
+function offerPopupRows(b){return offerItems(b).map(i=>{const key=b.slug+'/'+i[0],photo=safeWeb(i[6]);return '<a class="offer-popup-row'+(photo?'':' no-photo')+'" data-route="/'+esc(key)+'" href="'+esc(href('/'+key))+'" data-offer-row="'+esc(key)+'">'+offerPopupImage(photo)+'<div class="offer-popup-info"><strong class="offer-item-name">'+esc(itemName(i))+'</strong>'+priceBlock(b,i)+offerCountdown(i,key,true)+'<span class="offer-visit">'+tr('Vezi produsul / serviciul','Открыть товар / услугу','View product / service')+' ›</span></div></a>'}).join('')}
+function catalogueOfferDialog(title,b,body,packages=false){
+ popupHost().innerHTML='<div class="overlay" data-overlay><section class="modal offer-modal'+(packages?' pkg-modal':'')+'" role="dialog" aria-modal="true" aria-labelledby="offer-popup-title"><div class="top"><h2 id="offer-popup-title">'+esc(title)+'</h2><button type="button" class="iconbtn" data-action="close" aria-label="'+tr('Închide','Закрыть','Close')+'">'+icon('close')+'</button></div><p class="offer-business-name">'+esc(b.name)+'</p><div class="offer-popup-list"'+(packages?'':' data-offer-list="'+esc(b.slug)+'"')+'>'+body+'</div></section></div>';
+ lockPopup();
+}
+function showBusinessOffers(b){modalKey=b.slug;catalogueOfferDialog(tr('Oferte active','Действующие акции','Active offers'),b,offerPopupRows(b)||'<p>'+tr('Nu există oferte active.','Нет действующих акций.','No active offers.')+'</p>')}
 function offerTickTarget(el,key){if(previewContext&&el.closest('.brochure-preview-overlay')){const b=previewContext.business,[slug,item]=String(key||'').split('/');if(slug===b.slug)return {b,i:b.items.find(i=>i[0]===item)}}if(el.closest('[data-inline-preview]')&&designBusiness&&designDraft){const [slug,item]=key.split('/');if(slug===designBusiness.slug){const b=editedBusiness();return {b,i:b.items.find(i=>i[0]===item)}}}return get(key)}
 function tickOffers(){const now=Date.now();expirePackages(now);for(const el of document.querySelectorAll('[data-saving-key]')){const {i}=offerTickTarget(el,el.dataset.savingKey);if(!itemHasOffer(i,now))el.remove()}for(const el of document.querySelectorAll('[data-countdown]')){if(Date.parse(el.dataset.countdown)>now){const value=offerTimeLeft(el.dataset.countdown,now);if(el.textContent!==value)el.textContent=value}}for(const el of document.querySelectorAll('[data-item-price]')){const {i}=offerTickTarget(el,el.dataset.itemPrice);if(i?.[7]&&!itemHasOffer(i,now)&&el.querySelector('.old-price'))el.innerHTML=itemPrice(i)}for(const el of document.querySelectorAll('[data-offer-timing]')){const {i}=offerTickTarget(el,el.dataset.offerTiming);if(!itemHasOffer(i,now))el.remove()}for(const el of document.querySelectorAll('[data-offer-row]')){const {i}=offerTickTarget(el,el.dataset.offerRow);if(!itemHasOffer(i,now))el.remove()}for(const el of document.querySelectorAll('[data-offer-section]')){for(const card of el.querySelectorAll('[data-offer-item]')){const {i}=offerTickTarget(card,card.dataset.offerItem);if(!itemHasOffer(i,now))card.remove()}for(const group of el.querySelectorAll('.sig-group,.directory-group,.alphabet-group')){const count=group.querySelectorAll('[data-offer-item]').length;if(!count)group.remove();else{const label=group.querySelector('.directory-count');if(label&&label.textContent!==String(count))label.textContent=String(count)}}if(!el.querySelector('[data-offer-item]'))el.remove()}for(const el of document.querySelectorAll('[data-action="business-offers"]')){const {b}=offerTickTarget(el,el.dataset.key);if(!offerItems(b).length)removeDirectoryDeal(el)}for(const el of document.querySelectorAll('.brochure-category-bar .filter-discount[data-route]')){const {b}=offerTickTarget(el,el.dataset.route.split('/').filter(Boolean)[0]);if(b&&!offerItems(b).length&&!el.classList.contains('filter-current'))el.remove()}for(const el of document.querySelectorAll('[data-discount-filter-results]')){
  for(const card of el.querySelectorAll('[data-offer-item]')){
@@ -397,21 +402,26 @@ function packageBadge(key,p){
 function cataloguePackageAction(key,i){const p=activePackages(i);return p?packageBadge(key,p):''}
 function packageList(b,i,p=activePackages(i)){
  if(!p)return '';
+ return '<section class="pkg-list"'+packageExpiry(p)+'><strong>'+tr('Pachete disponibile','Доступные пакеты','Available packages')+'</strong>'+packageTimer(p)+packageOptions(b,i,p)+'</section>';
+}
+function packageOptions(b,i,p){
  const best=p.rows.length>1&&p.rows.filter(r=>r.ratio===p.best.ratio).length===1;
- return '<section class="pkg-list"'+packageExpiry(p)+'><strong>'+tr('Pachete disponibile','Доступные пакеты','Available packages')+'</strong>'+packageTimer(p)+p.rows.map(r=>{
+ return p.rows.map(r=>{
   const url=paymentDestination(r.url);
   return '<div class="pkg-option"><div><strong>'+esc(packageQuantity(p.unit,r.qty))+'</strong><b>'+esc(money(r.total))+'</b></div><small>'+tr('Economisești','Экономия','Save')+' '+esc(money(r.saving))+' · '+esc(r.percent)+'</small>'+(best&&p.best===r?'<small class="pkg-best">'+tr('Cel mai avantajos','Самый выгодный','Best value')+'</small>':'')+(url?itemPaymentButton(b,{13:i[13],17:url}):'')+'</div>';
- }).join('')+'</section>';
+ }).join('');
 }
-function packageDialog(title,body){
- popupHost().innerHTML='<div class="overlay" data-overlay><section class="modal" role="dialog" aria-modal="true" aria-labelledby="pkg-title"><div class="top"><h2 id="pkg-title">'+esc(title)+'</h2><button type="button" class="iconbtn" data-action="close" aria-label="'+tr('Închide','Закрыть','Close')+'">'+icon('close')+'</button></div>'+body+'</section></div>';
- lockPopup();
+function packagePopupCard(b,i,p=activePackages(i)){
+ if(!p)return '';
+ const photo=safeWeb(i[6]),price='<span class="pkg-popup-price">'+tr('Preț individual','Цена за единицу','Individual price')+' · <b>'+esc(money(i[3]))+'</b></span>';
+ const timer=p.end?'<span class="offer-timing offer-timing-compact"><span class="offer-time-label">'+tr('Oferta expiră în','До конца акции','Offer ends in')+'</span><strong class="offer-countdown" data-countdown="'+esc(p.end)+'">'+offerTimeLeft(p.end)+'</strong></span>':'';
+ return '<article class="offer-popup-row directory-pack'+(photo?'':' no-photo')+'"'+packageExpiry(p)+'>'+offerPopupImage(photo)+'<div class="offer-popup-info"><strong class="offer-item-name">'+esc(itemName(i))+'</strong>'+price+timer+'</div><div class="pkg-popup-options">'+packageOptions(b,i,p)+'</div></article>';
 }
 function showPackages(key){
  const {b,i}=get(key),p=activePackages(i);
  if(!p)return;
  modalKey=key;
- packageDialog(itemName(i),'<p>'+tr('Preț individual','Цена за единицу','Individual price')+' · '+esc(money(i[3]))+'</p>'+packageList(b,i,p));
+ catalogueOfferDialog(packageLabel(),b,packagePopupCard(b,i,p),true);
 }
 function expirePackages(now){
  for(const el of document.querySelectorAll('[data-action="business-packages"]')){
