@@ -137,7 +137,7 @@
 .offer-popup-image{width:70px;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--soft)}
 .offer-popup-image img,.offer-popup-image svg{width:100%;height:100%;object-fit:cover}
 .offer-popup-info{min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px}
-.offer-item-name{width:100%;font-size:14px;overflow-wrap:anywhere}
+.offer-item-name{width:100%;font-size:14px;overflow-wrap:anywhere}.offer-category{width:100%;font-weight:600;overflow-wrap:anywhere}
 .offer-popup-info .price{font-size:16px;margin:0}
 .offer-savings{font-size:12px;font-weight:700;color:var(--accent)}
 .offer-timing-compact{width:100%;padding:0;margin:3px 0;border:0;background:transparent;gap:1px}
