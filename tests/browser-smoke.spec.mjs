@@ -2701,6 +2701,58 @@ test('directory offer strips fill one button or split evenly between two',async(
  verify();
 });
 
+test('item and category routes keep the original brochure header across legacy and registered templates',async({page})=>{
+ const verify=await setup(page);
+ await page.goto(origin+'/architecture-fixture');
+ const result=await page.evaluate(({b,row})=>{
+  const errors=[],root=document.createElement('div');document.body.append(root);
+  const contact=e=>e?.querySelector('.brochure-header-tools [data-kind=contacts]')?.dataset.key;
+  for(const inside of [...new Set([...Object.keys(interiorCoverPairs),'legacy','the-residence'])]){
+   const design=inside==='legacy'?{}:{inside,banner:location.origin+'/assets/darkroom-lens.svg'};
+   const shop=localizeBusiness({...b,cover_url:location.origin+'/assets/darkroom-lens.svg',design},[{...row,category:'Care'}]);
+   const category=groupOf(shop.items[0]), key=shop.slug;
+   root.innerHTML=brochure(shop);
+   const selector='.sig-section-profile,.section-profile', hero=root.querySelector(selector);
+   const heroClass=hero?.firstElementChild?.className, heroImages=[...(hero?.querySelectorAll('img')||[])].map(img=>img.getAttribute('src'));
+   root.innerHTML=categoryPage(shop,category);
+   const categoryHero=root.querySelector(selector);
+   if(!categoryHero||categoryHero.firstElementChild?.className!==heroClass||contact(categoryHero)!==key)errors.push(inside+': category');
+   root.innerHTML=detail(shop,shop.items[0]);
+   const itemHero=root.querySelector(selector);
+   if(!itemHero||itemHero.firstElementChild?.className!==heroClass||contact(itemHero)!==key||root.querySelectorAll('.brochure-header-tools').length!==1||root.querySelectorAll('h1').length!==1||!root.querySelector('.detail h1'))errors.push(inside+': item');
+   if(JSON.stringify([...(itemHero?.querySelectorAll('img')||[])].map(img=>img.getAttribute('src')))!==JSON.stringify(heroImages))errors.push(inside+': banner');
+   root.innerHTML=detail(shop,shop.items[0],true,true);
+   if(root.querySelector('.brochure-header-tools'))errors.push(inside+': embedded payment example');
+  }
+  root.remove();return errors;
+ },{b:business,row:item});
+ expect(result).toEqual([]);
+ verify();
+});
+
+test('opening contacts from a direct detail page preserves the item and its actions',async({page})=>{
+ const shop={...business,contact_phone:'+37369123456',design:{inside:'opaline'},cover_url:origin+'/assets/darkroom-lens.svg'};
+ const verify=await setup(page,{discoveryBusinesses:[shop],discoveryItems:[item]});
+ await page.setViewportSize({width:390,height:760});
+ const path='/architecture-fixture/'+item.id,direct=origin+path;
+ const rendered=renderPublicPage(path,[shop],[item],previewConfig(env));
+ expect(rendered.found).toBe(true);
+ expect(rendered.html).toContain('brochure-header-tools');
+ expect(rendered.html.match(/<h1[ >]/g)).toHaveLength(1);
+ await page.goto(direct);
+ await expect(page.locator('.detail h1')).toHaveText(item.title_ro);
+ await expect(page.locator('.detail .page-actions')).toHaveCount(1);
+ await expect(page.locator('#app h1')).toHaveCount(1);
+ const contact=page.locator('.brochure-header-tools [data-kind="contacts"]');
+ await contact.click();
+ await expect(page.locator('.modal a[href="tel:+37369123456"]')).toBeVisible();
+ await page.goBack();
+ await expect(page.locator('.modal')).toHaveCount(0);
+ await expect(page).toHaveURL(direct);
+ await expect(contact).toBeVisible();
+ verify();
+});
+
 test('brochure filters show All, active Discounts and Packages, then other filters',async({page})=>{
  const pack={...packagedItem,id:item.id.slice(0,-1)+'2',kind:'service',category:'Massage'};
  const other={...item,id:item.id.slice(0,-1)+'3',category:'Care',offer_price:null,offer_ends_at:null};
