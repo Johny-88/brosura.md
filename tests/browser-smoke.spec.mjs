@@ -2594,7 +2594,7 @@ test('item photos open independently, swipe both ways and return to the list',as
 });
 
 test('directory footer opens offers and all active packages without navigating',async({page})=>{
- const second={...packagedItem,id:item.id.slice(0,-1)+'3',title_ro:'Masaj',kind:'service'};
+ const second={...packagedItem,id:item.id.slice(0,-1)+'3',title_ro:'Masaj',kind:'service',packages:{...packageFixture,end:'2099-02-01T00:00:00.000Z'}};
  const verify=await setup(page,{discoveryItems:[item,{...packagedItem,id:item.id.slice(0,-1)+'2'},second]});
  await page.setViewportSize({width:360,height:660});await page.goto(origin+'/');
  const strip=page.locator('.directory-deals'),icons=strip.locator('button'),modal=page.locator('.modal');
@@ -2610,7 +2610,11 @@ test('directory footer opens offers and all active packages without navigating',
  await expect(modal.locator('[data-package-offer] .discount-label')).toHaveText(['−10%','−20%','−10%','−20%']);
  await expect(modal.locator('[data-package-offer] .offer-visit[data-route],a[data-package-offer] .offer-visit')).toHaveCount(4);
  await expect(modal.locator('.offer-best')).toHaveCount(2);
- await expect(modal.locator('.offer-countdown')).toHaveCount(4);
+ await expect(modal.locator('.offer-countdown')).toHaveCount(2);
+ expect(await modal.locator('.offer-countdown').evaluateAll(ns=>ns.map(n=>n.dataset.countdown).sort())).toEqual([packageFixture.end,second.packages.end]);
+ await expect(modal.locator('[data-package-offer]')).toHaveCount(4);
+ expect(await modal.locator('.offer-popup-row').evaluateAll(rows=>rows.map(row=>!!row.querySelector('.offer-countdown')))).toEqual([true,false,true,false]);
+ expect(await page.evaluate(({b,row})=>{const shop=localizeBusiness(b,[row]);const {unit,rows}=shop.items[0][18];shop.items[0][18]={unit,rows};return packagePopupCard(shop,shop.items[0],undefined,true).includes('data-countdown')},{b:business,row:second})).toBe(false);
  await expect(modal.getByText('Pachete disponibile',{exact:true})).toHaveCount(0);
  const rowStyle=()=>modal.locator('.offer-popup-row').first().evaluate(el=>{const s=getComputedStyle(el);return [s.borderRadius,s.padding,s.backgroundColor,s.borderColor]});
  const packageRowStyle=await rowStyle();
