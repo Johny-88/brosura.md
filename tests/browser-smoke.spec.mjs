@@ -2451,7 +2451,8 @@ test('packages edit, conflict, preview, save, reload and publish',async({page})=
  await expect(page.locator('#preview-dialog-layer [data-package-offer]')).toHaveCount(1);
  await expect(page.locator('#preview-dialog-layer .pkg-option')).toHaveCount(2);
  await expect(page.locator('#preview-dialog-layer .pkg-tier-line strong')).toHaveText(['2 proceduri','4 proceduri']);
- expect(await page.evaluate(()=>{const current=lang;const result=[];for(const locale of ['ro','ru','en']){lang=locale;result.push(packageQuantity('procedure',22),packageQuantity('procedure',15));}lang=current;return result})).toEqual(['22 de proceduri','15 proceduri','22 процедуры','15 процедур','22 procedures','15 procedures']);
+ await expect(page.locator('#preview-dialog-layer .pkg-unit-price')).toHaveText('1 procedură · 100 lei');
+ expect(await page.evaluate(()=>{const current=lang;const result=[];for(const locale of ['ro','ru','en']){lang=locale;result.push(packageQuantity('procedure',1),packageQuantity('procedure',22),packageQuantity('procedure',15));}lang=current;return result})).toEqual(['1 procedură','22 de proceduri','15 proceduri','1 процедура','22 процедуры','15 процедур','1 procedure','22 procedures','15 procedures']);
  await expect(page.locator('#preview-dialog-layer [data-package-timer]')).toHaveCount(1);
  await page.goBack();await page.locator('.preview-close').click();
  await form.getByRole('button',{name:'Salvează',exact:true}).click();
@@ -2490,6 +2491,7 @@ test('packages filter, badge, details, checkout and expiry',async({page})=>{
  await page.locator('.item-details-link').click();await expect(page.locator('.detail .pkg-list')).toContainText('4 ședințe');
  await expect(page.locator('.pkg-best')).toHaveCount(1);
  await expect(page.locator('.detail .pkg-list')).toHaveCount(1);
+ await expect(page.locator('.detail .pkg-list .pkg-unit-price')).toHaveCount(0);
  await expect(page.locator('.detail .pkg-list .pkg-option')).toHaveCount(2);
  await expect(page.locator('.detail .pkg-list .pkg-promotion-head [data-countdown]')).toHaveCount(1);
  await page.evaluate(()=>{Date.now=()=>Date.parse('2100-01-01T00:00:00Z');tickOffers()});
@@ -2609,7 +2611,7 @@ test('item photos open independently, swipe both ways and return to the list',as
 });
 
 test('directory footer opens offers and all active packages without navigating',async({page})=>{
- const second={...packagedItem,id:item.id.slice(0,-1)+'3',title_ro:'Masaj',kind:'service',packages:{...packageFixture,end:'2099-02-01T00:00:00.000Z'}};
+ const second={...packagedItem,id:item.id.slice(0,-1)+'3',title_ro:'Masaj',kind:'service',price:125,packages:{...packageFixture,unit:'procedure',end:'2099-02-01T00:00:00.000Z'}};
  const verify=await setup(page,{discoveryItems:[item,{...packagedItem,id:item.id.slice(0,-1)+'2'},second]});
  await page.setViewportSize({width:360,height:660});await page.goto(origin+'/');
  const strip=page.locator('.directory-deals'),icons=strip.locator('button'),modal=page.locator('.modal');
@@ -2622,7 +2624,8 @@ test('directory footer opens offers and all active packages without navigating',
  await expect(modal.locator('.offer-business-name')).toHaveText(business.name);
  await expect(modal.locator('.offer-popup-list > .offer-popup-row')).toHaveCount(2);
  await expect(modal.locator('[data-package-offer] .price .old-price')).toHaveCount(4);
- await expect(modal.locator('[data-package-offer] .discount-label')).toHaveText(['−10%','−20%','−10%','−20%']);
+ await expect(modal.locator('[data-package-offer] .discount-label')).toHaveText(['−10%','−20%','−28%','−36%']);
+ await expect(modal.locator('[data-package-offer] .pkg-unit-price')).toHaveText(['1 ședință · 100 lei','1 procedură · 125 lei']);
  await expect(modal.locator('[data-package-offer] .pkg-promotion-foot a[data-route]')).toHaveCount(2);
  await expect(modal.locator('.offer-best')).toHaveCount(2);
  await expect(modal.locator('.offer-countdown')).toHaveCount(2);
@@ -2643,7 +2646,7 @@ test('directory footer opens offers and all active packages without navigating',
  await page.evaluate(()=>document.documentElement.dataset.theme='dark');
  expect((await offerColors())[1]).toBe('rgb(210, 181, 255)');
  await page.evaluate(()=>document.documentElement.dataset.theme='light');
- await expect(modal.locator('[data-package-offer]').filter({hasText:'Masaj'})).toContainText('4 ședințe');await expect(modal.locator('.pkg-option')).toHaveCount(4);
+ await expect(modal.locator('[data-package-offer]').filter({hasText:'Masaj'})).toContainText('4 proceduri');await expect(modal.locator('.pkg-option')).toHaveCount(4);
  await expect(page).toHaveURL(origin+'/');await page.goBack();await expect(modal).toHaveCount(0);
  await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(top);
  await icons.first().click();await expect(modal.locator('.offer-popup-row')).toHaveCount(1);
