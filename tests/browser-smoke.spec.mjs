@@ -2254,9 +2254,13 @@ test('filters keep the full brochure and only change catalogue rows across all t
    app.innerHTML=brochure(data);
    const profile=()=>app.querySelector('.sig-section-profile')?.innerHTML.replace(/data-key="[^"]+"/g,'');
    const header=profile(),chips=()=>Array.from(app.querySelectorAll('.brochure-filter-chip'),a=>a.dataset.route).join('|'),all=chips();
-   for(const [filter,n] of [['filter-discount',0],['filter-popular',1],['filter-featured',0],['group-41',0]]){
+   for(const [filter,n] of [['filter-discount',0],['filter-popular',1],['filter-featured',0],['group-41',0],['group-42',1]]){
     app.innerHTML=categoryPage(data,brochureCategoryGroup(data,filter));
     if(!header||profile()!==header||chips()!==all||!app.querySelector('.filter-current')?.dataset.route.endsWith('/'+filter))errors.push(filter+' header or filters');
+    const path=app.querySelector('.catalogue-path');
+    if(filter.startsWith('group-')){
+     if(!path||path.textContent!==(n?'Servicii›B':'Produse›A')||path.querySelector('a').dataset.route!=='/'+data.slug)errors.push(filter+' path');
+    }else if(path)errors.push(filter+' unexpected path');
     const cards=app.querySelectorAll('[data-offer-item]');
     if(cards.length!==1||!cards[0].dataset.offerItem.endsWith(rows[n].id)||!cards[0].closest('.sig-section-'+(n?'services':'products')))errors.push(filter+' items');
    }
@@ -2284,7 +2288,9 @@ for(const inside of ['bloom','the-residence',''])test('filter navigation preserv
  expect(await page.evaluate(()=>window.scrollY)).toBe(start);
  await page.locator('.filter-category').last().click();
  await expect(cards).toHaveAttribute('data-offer-item','architecture-fixture/'+rows[1].id);
- await page.locator('.filter-all').click();
+ await expect(page.locator('.catalogue-path')).toHaveText('Servicii›B');
+ await page.locator('.category-reset').click();
+ await expect(page.locator('.catalogue-path')).toHaveCount(0);
  await expect(cards).toHaveCount(2);
  await page.locator('.filter-discount').click();
  await page.evaluate(()=>{const now=Date.now;try{Date.now=()=>Date.parse('2100-01-01T00:00:00Z');tickOffers()}finally{Date.now=now}});
@@ -2884,5 +2890,30 @@ test('desktop catalogue actions stay together with long titles, discounts and pa
    return boxes.length===3&&boxes.every(b=>b.width>0&&b.top===boxes[0].top&&b.right<=row.getBoundingClientRect().right+1)&&row.scrollWidth<=row.clientWidth+1;
   }))).toEqual([true,true]);
  }
+ verify();
+});
+
+test('category heading keeps a long name on one line and resets inside preview',async({page})=>{
+ const category='Împachetări în Tunel și tratamente pentru corp și față';
+ const ownerWorkspace={business:{...business,design:{inside:'lightwell'}},pending:{},items:[item,{...item,id:'77000000-0000-4000-8000-000000000022',kind:'service',category}],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
+ await page.setViewportSize({width:360,height:760});
+ await mockSignIn(page,'/business/cabinet');
+ await expect(page.locator('#biz-details')).toBeVisible();
+ await page.locator('.workspace-action-bar [data-action="biz-preview-workspace"]').click();
+ const preview=page.locator('.brochure-preview-scroll'),path=preview.locator('.catalogue-path');
+ await preview.locator('.filter-category').click();
+ await expect(path).toHaveText('Servicii›'+category);
+ for(const width of [320,390,1280]){
+  await page.setViewportSize({width,height:760});
+  expect(await path.evaluate(h=>{
+   const label=h.lastElementChild,rect=h.getBoundingClientRect(),host=h.closest('.brochure-preview-scroll').getBoundingClientRect();
+   label.scrollLeft=label.scrollWidth;
+   return rect.right<=host.right+1&&label.clientWidth>50&&label.scrollLeft+label.clientWidth>=label.scrollWidth-1&&h.offsetHeight<=parseFloat(getComputedStyle(h).lineHeight)+2;
+  })).toBe(true);
+ }
+ await path.locator('a').click();
+ await expect(path).toHaveCount(0);
+ await expect(preview.locator('[data-offer-item]')).toHaveCount(2);
  verify();
 });
