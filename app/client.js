@@ -1567,10 +1567,18 @@ function categoryPage(b,g,previewMode=false){
  return brochure(filtered,false,previewMode);
 }
 function businessProfile(b){return crumbs(b,null,null,true)+profileCard(b)+'<nav class="back-links">'+route('/'+b.slug,'‹ '+esc(b.name),'btn secondary')+route('/','‹ '+tr('Acasă','Главная','Home'),'btn secondary')+'</nav>'}
+function itemCategoryPath(b,d,i,g){
+ const base='/'+b.slug,section=catalogueSectionTitle(d,b,i[13]==='service'?'services':'products');
+ const parts=[route(base,esc(section))];
+ if(g&&groupLabel(g))parts.push(route(base+'/category/'+g[0],esc(groupLabel(g))));
+ parts.push('<strong aria-current="page">'+esc(itemName(i))+'</strong>');
+ return '<nav class="item-category-path" aria-label="'+tr('Navigare în catalog','Навигация по каталогу','Catalogue navigation')+'" tabindex="0" style="display:flex;align-items:baseline;gap:.4em;white-space:nowrap;overflow-x:auto;scrollbar-width:none;font-size:clamp(16px,5cqw,22px);line-height:1.5;margin-bottom:10px">'
+  +parts.join('<span aria-hidden="true">›</span>')+'</nav>';
+}
 function detail(b,i,previewMode=false,paymentDemo=false){const g=groupOf(i),d=normalizedDesign(b.design),p=preset(d.inside),customized=b.design&&Object.keys(b.design).length;const photo=safeWeb(i[6]);
  const media=photo?'<div class="item-image"'+(paymentDemo?'':photoAttrs(b.slug+'/'+i[0],i))+' style="--bg:'+b.bg+';--fg:'+b.fg+'"><img class="product-photo" src="'+esc(photo)+'" alt="'+esc(itemName(i))+'"></div>':'';
  const pack=activePackages(i),description=i[9]&&contentText(i[9])?'<p class="item-description">'+esc(contentText(i[9]))+'</p>':'';
- const content='<div class="detail '+(customized?signatureClass(p)+' sig-detail':'')+'" style="'+(customized?styleVars(p,d.insideColors):'')+'">'+media+'<div><span class="eyebrow">'+esc((!paymentDemo&&offerCategory(i))||b.name)+'</span><h1>'+esc(itemName(i))+'</h1>'+recommendationBadges(d,i[0])+(pack?description+packageList(b,i,pack):priceBlock(b,i)+offerCountdown(i,b.slug+'/'+i[0])+description)+itemNoteMarkup(i)+itemPaymentButton(b,i,paymentDemo)+(paymentDemo?'':'<p>'+tr('Activează alertele în site sau alertele SMS pentru ofertele acestui produs sau serviciu.','Включите уведомления на сайте или SMS об акциях для этого товара или услуги.','Enable on-site alerts or SMS alerts for offers on this item.')+'</p>'+allActions(b.slug+'/'+i[0])+backLinks(b,g,previewMode))+'</div></div>';
+ const content='<div class="detail '+(customized?signatureClass(p)+' sig-detail':'')+'" style="'+(customized?styleVars(p,d.insideColors):'')+'">'+media+'<div style="min-width:0">'+(paymentDemo?'<span class="eyebrow">'+esc(b.name)+'</span>':itemCategoryPath(b,d,i,g))+'<h1>'+esc(itemName(i))+'</h1>'+recommendationBadges(d,i[0])+(pack?description+packageList(b,i,pack):priceBlock(b,i)+offerCountdown(i,b.slug+'/'+i[0])+description)+itemNoteMarkup(i)+itemPaymentButton(b,i,paymentDemo)+(paymentDemo?'':'<p>'+tr('Activează alertele în site sau alertele SMS pentru ofertele acestui produs sau serviciu.','Включите уведомления на сайте или SMS об акциях для этого товара или услуги.','Enable on-site alerts or SMS alerts for offers on this item.')+'</p>'+allActions(b.slug+'/'+i[0])+backLinks(b,g,previewMode))+'</div></div>';
  return paymentDemo?content:brochure(b,false,previewMode,{item:i,content});
 }
 function cabinetPhoto(b,i){const url=safeWeb(i?.[6])||safeWeb(b?.logo)||safeWeb(b?.coverPhoto);return url?'<img src="'+esc(url)+'" alt="" loading="lazy" decoding="async">':'<span class="cabinet-initial">'+esc(Array.from(b?.name||'B')[0].toUpperCase())+'</span>'}
