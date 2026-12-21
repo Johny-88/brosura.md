@@ -2668,10 +2668,11 @@ test('directory footer opens offers and all active packages without navigating',
  await expect(page.locator('.detail .pkg-option')).toHaveCount(2);verify();
 });
 
-test('directory offer strips use the correct half only when it applies',async({page})=>{
+test('directory offer strips fill one button or split evenly between two',async({page})=>{
  const shops=['Both','Discounts only','Packages only','Neither'].map((name,n)=>({...business,name,id:business.id.slice(0,-2)+(41+n),slug:'test-shop-'+n}));
  const offer=(row,n,k)=>({...row,id:item.id.slice(0,-2)+k,business_id:shops[n].id});
- const verify=await setup(page,{discoveryBusinesses:shops,discoveryItems:[offer(item,0,31),offer(packagedItem,0,32),offer(item,1,33),offer(packagedItem,2,34)]});
+ const laterPack={...packagedItem,packages:{...packageFixture,end:'2099-02-01T00:00:00.000Z'}};
+ const verify=await setup(page,{discoveryBusinesses:shops,discoveryItems:[offer(item,0,31),offer(laterPack,0,32),offer(item,1,33),offer(packagedItem,2,34)]});
  for(const [width,locale,expected] of [[320,'en',['Discounts','Packages']],[390,'ru',['Скидки','Пакеты']],[1440,'ro',['Reduceri','Pachete']]]){
   await page.setViewportSize({width,height:720});await page.goto(origin+'/?lang='+locale);
   const cards=page.locator('.brochure-card');
@@ -2686,11 +2687,17 @@ test('directory offer strips use the correct half only when it applies',async({p
    const footer=card.querySelector('.directory-deals');if(!footer)return [];
    const row=footer.getBoundingClientRect(),box=card.getBoundingClientRect(),info=card.querySelector('.brochure-card-info').getBoundingClientRect();
    if(footer!==card.lastElementChild||row.top<info.bottom||Math.abs(row.width-box.width)>3||Math.abs(row.bottom-box.bottom)>2)return ['footer placement'];
-   return [...footer.children].flatMap(b=>{const rect=b.getBoundingClientRect(),pack=b.dataset.action==='business-packages',label=b.querySelector('span').getBoundingClientRect();
-    return Math.abs(rect.width-row.width/2)>1||Math.abs(rect.left-row.left-(pack?row.width/2:0))>1||label.right>rect.right||label.left<rect.left?['button placement']:[]});
+   return [...footer.children].flatMap(b=>{const rect=b.getBoundingClientRect(),pack=b.dataset.action==='business-packages',label=b.querySelector('span').getBoundingClientRect(),split=footer.children.length===2;
+    return Math.abs(rect.width-row.width/(split?2:1))>1||Math.abs(rect.left-row.left-(split&&pack?row.width/2:0))>1||label.right>rect.right||label.left<rect.left?['button placement']:[]});
   }));
   expect(problems).toEqual([]);
  }
+ await page.evaluate(()=>{Date.now=()=>Date.parse('2099-01-15T00:00:00Z');tickOffers()});
+ const remainder=page.locator('.brochure-card').filter({has:page.getByRole('heading',{name:'Both',exact:true})}).locator('.directory-deals');
+ await expect(remainder.locator('button')).toHaveText(['Pachete']);
+ expect(await remainder.evaluate(el=>Math.abs(el.getBoundingClientRect().width-el.firstElementChild.getBoundingClientRect().width))).toBeLessThan(1);
+ await page.evaluate(()=>{Date.now=()=>Date.parse('2099-03-01T00:00:00Z');tickOffers()});
+ await expect(page.locator('.directory-deals')).toHaveCount(0);
  verify();
 });
 
