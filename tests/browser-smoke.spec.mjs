@@ -37,6 +37,13 @@ async function setup(page,{paused=false,homepageAllowed=false,oauth=false,authRe
    if(url.pathname.endsWith('/rpc/get_visitor_interests'))return route.fulfill({headers,json:interests});
    if(url.pathname.endsWith('/rpc/save_visitor_interests')){const {p_keys}=req.postDataJSON();interestWrites.push(p_keys);return route.fulfill({headers,json:p_keys})}
    if(url.pathname.endsWith('/saved_selections')){sessionRequests.push('selections:'+req.method());return route.fulfill({headers,json:savedSelections})}
+   if(ownerWorkspace&&url.pathname.endsWith('/rpc/brosura_quick_packages_v1')){
+    const {p_business_id,p_item_id,p_packages}=req.postDataJSON();
+    const row=ownerWorkspace.items.find(i=>i.business_id===p_business_id&&i.id===p_item_id);
+    ownerWorkspace.actions.push('quick-packages');
+    row.packages=p_packages;
+    return route.fulfill({headers,json:{id:row.id,live:true}});
+   }
    if(ownerWorkspace&&url.pathname.endsWith('/rpc/brosura_workspace_v1')){
     const {p_action,p_data}=req.postDataJSON();ownerWorkspace.actions.push(p_action);
     if(p_action==='get'&&ownerWorkspace.readGate)await ownerWorkspace.readGate;
@@ -2424,6 +2431,53 @@ test('catalogue lists never substitute stock art for missing item photos',async(
 
 const packageFixture={unit:'session',rows:[{qty:2,total:180},{qty:4,total:320,url:'https://shop.example.invalid/pay-four'}],end:'2099-01-01T00:00:00.000Z'};
 const packagedItem={...item,offer_price:null,offer_ends_at:null,packages:packageFixture,description_ro:'Scurt'};
+for(const kind of ['product','service'])test('quick packages from the list · '+kind,async({page})=>{
+ const ownerWorkspace={business,pending:{city:'Draft city'},items:[{...packagedItem,kind,packages:null}],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
+ await page.setViewportSize({width:kind==='service'?320:1280,height:760});
+ await mockSignIn(page,'/business/cabinet');
+ await page.locator('.workspace-sub-nav [data-key="products"]').click();
+ const box=page.locator('[data-quick-packages]'),discount=page.locator('[data-quick-promotion]'),form=page.locator('#quick-packages');
+ await box.click();
+ await expect(form).toBeVisible();
+ await page.goBack();
+ await expect(form).toHaveCount(0);
+ await expect(box).not.toBeChecked();
+ await box.click();
+ await expect(form.locator('[name=pack_unit]')).toHaveValue(kind==='service'?'session':'piece');
+ await form.locator('[name=pack_total]').fill('215');
+ const save=form.locator('[type=submit]');
+ await save.click();
+ await expect(form.locator('[role=alert]')).not.toBeEmpty();
+ await form.locator('[name=pack_total]').fill('160');
+ await form.locator('[name=pack_unit]').selectOption('procedure');
+ await form.locator('[data-pack-add]').click();
+ await form.locator('[name=pack_qty]').last().fill('4');
+ await form.locator('[name=pack_total]').last().fill('300');
+ expect(await form.evaluate(f=>f.scrollWidth<=f.clientWidth+1)).toBeTruthy();
+ await save.click();
+ await expect(box).toBeChecked();
+ await expect(discount).toBeDisabled();
+ expect(ownerWorkspace.items[0].packages.rows).toEqual([{qty:2,total:160},{qty:4,total:300}]);
+ expect(ownerWorkspace.actions).not.toContain('publish');
+ await page.locator('[data-package-edit]').click();
+ await form.locator('[data-pack-remove]').last().click();
+ await save.click();
+ await expect(form).toHaveCount(0);
+ await expect(page.locator('[data-package-edit]')).toBeVisible();
+ await expect.poll(()=>ownerWorkspace.items[0].packages.rows.length).toBe(1);
+ if(kind==='product'){
+  await page.locator('[data-action="biz-item-edit"]').first().click();
+  await expect(page.locator('#biz-item [name=pack_enabled]')).toBeChecked();
+  await expect(page.locator('#biz-item [name=promotion]')).toBeDisabled();
+  await expect(page.locator('#biz-item [name=pack_unit]')).toHaveValue('procedure');
+ }else{
+  await box.click();await save.click();
+  await expect(box).not.toBeChecked();await expect(discount).toBeEnabled();
+  expect(ownerWorkspace.items[0].packages).toBeNull();
+ }
+ verify();
+});
 test('packages edit, conflict, preview, save, reload and publish',async({page})=>{
  const ownerWorkspace={business:{...business,design:{inside:'bloom'}},pending:{},items:[{...packagedItem,packages:null}],actions:[],design:null};
  const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
@@ -2460,7 +2514,8 @@ test('packages edit, conflict, preview, save, reload and publish',async({page})=
  expect(ownerWorkspace.itemPatches[item.id].packages.rows).toEqual(packageFixture.rows);
  expect(ownerWorkspace.itemPatches[item.id].packages.unit).toBe('procedure');
  expect(ownerWorkspace.items[0].packages).toBeNull();
- await expect(page.locator('[data-quick-promotion]')).toHaveCount(0);
+ await expect(page.locator('[data-quick-promotion]')).toBeDisabled();
+ await expect(page.locator('[data-quick-packages]')).toBeChecked();
  await edit.click();await expect(field('pack_total').last()).toHaveValue('320');
  await expect(field('pack_unit')).toHaveValue('procedure');
  await page.locator('[data-action="biz-publish-workspace"]').click();

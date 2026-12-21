@@ -22,6 +22,7 @@ before(async()=>{
  await exec(read('../../sql/20261217203708_business_item_checkout_links.sql').split('CREATE OR REPLACE FUNCTION private.launch_content_guard')[0]);
  await exec(read('../../sql/20261220190500_item_packages.sql').split('-- Extend the installed functions')[0]);
  await exec(read('../../sql/20261221111800_item_package_procedures.sql'));
+ await exec(read("../../sql/20261221163500_quick_packages.sql"));
  await exec(read('../../sql/20261220195000_item_photos.sql').split('-- Update installed functions')[0]);
 
 });
@@ -269,4 +270,36 @@ scenario('item galleries require a cover and at most four distinct business-owne
  assert.equal(await valid([2,3,4,5].map(n=>photo(n))),true);
  assert.equal(await valid([photo(2)],null),false);
  for(const extras of [[photo(1)],[photo(2),photo(2)],[photo(2,5)],[2,3,4,5,6].map(n=>photo(n)),[null],['https://example.com/image.jpg'],{}])assert.equal(await valid(extras),false);
+});
+
+scenario('quick packages update only the visible owned item and reconcile its draft',async()=>{
+ await login(1);
+ const p={unit:'procedure',rows:[{qty:2,total:160}]};
+ const save=(next,expected=null,b=4)=>scalar('select public.brosura_quick_packages_v1($1,$2,100,$3,$4)',[id(b),id(7),expected&&JSON.stringify(expected),next&&JSON.stringify(next)]);
+ const live=()=>scalar("select packages from items where id='"+id(7)+"'");
+ const draft=()=>scalar("select item_patches->'"+id(7)+"' from brosura_workspace_drafts where business_id='"+id(4)+"'");
+ await exec(`update businesses set published=true,access_status='active';
+ update items set published=true,moderation_hidden=false,price=100;
+ update brosura_workspace_drafts set item_patches='{"${id(7)}":{"title_ro":"draft","packages":null}}' where business_id='${id(4)}'`);
+ assert.equal((await save(p)).live,true);
+ assert.deepEqual(await live(),p);
+ assert.deepEqual(await draft(),{title_ro:'draft'});
+ assert.equal((await save(null,p)).live,true);
+ assert.equal(await live(),null);
+ await exec("update items set published=false;update brosura_workspace_drafts set item_patches='{\""+id(7)+"\":{\"published\":true}}'");
+ assert.equal((await save(p)).live,false);
+ assert.equal(await live(),null);
+ assert.deepEqual((await draft()).packages,p);
+ assert.equal(await scalar("select has_function_privilege('anon','public.brosura_quick_packages_v1(uuid,uuid,numeric,jsonb,jsonb)','execute')"),false);
+});
+for(const [name,change] of Object.entries({
+ discount:'update items set offer_price=80',moderation:'update items set moderation_hidden=true',
+ suspended:"update businesses set access_status='suspended'",owner:"set mock.user_id='"+id(3)+"'",
+ stale:'update items set price=110',deleted:'update items set deleted_at=now()',foreignItem:'',
+ expired:'',invalid:'',stalePackages:''
+}))scenario('reject quick packages · '+name,async()=>{
+ await login(1);
+ await exec("update businesses set published=true,access_status='active';update items set published=true,moderation_hidden=false,price=100;"+change);
+ const p={unit:'piece',rows:[{qty:2,total:name==='invalid'?201:175}],...(name==='expired'?{end:'2020-01-01T00:00:00.000Z'}:{})};
+ await assert.rejects(scalar('select public.brosura_quick_packages_v1($1,$2,100,$4,$3)',[id(4),id(name==='foreignItem'?8:7),JSON.stringify(p),name==='stalePackages'?JSON.stringify(p):null]),/permitted|changed|Invalid package/);
 });

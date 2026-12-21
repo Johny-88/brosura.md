@@ -162,21 +162,26 @@ function readItemNote(f){const labels=f.getAll('item_note_label'),texts=f.getAll
 function packageConflict(){return tr('Alege fie o promoție individuală, fie pachete. Dezactivează opțiunea curentă pentru a schimba oferta.','Выберите скидку на одну единицу или пакеты. Чтобы сменить предложение, отключите текущий вариант.','Choose an individual promotion or packages. Turn off the current option to switch.')}
 function packageHelp(){
  modalKey='package-help';beginPreviewHistory('popup');
- packageDialog(packageLabel(),'<p>'+tr('Stabilește un preț total pentru mai multe bucăți sau ședințe. Adaugă până la 5 pachete, fiecare cu o cantitate diferită.','Укажите общую цену за несколько единиц или сеансов. Добавьте до 5 пакетов с разным количеством.','Set one total price for several items or sessions. Add up to 5 packages with different quantities.')+'</p><div class="pkg-option"><strong>'+tr('Exemplu · 100 lei pe ședință','Пример · 100 леев за сеанс','Example · 100 lei per session')+'</strong><small>'+tr('4 ședințe la 320 lei · Economie 80 lei (20%)','4 сеанса за 320 леев · Экономия 80 леев (20%)','4 sessions for 320 lei · Save 80 lei (20%)')+'</small></div><p>'+tr('Economiile se calculează automat. Toate pachetele expiră împreună la data aleasă. Fiecare poate avea propriul link către pagina ta de plată.','Экономия рассчитывается автоматически. Все пакеты действуют до выбранной даты. Для каждого можно указать свою ссылку на оплату.','Savings are calculated automatically. All packages share one optional end time. Each can link to its own checkout page.')+'</p><p>'+packageConflict()+'</p>');
+ packageDialog(packageLabel(),packageHelpText());
+}
+function packageHelpText(){
+ return '<p>'+tr('Stabilește un preț total pentru mai multe bucăți sau ședințe. Adaugă până la 5 pachete, fiecare cu o cantitate diferită.','Укажите общую цену за несколько единиц или сеансов. Добавьте до 5 пакетов с разным количеством.','Set one total price for several items or sessions. Add up to 5 packages with different quantities.')+'</p><div class="pkg-option"><strong>'+tr('Exemplu · 100 lei pe ședință','Пример · 100 леев за сеанс','Example · 100 lei per session')+'</strong><small>'+tr('4 ședințe la 320 lei · Economie 80 lei (20%)','4 сеанса за 320 леев · Экономия 80 леев (20%)','4 sessions for 320 lei · Save 80 lei (20%)')+'</small></div><p>'+tr('Economiile se calculează automat. Toate pachetele expiră împreună la data aleasă. Fiecare poate avea propriul link către pagina ta de plată.','Экономия рассчитывается автоматически. Все пакеты действуют до выбранной даты. Для каждого можно указать свою ссылку на оплату.','Savings are calculated automatically. All packages share one optional end time. Each can link to its own checkout page.')+'</p><p>'+packageConflict()+'</p>';
 }
 function packageRow(r={}){
  return '<div class="pkg-row"><label class="field">'+tr('Cantitate','Количество','Quantity')+'<input name="pack_qty" type="number" min="2" max="9999" required inputmode="numeric" value="'+esc(r.qty??'')+'"></label><label class="field">'+tr('Total (MDL)','Итого (MDL)','Total (MDL)')+'<input name="pack_total" type="number" min="0.01" step="0.01" inputmode="decimal" required value="'+esc(r.total??'')+'"></label><button class="iconbtn" type="button" data-pack-remove aria-label="'+tr('Elimină pachetul','Удалить пакет','Remove package')+'">'+icon('close')+'</button><small data-pack-saving aria-live="polite"></small><label class="field" data-pack-link>'+tr('Link de plată (opțional)','Ссылка на оплату (необязательно)','Payment link (optional)')+'<input type="url" name="pack_url" maxlength="2048" placeholder="https://" value="'+esc(r.url||'')+'"></label></div>';
 }
-function packageEditor(v){
+function packageEditor(v,quick=false){
  const p=v.packages,links=p?.rows.some(r=>r.url),timed=!!p?.end,expired=timed&&Date.parse(p.end)<=Date.now();
- return '<div class="pkg-editor"><div class="pkg-heading"><label class="checkline"><input type="checkbox" name="pack_enabled" '+(p?'checked ':'')+(v.offer_price!=null?'disabled':'')+'>'+tr('Adaugă pachete','Добавить пакеты','Add packages')+'</label><button type="button" data-action="package-help" class="iconbtn" aria-label="'+tr('Cum funcționează pachetele?','Как работают пакеты?','How do packages work?')+'"><span aria-hidden="true">ⓘ</span></button></div><small data-pack-conflict '+(p||v.offer_price!=null?'':'hidden')+'>'+packageConflict()+'</small><fieldset data-pack-fields '+(p?'':'hidden disabled')+'><label class="field">'+tr('Unitate de măsură','Единица измерения','Unit')+'<select name="pack_unit">'+Object.entries(packageUnits()).map(([key,label])=>'<option value="'+key+'" '+(key===(p?.unit||(v.kind==='service'?'session':'piece'))?'selected':'')+'>'+label+'</option>').join('')+'</select></label><div data-pack-rows>'+(p?.rows||[{qty:2}]).map(packageRow).join('')+'</div><button type="button" class="btn secondary" data-pack-add>+ '+tr('Adaugă un pachet','Добавить пакет','Add a package')+'</button><label class="checkline"><input type="checkbox" name="pack_links" '+(links?'checked':'')+'>'+tr('Adaugă linkuri de plată','Добавить ссылки на оплату','Add payment links')+'</label><label class="checkline"><input type="checkbox" name="pack_timed" '+(timed?'checked':'')+'>'+tr('Ofertă limitată în timp','Ограничить срок действия','Set an end time')+'</label><label class="field" data-pack-time>'+tr('Toate pachetele expiră la','Все пакеты действуют до','All packages end at')+'<input name="pack_end" type="datetime-local" required value="'+esc(localDateTime(p?.end))+'"></label>'+(expired?'<small>'+tr('Pachete expirate. Alege o dată nouă pentru a le reactiva.','Срок истёк. Выберите новую дату для продления.','Packages expired. Choose a new date to reactivate them.')+'</small>':'')+'</fieldset></div>';
+ return '<div class="pkg-editor">'+(quick?'<input type="hidden" name="pack_enabled" value="on"><details><summary>'+tr('Cum funcționează pachetele?','Как работают пакеты?','How do packages work?')+'</summary>'+packageHelpText()+'</details>':'<div class="pkg-heading"><label class="checkline"><input type="checkbox" name="pack_enabled" '+(p?'checked ':'')+(v.offer_price!=null?'disabled':'')+'>'+tr('Adaugă pachete','Добавить пакеты','Add packages')+'</label><button type="button" data-action="package-help" class="iconbtn" aria-label="'+tr('Cum funcționează pachetele?','Как работают пакеты?','How do packages work?')+'"><span aria-hidden="true">ⓘ</span></button></div><small data-pack-conflict '+(p||v.offer_price!=null?'':'hidden')+'>'+packageConflict()+'</small>')+'<fieldset data-pack-fields '+(p?'':'hidden disabled')+'><label class="field">'+tr('Unitate de măsură','Единица измерения','Unit')+'<select name="pack_unit">'+Object.entries(packageUnits()).map(([key,label])=>'<option value="'+key+'" '+(key===(p?.unit||(v.kind==='service'?'session':'piece'))?'selected':'')+'>'+label+'</option>').join('')+'</select></label><div data-pack-rows>'+(p?.rows||[{qty:2}]).map(packageRow).join('')+'</div><button type="button" class="btn secondary" data-pack-add>+ '+tr('Adaugă un pachet','Добавить пакет','Add a package')+'</button><label class="checkline"><input type="checkbox" name="pack_links" '+(links?'checked':'')+'>'+tr('Adaugă linkuri de plată','Добавить ссылки на оплату','Add payment links')+'</label><label class="checkline"><input type="checkbox" name="pack_timed" '+(timed?'checked':'')+'>'+tr('Ofertă limitată în timp','Ограничить срок действия','Set an end time')+'</label><label class="field" data-pack-time>'+tr('Toate pachetele expiră la','Все пакеты действуют до','All packages end at')+'<input name="pack_end" type="datetime-local" required value="'+esc(localDateTime(p?.end))+'"></label>'+(expired?'<small>'+tr('Pachete expirate. Alege o dată nouă pentru a le reactiva.','Срок истёк. Выберите новую дату для продления.','Packages expired. Choose a new date to reactivate them.')+'</small>':'')+'</fieldset></div>';
 }
 function syncPackageForm(form){
  const e=form?.elements;if(!e?.pack_enabled)return;
- const on=e.pack_enabled.checked,fields=form.querySelector('[data-pack-fields]');
+ const on=!e.promotion||e.pack_enabled.checked,fields=form.querySelector('[data-pack-fields]');
  fields.disabled=fields.hidden=!on;
+ if(e.promotion){
  e.promotion.disabled=on;e.pack_enabled.disabled=e.promotion.checked;
  form.querySelector('[data-pack-conflict]').hidden=!on&&!e.promotion.checked;
+ }
  e.pack_end.disabled=e.pack_end.parentElement.hidden=!e.pack_timed.checked;
  const rows=form.querySelectorAll('.pkg-row'),seen=new Set();
  form.querySelector('[data-pack-add]').disabled=rows.length>=5;
@@ -221,7 +226,7 @@ document.addEventListener('click',event=>{
 });
 function packageInput(event){
  const el=event.target,form=el.form;
- if(form?.id!=='biz-item'||!form.elements.pack_enabled)return;
+ if(!['biz-item','quick-packages'].includes(form?.id)||!form.elements.pack_enabled)return;
  if(el.name==='kind'&&!form.elements.pack_enabled.checked)form.elements.pack_unit.value=el.value==='service'?'session':'piece';
  if(el.name==='price'||el.name==='kind'||el.name?.startsWith('pack_'))syncPackageForm(form);
 }
@@ -1025,7 +1030,72 @@ function recommendationKinds(d,id){return ['featured','popular'].filter(k=>Array
 function recommendationBadges(d,id){const html=recommendationKinds(d,id).map(k=>{const label=templateCopy(d,k+'Badge',recommendationLabel(k)).trim();if(!label)return '';const shape=k==='featured'?'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/>':'<path d="M12 22c4 0 7-3 7-7 0-3-2-5-3-6 0 3-2 3-2 3 1-5-2-8-4-10 0 4-2 6-4 9-1 2-1 3-1 4 0 4 3 7 7 7Z"/>';return '<span class="recommendation-badge recommendation-'+k+'"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">'+shape+'</svg>'+esc(label)+'</span>'}).join('');return html?'<span class="recommendation-badges">'+html+'</span>':''}
 
 function promotionChoiceLabel(){return tr('Promoție / Reducere','Акция / скидка','Promotion / discount')}
-function promotionControl(i){if(i.moderation_hidden||i.deleted_at||!i.published)return '';if(i.packages)return '<span class="pkg-status">'+packageLabel()+(i.packages.end&&Date.parse(i.packages.end)<=Date.now()?tr(' · Expirate',' · Истекли',' · Expired'):'')+'</span>';const enabled=activeOffer(i);return '<label class="recommendation-choice catalog-promo-choice"><input type="checkbox" data-quick-promotion="'+esc(i.id)+'" '+(enabled?'checked':'')+'><span>'+promotionChoiceLabel()+'</span></label>'+(enabled?'<button type="button" class="catalog-promo-edit" data-action="biz-promo-open" data-key="'+esc(i.id)+'">'+tr('Editează reducerea','Изменить скидку','Edit discount')+'</button>':'')}
+function promotionControl(i){
+ if(i.moderation_hidden||i.deleted_at||!i.published)return '';
+ const id=esc(i.id),expired=i.packages?.end&&Date.parse(i.packages.end)<=Date.now(),suffix=tr(' · Expirate',' · Истекли',' · Expired');
+ const choice=(attr,label,checked,disabled)=>'<label class="recommendation-choice catalog-promo-choice" '+(disabled?'title="'+esc(packageConflict())+'"':'')+'><input type="checkbox" '+attr+'="'+id+'" '+(checked?'checked ':'')+(disabled?'disabled':'')+'><span>'+label+'</span></label>';
+ return choice('data-quick-promotion',promotionChoiceLabel(),activeOffer(i),!!i.packages)
+  +choice('data-quick-packages',packageLabel()+(expired?suffix:''),i.packages&&!expired,i.offer_price!=null)
+  +(i.offer_price!=null?'<button type="button" class="catalog-promo-edit" data-action="biz-promo-open" data-key="'+id+'">'+tr('Editează reducerea','Изменить скидку','Edit discount')+'</button>':'')
+  +(i.packages?'<button type="button" class="catalog-promo-edit" data-package-edit="'+id+'">'+tr('Editează pachetele','Изменить пакеты','Edit packages')+'</button>':'');
+}
+function openQuickPackages(id,remove=false){
+ if(!session||!businessHost||businessBusy)return;
+ const row=ownedItemRows.find(i=>i.id===id&&i.business_id===designBusiness?.id&&i.published&&!i.moderation_hidden&&!i.deleted_at&&i.offer_price==null);
+ if(!row)return;
+ if(dirtyWorkspaceForms().some(f=>workspaceFormKey(f)==='biz-item:'+id))return toast(tr('Salvează mai întâi modificările acestui articol.','Сначала сохраните изменения этой позиции.','Save your edits to this item first.'));
+ if(!(Number(row.price)>0)&&!remove)return toast(tr('Adaugă mai întâi prețul individual.','Сначала укажите цену за единицу.','Add the unit price first.'));
+ const businessId=row.business_id,del=tr('Elimină pachetele','Удалить пакеты','Remove packages');
+ modalKey='quick-packages';beginPreviewHistory('popup');
+ packageDialog(packageLabel(),'<p><strong>'+esc(catalogItemTitle(row))+' · '+esc(money(row.price))+'</strong></p><form id="quick-packages">'
+  +'<input type="hidden" name="price" value="'+esc(row.price)+'">'
+  +(remove?'<p>'+tr('Elimini toate pachetele pentru acest articol?','Удалить все пакеты этой позиции?','Remove all packages for this item?')+'</p>':packageEditor(row,true))
+  +'<p class="item-save-status" role="alert"></p><div class="quick-promotion-actions"><button type="button" class="btn secondary" data-action="close">'+tr('Anulează','Отмена','Cancel')+'</button>'
+  +(!remove&&row.packages?'<button type="button" class="btn secondary" data-remove-all>'+del+'</button>':'')
+  +'<button type="submit" class="btn">'+(remove?del:tr('Salvează pachetele','Сохранить пакеты','Save packages'))+'</button></div></form>');
+ const form=$('#quick-packages'),status=form.querySelector('[role=alert]');
+ if(!remove)syncPackageForm(form);
+ form.querySelector('[data-remove-all]')?.addEventListener('click',()=>{form.querySelector('.pkg-editor').remove();form.querySelector('[data-remove-all]').remove();form.querySelector('[type=submit]').textContent=del;status.textContent=tr('Confirmi eliminarea tuturor pachetelor?','Удалить все пакеты?','Remove all packages?');remove=true});
+ form.onsubmit=async event=>{
+  event.preventDefault();event.stopPropagation();
+  if(businessBusy||designBusiness?.id!==businessId||!session)return;
+  let packages;
+  try{
+   packages=remove?null:readPackages(new FormData(form));
+   if(!remove&&!packages)throw Error('packages');
+   if(packages?.end&&Date.parse(packages.end)<=Date.now())throw Error('offer_expiry');
+  }catch(err){
+   status.textContent=({package_qty:tr('Alege cantități diferite.','Выберите разные количества.','Choose different quantities.'),offer_expiry:tr('Alege o dată de expirare în viitor.','Выберите будущую дату окончания.','Choose a future expiry date.'),BROSURA_INVALID_CHECKOUT_URL:tr('Verifică linkul de plată.','Проверьте ссылку на оплату.','Check the payment link.')})[err.message]||packageError();return;
+  }
+  businessBusy=true;setWorkspaceBusy(true);
+  const buttons=[...form.querySelectorAll('button:enabled')];buttons.forEach(b=>b.disabled=true);
+  try{
+   const result=await designApi('rpc/brosura_quick_packages_v1','POST','',{p_business_id:businessId,p_item_id:id,p_price:row.price,p_expected:row.packages??null,p_packages:packages},true,'return=representation',12000);
+   if(result?.id!==id||typeof result.live!=='boolean')throw Error('permission');
+   if(designBusiness?.id!==businessId)return;
+   if(form.isConnected)closeModal(true);
+   row.packages=packages;
+   await loadOwnedDesign(true);
+   if(designBusiness?.id!==businessId)return;
+   businessMessage='';
+   render();
+   toast(designLoadError?tr('Salvat. Reîncarcă pagina.','Сохранено. Обновите страницу.','Saved. Reload the page.'):result.live?(remove?tr('Pachetele au fost eliminate.','Пакеты удалены.','Packages removed.'):tr('Pachetele sunt active.','Пакеты активны.','Packages are live.')):tr('Salvat în schiță. Apasă Publică pentru a afișa modificările.','Сохранено в черновике. Нажмите «Опубликовать».','Saved to draft. Select Publish to show the changes.'));
+  }catch{
+   const message=tr('Reîncarcă pagina pentru a verifica pachetele înainte de a reîncerca.','Обновите страницу и проверьте пакеты перед повтором.','Reload and check the packages before retrying.');
+   if(form.isConnected)status.textContent=message;else toast(message);
+  }finally{businessBusy=false;setWorkspaceBusy(false);buttons.forEach(b=>b.disabled=false)}
+ };
+}
+document.addEventListener('change',e=>{
+ const box=e.target.closest?.('[data-quick-packages]');
+ if(!box)return;
+ box.checked=!box.checked;
+ openQuickPackages(box.dataset.quickPackages,box.checked);
+});
+document.addEventListener('click',e=>{
+ const edit=e.target.closest?.('[data-package-edit]');
+ if(edit)openQuickPackages(edit.dataset.packageEdit);
+});
 function promotionTypeOptions(){return [['percent',tr('Reducere procentuală (%)','Процентная скидка (%)','Percentage discount (%)')],['amount',tr('Reducere în lei','Скидка в леях','Fixed amount off (MDL)')],['price',tr('Preț promoțional','Акционная цена','Special offer price')]]}
 function calculatePromotionPrice(regular,type,value){if(regular==null||value==null||!Number.isFinite(regular)||!Number.isFinite(value)||regular<=0||value<0)return null;let price;if(type==='percent'){if(value<=0||value>100)return null;price=regular*(1-value/100)}else if(type==='amount'){if(value<=0||value>regular)return null;price=regular-value}else if(type==='price'){price=value}else return null;price=Math.round((price+Number.EPSILON)*100)/100;return price>=0&&price<regular?price:null}
 function promotionEditorFields(existing,end){return '<div class="promotion-editor" data-promotion-editor><label class="field">'+tr('Tipul reducerii','Тип скидки','Discount type')+'<select data-promotion-kind name="promotion_kind">'+promotionTypeOptions().map(([k,l])=>'<option value="'+k+'" '+(k==='price'?'selected':'')+'>'+esc(l)+'</option>').join('')+'</select></label><label class="field"><span data-promotion-value-label>'+tr('Preț promoțional (MDL)','Акционная цена (MDL)','Special offer price (MDL)')+'</span><input type="number" name="promotion_value" data-promotion-value min="0" step="0.01" inputmode="decimal" required value="'+esc(existing??'')+'"></label><div class="promotion-calculation" data-promotion-result aria-live="polite"></div>'+field(tr('Oferta expiră (opțional)','Окончание акции (необязательно)','Offer ends (optional)'),'offer_end',localDateTime(end),'datetime-local')+'</div>'}
