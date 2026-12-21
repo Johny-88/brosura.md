@@ -417,6 +417,10 @@ function packagePopupCard(b,i,p=activePackages(i)){
  const timer=p.end?'<span class="offer-timing offer-timing-compact"><span class="offer-time-label">'+tr('Oferta expiră în','До конца акции','Offer ends in')+'</span><strong class="offer-countdown" data-countdown="'+esc(p.end)+'">'+offerTimeLeft(p.end)+'</strong></span>':'';
  return '<article class="offer-popup-row directory-pack'+(photo?'':' no-photo')+'"'+packageExpiry(p)+'>'+offerPopupImage(photo)+'<div class="offer-popup-info"><strong class="offer-item-name">'+esc(itemName(i))+'</strong>'+price+timer+'</div><div class="pkg-popup-options">'+packageOptions(b,i,p)+'</div></article>';
 }
+function packageDialog(title,body){
+ popupHost().innerHTML='<div class="overlay" data-overlay><section class="modal" role="dialog" aria-modal="true" aria-labelledby="pkg-title"><div class="top"><h2 id="pkg-title">'+esc(title)+'</h2><button type="button" class="iconbtn" data-action="close" aria-label="'+tr('Închide','Закрыть','Close')+'">'+icon('close')+'</button></div>'+body+'</section></div>';
+ lockPopup();
+}
 function showPackages(key){
  const {b,i}=get(key),p=activePackages(i);
  if(!p)return;
