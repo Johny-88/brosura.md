@@ -7,3 +7,5 @@ Existing access, suspension, restoration, publication, review and deletion rules
 Links redirect visitors to merchant websites. The brochure does not collect payments or monitor those websites. Expiry is display logic, not checkout enforcement. Merchants should also configure expiry with their payment provider. There is no new provider integration or Issue Centre event source. Ordinary validation errors stay in the editor.
 
 Apply the item_packages migration before deploying the client. The migration checks installed workspace function fragments and aborts if they differ.
+
+The `item_package_procedures` migration adds `procedure` as a package unit. Apply it before releasing the new unit in the editor; existing packages and deadlines are unchanged.
