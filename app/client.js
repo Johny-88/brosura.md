@@ -381,7 +381,8 @@ function packageUnits(){return {
 }}
 function packageQuantity(unit,n){
  const ru={piece:['штука','штуки','штук'],session:['сеанс','сеанса','сеансов'],procedure:['процедура','процедуры','процедур'],consultation:['консультация','консультации','консультаций'],hour:['час','часа','часов'],day:['день','дня','дней'],lesson:['урок','урока','уроков']};
- const suffix=lang==='ru'?ru[unit][n%100>=11&&n%100<=14?2:n%10===1?0:n%10>=2&&n%10<=4?1:2]:packageUnits()[unit];
+ const one={piece:['bucată','item'],session:['ședință','session'],procedure:['procedură','procedure'],consultation:['consultație','consultation'],hour:['oră','hour'],day:['zi','day'],lesson:['lecție','lesson']};
+ const suffix=lang==='ru'?ru[unit][n%100>=11&&n%100<=14?2:n%10===1?0:n%10>=2&&n%10<=4?1:2]:n===1?one[unit][lang==='ro'?0:1]:packageUnits()[unit];
  return n+(lang==='ro'&&(n%100>=20||n%100===0)?' de ':' ')+suffix;
 }
 function packageDeal(price,qty,total){
@@ -410,7 +411,8 @@ function packagePromotion(b,i,p,popup=false){
  const key=b.slug+'/'+i[0],photo=popup?safeWeb(i[6]):'',title=popup?itemName(i):tr('Pachete disponibile','Доступные пакеты','Available packages');
  const caption=tr('Toate pachetele expiră în','Все пакеты действуют ещё','All packages end in');
  const timer=p.end?'<span class="offer-timing offer-timing-compact" data-package-timer><span class="offer-time-label">'+caption+'</span> <strong class="offer-countdown" data-countdown="'+esc(p.end)+'">'+offerTimeLeft(p.end)+'</strong></span>':'';
- const header='<div class="pkg-promotion-head">'+offerPopupImage(photo)+'<div><strong class="offer-item-name">'+esc(title)+'</strong>'+timer+'</div></div>';
+ const unitPrice=popup?'<div class="pkg-unit-price offer-time-label">'+esc(packageQuantity(p.unit,1))+' · <b>'+esc(money(i[3]))+'</b></div>':'';
+ const header='<div class="pkg-promotion-head">'+offerPopupImage(photo)+'<div><strong class="offer-item-name">'+esc(title)+'</strong>'+unitPrice+timer+'</div></div>';
  const details=popup?'<div class="pkg-promotion-foot"><a class="offer-visit" data-route="/'+esc(key)+'" href="'+esc(href('/'+key))+'">'+tr('Vezi produsul / serviciul','Открыть товар / услугу','View product / service')+' ›</a></div>':'';
  return '<section class="pkg-promotion '+(popup?'offer-popup-row no-photo':'pkg-list')+'"'+(popup?' data-package-offer':'')+packageExpiry(p)+'>'+header+'<div class="pkg-tiers">'+packageOptions(b,i,p,popup)+'</div>'+details+'</section>';
 }
