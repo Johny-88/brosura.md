@@ -2437,7 +2437,8 @@ test('packages edit, conflict, preview, save, reload and publish',async({page})=
  await page.locator('.modal [data-action="close"]').click();
  await field('promotion').check();await expect(field('pack_enabled')).toBeDisabled();await field('promotion').uncheck();
  await field('pack_enabled').check();await expect(field('promotion')).toBeDisabled();
- await field('pack_unit').selectOption('session');
+ await expect(field('pack_unit').locator('option[value="procedure"]')).toHaveText('proceduri');
+ await field('pack_unit').selectOption('procedure');
  await field('pack_total').first().fill('180');
  await form.locator('[data-pack-add]').click();
  await field('pack_qty').last().fill('4');await field('pack_total').last().fill('320');
@@ -2449,17 +2450,23 @@ test('packages edit, conflict, preview, save, reload and publish',async({page})=
  await page.locator('.brochure-preview-scroll .pkg-badge').click();
  await expect(page.locator('#preview-dialog-layer [data-package-offer]')).toHaveCount(1);
  await expect(page.locator('#preview-dialog-layer .pkg-option')).toHaveCount(2);
+ await expect(page.locator('#preview-dialog-layer .pkg-tier-line strong')).toHaveText(['2 proceduri','4 proceduri']);
+ expect(await page.evaluate(()=>{const current=lang;const result=[];for(const locale of ['ro','ru','en']){lang=locale;result.push(packageQuantity('procedure',22),packageQuantity('procedure',15));}lang=current;return result})).toEqual(['22 de proceduri','15 proceduri','22 процедуры','15 процедур','22 procedures','15 procedures']);
  await expect(page.locator('#preview-dialog-layer [data-package-timer]')).toHaveCount(1);
  await page.goBack();await page.locator('.preview-close').click();
  await form.getByRole('button',{name:'Salvează',exact:true}).click();
  await expect(page.locator('[data-action="biz-item-new"]')).toBeVisible();
  expect(ownerWorkspace.itemPatches[item.id].packages.rows).toEqual(packageFixture.rows);
+ expect(ownerWorkspace.itemPatches[item.id].packages.unit).toBe('procedure');
  expect(ownerWorkspace.items[0].packages).toBeNull();
  await expect(page.locator('[data-quick-promotion]')).toHaveCount(0);
  await edit.click();await expect(field('pack_total').last()).toHaveValue('320');
+ await expect(field('pack_unit')).toHaveValue('procedure');
  await page.locator('[data-action="biz-publish-workspace"]').click();
  await expect(page.locator('#brochure-published-title')).toBeVisible();
  expect(ownerWorkspace.items[0].packages.rows).toEqual(packageFixture.rows);
+ expect(ownerWorkspace.items[0].packages.unit).toBe('procedure');
+ await expect(page.locator('#brochure-published-title')).toBeVisible();
  verify();
 });
 test('packages filter, badge, details, checkout and expiry',async({page})=>{

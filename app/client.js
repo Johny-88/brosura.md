@@ -375,12 +375,12 @@ function tickOffers(){const now=Date.now();expirePackages(now);for(const el of d
 // Package totals are final prices. Compare in bani to avoid rounding differences.
 function packageLabel(){return tr('Pachete','Пакеты','Packages')}
 function packageUnits(){return {
- piece:tr('bucăți','штуки','items'),session:tr('ședințe','сеансы','sessions'),
+ piece:tr('bucăți','штуки','items'),session:tr('ședințe','сеансы','sessions'),procedure:tr('proceduri','процедуры','procedures'),
  consultation:tr('consultații','консультации','consultations'),hour:tr('ore','часы','hours'),
  day:tr('zile','дни','days'),lesson:tr('lecții','уроки','lessons')
 }}
 function packageQuantity(unit,n){
- const ru={piece:['штука','штуки','штук'],session:['сеанс','сеанса','сеансов'],consultation:['консультация','консультации','консультаций'],hour:['час','часа','часов'],day:['день','дня','дней'],lesson:['урок','урока','уроков']};
+ const ru={piece:['штука','штуки','штук'],session:['сеанс','сеанса','сеансов'],procedure:['процедура','процедуры','процедур'],consultation:['консультация','консультации','консультаций'],hour:['час','часа','часов'],day:['день','дня','дней'],lesson:['урок','урока','уроков']};
  const suffix=lang==='ru'?ru[unit][n%100>=11&&n%100<=14?2:n%10===1?0:n%10>=2&&n%10<=4?1:2]:packageUnits()[unit];
  return n+(lang==='ro'&&(n%100>=20||n%100===0)?' de ':' ')+suffix;
 }

@@ -21,6 +21,7 @@ before(async()=>{
  await exec(read('seed.sql'));
  await exec(read('../../sql/20261217203708_business_item_checkout_links.sql').split('CREATE OR REPLACE FUNCTION private.launch_content_guard')[0]);
  await exec(read('../../sql/20261220190500_item_packages.sql').split('-- Extend the installed functions')[0]);
+ await exec(read('../../sql/20261221111800_item_package_procedures.sql'));
  await exec(read('../../sql/20261220195000_item_photos.sql').split('-- Update installed functions')[0]);
 
 });
@@ -252,10 +253,13 @@ scenario('stale profile edits are rejected',async()=>{
 });
 
 scenario('packages require real savings, distinct quantities and safe checkout links',async()=>{
- const valid=(rows,promo=null)=>scalar("select private.valid_item_packages($1::jsonb,100,$2)",[JSON.stringify({unit:'piece',rows}),promo]);
+ const valid=(rows,promo=null,unit='piece')=>scalar("select private.valid_item_packages($1::jsonb,100,$2)",[JSON.stringify({unit,rows}),promo]);
  const row={qty:2,total:160,url:'https://example.com/checkout'};
  assert.equal(await valid([row]),true);
  assert.equal(await valid([row],80),false);
+ assert.equal(await valid([row],null,'procedure'),true);
+ assert.equal(await valid([row],80,'procedure'),false);
+ assert.equal(await valid([row],null,'unsupported'),false);
  for(const rows of [[],[row,row],[{...row,qty:1}],[{...row,total:200}],[{...row,total:0}],[{...row,url:'javascript:void(0)'}],Array.from({length:6},(_,i)=>({...row,qty:i+2}))])assert.equal(await valid(rows),false);
 });
 
