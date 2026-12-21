@@ -345,12 +345,17 @@ function showBusinessPackages(b){
  modalKey=b.slug;
  catalogueOfferDialog(packageLabel(),b,items.map(i=>packagePopupCard(b,i)).join(''),true);
 }
+function offerCategory(i,title=itemName(i)){
+ const g=groupOf(i),name=g?String(groupLabel(g)||'').trim():'';
+ return name&&name.toLocaleLowerCase()!==title.trim().toLocaleLowerCase()?name:'';
+}
+function offerCategoryMarkup(i,title){const name=offerCategory(i,title);return name?'<div class="offer-category offer-time-label">'+esc(name)+'</div>':''}
 function offerPopupImage(photo){return photo?'<div class="offer-popup-image"><img src="'+esc(photo)+'" alt=""></div>':''}
 function offerPopupCard(b,i,{title=itemName(i),price=priceBlock(b,i),timer='',attrs='',checkout=''}={}){
  const key=b.slug+'/'+i[0],photo=safeWeb(i[6]),target=' data-route="/'+esc(key)+'" href="'+esc(href('/'+key))+'"';
  const caption=tr('Vezi produsul / serviciul','Открыть товар / услугу','View product / service')+' ›';
  const visit=checkout?'<a class="offer-visit"'+target+'>'+caption+'</a><a class="offer-visit offer-checkout" data-package-checkout href="'+esc(checkout)+'" target="_blank" rel="noopener noreferrer">'+esc(paymentButtonCaption(i[13]))+' <span aria-hidden="true">↗</span></a>':'<span class="offer-visit">'+caption+'</span>';
- return (checkout?'<article':'<a')+' class="offer-popup-row'+(photo?'':' no-photo')+'"'+(checkout?'':target)+attrs+'>'+offerPopupImage(photo)+'<div class="offer-popup-info"><strong class="offer-item-name">'+esc(title)+'</strong>'+price+timer+visit+'</div>'+(checkout?'</article>':'</a>');
+ return (checkout?'<article':'<a')+' class="offer-popup-row'+(photo?'':' no-photo')+'"'+(checkout?'':target)+attrs+'>'+offerPopupImage(photo)+'<div class="offer-popup-info">'+offerCategoryMarkup(i,title)+'<strong class="offer-item-name">'+esc(title)+'</strong>'+price+timer+visit+'</div>'+(checkout?'</article>':'</a>');
 }
 function offerPopupRows(b){return offerItems(b).map(i=>{const key=b.slug+'/'+i[0];return offerPopupCard(b,i,{timer:offerCountdown(i,key,true),attrs:' data-offer-row="'+esc(key)+'"'})}).join('')}
 function catalogueOfferDialog(title,b,body,packages=false){
@@ -411,8 +416,8 @@ function packagePromotion(b,i,p,popup=false){
  const key=b.slug+'/'+i[0],photo=popup?safeWeb(i[6]):'',title=popup?itemName(i):tr('Pachete disponibile','Доступные пакеты','Available packages');
  const caption=tr('Toate pachetele expiră în','Все пакеты действуют ещё','All packages end in');
  const timer=p.end?'<span class="offer-timing offer-timing-compact" data-package-timer><span class="offer-time-label">'+caption+'</span> <strong class="offer-countdown" data-countdown="'+esc(p.end)+'">'+offerTimeLeft(p.end)+'</strong></span>':'';
- const unitPrice=popup?'<div class="pkg-unit-price offer-time-label">'+esc(packageQuantity(p.unit,1))+' · <b>'+esc(money(i[3]))+'</b></div>':'';
- const header='<div class="pkg-promotion-head">'+offerPopupImage(photo)+'<div><strong class="offer-item-name">'+esc(title)+'</strong>'+unitPrice+timer+'</div></div>';
+ const unitPrice='<div class="pkg-unit-price offer-time-label">'+esc(packageQuantity(p.unit,1))+' · <b>'+esc(money(i[3]))+'</b></div>';
+ const header='<div class="pkg-promotion-head">'+offerPopupImage(photo)+'<div>'+(popup?offerCategoryMarkup(i,title):'')+'<strong class="offer-item-name">'+esc(title)+'</strong>'+unitPrice+timer+'</div></div>';
  const details=popup?'<div class="pkg-promotion-foot"><a class="offer-visit" data-route="/'+esc(key)+'" href="'+esc(href('/'+key))+'">'+tr('Vezi produsul / serviciul','Открыть товар / услугу','View product / service')+' ›</a></div>':'';
  return '<section class="pkg-promotion '+(popup?'offer-popup-row no-photo':'pkg-list')+'"'+(popup?' data-package-offer':'')+packageExpiry(p)+'>'+header+'<div class="pkg-tiers">'+packageOptions(b,i,p,popup)+'</div>'+details+'</section>';
 }
@@ -1553,7 +1558,8 @@ function categoryPage(b,g,previewMode=false){
 function businessProfile(b){return crumbs(b,null,null,true)+profileCard(b)+'<nav class="back-links">'+route('/'+b.slug,'‹ '+esc(b.name),'btn secondary')+route('/','‹ '+tr('Acasă','Главная','Home'),'btn secondary')+'</nav>'}
 function detail(b,i,previewMode=false,paymentDemo=false){const g=groupOf(i),d=normalizedDesign(b.design),p=preset(d.inside),customized=b.design&&Object.keys(b.design).length;const photo=safeWeb(i[6]);
  const media=photo?'<div class="item-image"'+(paymentDemo?'':photoAttrs(b.slug+'/'+i[0],i))+' style="--bg:'+b.bg+';--fg:'+b.fg+'"><img class="product-photo" src="'+esc(photo)+'" alt="'+esc(itemName(i))+'"></div>':'';
- const content='<div class="detail '+(customized?signatureClass(p)+' sig-detail':'')+'" style="'+(customized?styleVars(p,d.insideColors):'')+'">'+media+'<div><span class="eyebrow">'+esc(b.name)+'</span><h1>'+esc(itemName(i))+'</h1>'+recommendationBadges(d,i[0])+priceBlock(b,i)+packageList(b,i)+offerCountdown(i,b.slug+'/'+i[0])+(i[9]&&contentText(i[9])?'<p class="item-description">'+esc(contentText(i[9]))+'</p>':'')+itemNoteMarkup(i)+itemPaymentButton(b,i,paymentDemo)+(paymentDemo?'':'<p>'+tr('Activează alertele în site sau alertele SMS pentru ofertele acestui produs sau serviciu.','Включите уведомления на сайте или SMS об акциях для этого товара или услуги.','Enable on-site alerts or SMS alerts for offers on this item.')+'</p>'+allActions(b.slug+'/'+i[0])+backLinks(b,g,previewMode))+'</div></div>';
+ const pack=activePackages(i),description=i[9]&&contentText(i[9])?'<p class="item-description">'+esc(contentText(i[9]))+'</p>':'';
+ const content='<div class="detail '+(customized?signatureClass(p)+' sig-detail':'')+'" style="'+(customized?styleVars(p,d.insideColors):'')+'">'+media+'<div><span class="eyebrow">'+esc((!paymentDemo&&offerCategory(i))||b.name)+'</span><h1>'+esc(itemName(i))+'</h1>'+recommendationBadges(d,i[0])+(pack?description+packageList(b,i,pack):priceBlock(b,i)+offerCountdown(i,b.slug+'/'+i[0])+description)+itemNoteMarkup(i)+itemPaymentButton(b,i,paymentDemo)+(paymentDemo?'':'<p>'+tr('Activează alertele în site sau alertele SMS pentru ofertele acestui produs sau serviciu.','Включите уведомления на сайте или SMS об акциях для этого товара или услуги.','Enable on-site alerts or SMS alerts for offers on this item.')+'</p>'+allActions(b.slug+'/'+i[0])+backLinks(b,g,previewMode))+'</div></div>';
  return paymentDemo?content:brochure(b,false,previewMode,{item:i,content});
 }
 function cabinetPhoto(b,i){const url=safeWeb(i?.[6])||safeWeb(b?.logo)||safeWeb(b?.coverPhoto);return url?'<img src="'+esc(url)+'" alt="" loading="lazy" decoding="async">':'<span class="cabinet-initial">'+esc(Array.from(b?.name||'B')[0].toUpperCase())+'</span>'}
