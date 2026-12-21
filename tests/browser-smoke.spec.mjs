@@ -2756,7 +2756,7 @@ test('directory footer opens offers and all active packages without navigating',
  await icons.last().click();
  await modal.locator('[data-package-offer]').filter({hasText:'Masaj'}).locator('.pkg-promotion-foot a').click();
  await expect(page.locator('.detail h1')).toHaveText('Masaj');
- await expect(page.locator('.detail .eyebrow')).toHaveText('Endospheres');
+ await expect(page.locator('.detail .item-category-path')).toHaveText('Servicii›Endospheres›Masaj');
  await expect(page.locator('.detail .pkg-unit-price .pkg-current-price')).toHaveText('125 lei');
  await expect(modal).toHaveCount(0);
  await page.goto(origin+'/');
@@ -2819,10 +2819,12 @@ test('item and category routes keep the original brochure header across legacy a
    if(!categoryHero||categoryHero.firstElementChild?.className!==heroClass||contact(categoryHero)!==key)errors.push(inside+': category');
    root.innerHTML=detail(shop,shop.items[0]);
    const itemHero=root.querySelector(selector);
+   const trail=root.querySelector('.detail .item-category-path');
+   if(trail?.textContent!=='Produse›Care›'+row.title_ro||trail.querySelectorAll('a').length!==2)errors.push(inside+': product path');
    if(!itemHero||itemHero.firstElementChild?.className!==heroClass||contact(itemHero)!==key||root.querySelectorAll('.brochure-header-tools').length!==1||root.querySelectorAll('h1').length!==1||!root.querySelector('.detail h1'))errors.push(inside+': item');
    if(JSON.stringify([...(itemHero?.querySelectorAll('img')||[])].map(img=>img.getAttribute('src')))!==JSON.stringify(heroImages))errors.push(inside+': banner');
    root.innerHTML=detail(shop,shop.items[0],true,true);
-   if(root.querySelector('.brochure-header-tools'))errors.push(inside+': embedded payment example');
+   if(root.querySelector('.brochure-header-tools,.item-category-path'))errors.push(inside+': embedded payment example');
   }
   root.remove();return errors;
  },{b:business,row:item});
@@ -2841,6 +2843,7 @@ test('opening contacts from a direct detail page preserves the item and its acti
  expect(rendered.html.match(/<h1[ >]/g)).toHaveLength(1);
  await page.goto(direct);
  await expect(page.locator('.detail h1')).toHaveText(item.title_ro);
+ await expect(page.locator('.detail .item-category-path')).toHaveText('Produse›'+item.title_ro);
  await expect(page.locator('.detail .page-actions')).toHaveCount(1);
  await expect(page.locator('#app h1')).toHaveCount(1);
  const contact=page.locator('.brochure-header-tools [data-kind="contacts"]');
@@ -2915,5 +2918,30 @@ test('category heading keeps a long name on one line and resets inside preview',
  await path.locator('a').click();
  await expect(path).toHaveCount(0);
  await expect(preview.locator('[data-offer-item]')).toHaveCount(2);
+ verify();
+});
+
+for(const preview of [false,true])test('detail breadcrumb links return to category and full catalogue '+(preview?'preview':'public'),async({page})=>{
+ const shop={...business,design:{inside:'lightwell'}},service={...packagedItem,kind:'service',title_ro:'Corp',category:'Endospheres'};
+ const rows=[service,{...item,id:item.id.slice(0,-1)+'4',category:'Altele'}];
+ const ownerWorkspace={business:shop,pending:{},items:rows,actions:[],design:null};
+ const verify=await setup(page,preview?{authenticatedRole:'owner',ownerWorkspace}:{discoveryBusinesses:[shop],discoveryItems:rows});
+ await page.setViewportSize({width:360,height:760});
+ if(preview){
+  await mockSignIn(page,'/business/cabinet');
+  await expect(page.locator('#biz-details')).toBeVisible();
+  await page.locator('.workspace-action-bar [data-action="biz-preview-workspace"]').click();
+ }else await page.goto(origin+'/'+shop.slug+'/'+service.id);
+ const root=page.locator(preview?'.brochure-preview-scroll':'#app'),trail=root.locator('.item-category-path');
+ const open=()=>root.locator('[data-offer-item$="'+service.id+'"] .item-details-link').first().click();
+ if(preview)await open();
+ await expect(trail).toHaveText('Servicii›Endospheres›Corp');
+ await trail.getByText('Endospheres').click();
+ await expect(root.locator('.catalogue-path')).toHaveText('Servicii›Endospheres');
+ await expect(root.locator('[data-offer-item]')).toHaveCount(1);
+ await open();
+ await trail.getByText('Servicii').click();
+ await expect(root.locator('[data-offer-item]')).toHaveCount(2);
+ await expect(root.locator('.catalogue-path')).toHaveCount(0);
  verify();
 });
