@@ -2851,7 +2851,7 @@ test('directory footer opens offers and all active packages without navigating',
  await icons.last().click();
  await modal.locator('[data-package-offer]').filter({hasText:'Masaj'}).locator('.pkg-promotion-foot a').click();
  await expect(page.locator('.detail h1')).toHaveText('Masaj');
- await expect(page.locator('.detail .item-category-path')).toHaveText('Servicii›Endospheres›Masaj');
+ await expect(page.locator('.detail .item-category-path')).toHaveText('Servicii›Endospheres');
  await expect(page.locator('.detail .pkg-unit-price .pkg-current-price')).toHaveText('125 lei');
  await expect(modal).toHaveCount(0);
  await page.goto(origin+'/');
@@ -2915,7 +2915,7 @@ test('item and category routes keep the original brochure header across legacy a
    root.innerHTML=detail(shop,shop.items[0]);
    const itemHero=root.querySelector(selector);
    const trail=root.querySelector('.detail .item-category-path');
-   if(trail?.textContent!=='Produse›Care›'+row.title_ro||trail.querySelectorAll('a').length!==2)errors.push(inside+': product path');
+   if(trail?.textContent!=='Produse›Care'||trail.querySelector('a strong')?.textContent!=='Care'||trail.querySelectorAll('a').length!==2)errors.push(inside+': product path');
    if(!itemHero||itemHero.firstElementChild?.className!==heroClass||contact(itemHero)!==key||root.querySelectorAll('.brochure-header-tools').length!==1||root.querySelectorAll('h1').length!==1||!root.querySelector('.detail h1'))errors.push(inside+': item');
    if(JSON.stringify([...(itemHero?.querySelectorAll('img')||[])].map(img=>img.getAttribute('src')))!==JSON.stringify(heroImages))errors.push(inside+': banner');
    root.innerHTML=detail(shop,shop.items[0],true,true);
@@ -2938,7 +2938,7 @@ test('opening contacts from a direct detail page preserves the item and its acti
  expect(rendered.html.match(/<h1[ >]/g)).toHaveLength(1);
  await page.goto(direct);
  await expect(page.locator('.detail h1')).toHaveText(item.title_ro);
- await expect(page.locator('.detail .item-category-path')).toHaveText('Produse›'+item.title_ro);
+ await expect(page.locator('.detail .item-category-path')).toHaveText('Produse');
  await expect(page.locator('.detail .page-actions')).toHaveCount(1);
  await expect(page.locator('#app h1')).toHaveCount(1);
  const contact=page.locator('.brochure-header-tools [data-kind="contacts"]');
@@ -3051,7 +3051,8 @@ for(const preview of [false,true])test('detail breadcrumb links return to catego
  const root=page.locator(preview?'.brochure-preview-scroll':'#app'),trail=root.locator('.item-category-path');
  const open=()=>root.locator('[data-offer-item$="'+service.id+'"] .item-details-link').first().click();
  if(preview)await open();
- await expect(trail).toHaveText('Servicii›Endospheres›Corp');
+ await expect(trail).toHaveText('Servicii›Endospheres');
+ await expect(trail.locator('a strong')).toHaveText('Endospheres');
   for(const width of [320,390,1280]){
    await page.setViewportSize({width,height:760});
    const result=await trail.evaluate(nav=>{
@@ -3059,10 +3060,9 @@ for(const preview of [false,true])test('detail breadcrumb links return to catego
     const measure=()=>nodes.map(n=>n.getBoundingClientRect());
     const short=measure();
     nodes[2].textContent='Resolady și tratamente pentru corp '.repeat(4);
-    nodes[4].textContent='O singură procedură (60 minute) '.repeat(5);
     const long=measure(),box=nav.getBoundingClientRect();
     const stable=long.every((r,i)=>Math.abs(r.y-short[i].y)<1&&(!i||Math.abs((r.left-long[i-1].right)-(short[i].left-short[i-1].right))<1));
-    const arrows=[1,3].every(i=>long[i].width>3&&Math.abs(short[i].width-long[i].width)<1&&long[i].left-long[i-1].right>=5);
+    const arrows=[1].every(i=>long[i].width>3&&Math.abs(short[i].width-long[i].width)<1&&long[i].left-long[i-1].right>=5);
     nav.scrollLeft=nav.scrollWidth;
     const scrolls=nav.scrollLeft>0&&Math.abs(measure().at(-1).right-box.right)<2&&box.right<=innerWidth+1;
     nav.scrollLeft=0;
