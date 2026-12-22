@@ -10,6 +10,6 @@ Worker remains one global lease, push parallelism 5; configurable inbox_batch_si
 - Verify spending alerts, provider health notifications, and restore rehearsal in isolated environment. DB backup alone does not include storage object contents. Do not restore production in place for a test. Keep media object manifest/export separately.
 - Verify WAF/rate limits on Vercel and direct Supabase API; existing stat budget caps views at 600/minute/business and shares at 120/minute/business. Do not activate paid WAF features without checking plan cost.
 - Benchmark realistic medium/high mixed load, cache hits, image sizes, worker queue drain and recovery. Do not enable commercial campaigns or homepage automatically.
-- Old/orphaned media deletion requires reference-aware Storage API cleanup, never delete storage.objects metadata directly. No automatic deletion yet.
+- Detached brochure media uses the reference checks and Storage API worker described in documentation/account-lifecycle.md. Previously orphaned and abandoned uploads require a separate review. Never delete storage metadata directly.
 ## Rollback
 SQL rollback restores prior audience and worker functions, pauses retention, preserves added tables and data. Keep bucket private with compatible media reader; only revert its flag if explicitly accepting privacy regression. Revert frontend via protected PR, verify browser and aliases. Reserve environment stays unchanged until intentional synchronization.
