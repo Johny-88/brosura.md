@@ -156,12 +156,14 @@ function templateCopy(d,key,fallback=''){if(!designCopyKeys.includes(key))return
 function templateItemCopy(d,id,key,fallback=''){return fallback}
 function publicSectionTitle(d,k){return templateCopy(d,'section_'+k,sectionNames[k]())}
 function catalogueSectionTitle(d,b,k){return b.demoRentalFleet&&k==='services'?tr('Flotă și servicii','Автопарк и услуги','Fleet and services'):sectionNames[k]()}
+// Give each label and separator its natural width, then scroll the entire trail.
+const catalogueTrailStyle='display:grid;grid-auto-flow:column;grid-auto-columns:max-content;justify-content:start;align-items:baseline;gap:.5em;min-width:0;max-width:100%;white-space:nowrap;overflow-x:auto;scrollbar-width:none;';
 function categoryHeading(b,title,classic=false){
  const name=esc(b.selectedCategory);
  const parent=route('/'+b.slug,esc(title),'category-reset');
- return '<div class="'+(classic?'section-head':'sig-section-heading')+'"><h2 class="catalogue-path" style="display:flex;align-items:baseline;gap:.4em;min-width:0;max-width:100%;white-space:nowrap;font-size:clamp(16px,5cqw,26px);line-height:1.35">'
+ return '<div class="'+(classic?'section-head':'sig-section-heading')+'"><h2 class="catalogue-path" tabindex="0" style="'+catalogueTrailStyle+'font-size:clamp(16px,5cqw,26px);line-height:1.35">'
   +'<span style="font-size:.9em;opacity:.85">'+parent+'</span><span aria-hidden="true">›</span>'
-  +'<span tabindex="0" title="'+name+'" style="font-weight:600;overflow-x:auto;scrollbar-width:none">'+name+'</span></h2></div>';
+  +'<span title="'+name+'" style="font-weight:600">'+name+'</span></h2></div>';
 }
 function catalogueHeading(title){return '<div class="sig-section-heading"><h2>'+esc(title)+'</h2></div>'}
 function renderSignatureCatalogueSection(b,d,p,k,items=b.items){const rows=catalogueSectionItems(items,k);if(!rows.length)return '';const title=catalogueSectionTitle(d,b,k);return (agencyInteriorId(p.id)?'':catalogueHeading(title))+signatureGrid(b,rows,p,true,title,false)}
@@ -1617,7 +1619,7 @@ function itemCategoryPath(b,d,i,g){
  const parts=[route(base,esc(section))];
  if(g&&groupLabel(g))parts.push(route(base+'/category/'+g[0],esc(groupLabel(g))));
  parts.push('<strong aria-current="page">'+esc(itemName(i))+'</strong>');
- return '<nav class="item-category-path" aria-label="'+tr('Navigare în catalog','Навигация по каталогу','Catalogue navigation')+'" tabindex="0" style="display:flex;align-items:baseline;gap:.4em;white-space:nowrap;overflow-x:auto;scrollbar-width:none;font-size:clamp(16px,5cqw,22px);line-height:1.5;margin-bottom:10px">'
+ return '<nav class="item-category-path" aria-label="'+tr('Navigare în catalog','Навигация по каталогу','Catalogue navigation')+'" tabindex="0" style="'+catalogueTrailStyle+'font-size:clamp(16px,5cqw,22px);line-height:1.5;margin-bottom:10px">'
   +parts.join('<span aria-hidden="true">›</span>')+'</nav>';
 }
 function detail(b,i,previewMode=false,paymentDemo=false){const g=groupOf(i),d=normalizedDesign(b.design),p=preset(d.inside),customized=b.design&&Object.keys(b.design).length;const photo=safeWeb(i[6]);

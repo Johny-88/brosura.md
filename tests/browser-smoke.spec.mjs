@@ -2960,8 +2960,8 @@ test('category heading keeps a long name on one line and resets inside preview',
   await page.setViewportSize({width,height:760});
   expect(await path.evaluate(h=>{
    const label=h.lastElementChild,rect=h.getBoundingClientRect(),host=h.closest('.brochure-preview-scroll').getBoundingClientRect();
-   label.scrollLeft=label.scrollWidth;
-   return rect.right<=host.right+1&&label.clientWidth>50&&label.scrollLeft+label.clientWidth>=label.scrollWidth-1&&h.offsetHeight<=parseFloat(getComputedStyle(h).lineHeight)+2;
+   h.scrollLeft=h.scrollWidth;
+   return rect.right<=host.right+1&&label.clientWidth>50&&label.getBoundingClientRect().right<=rect.right+1&&(innerWidth>390||h.scrollLeft>0)&&h.offsetHeight<=parseFloat(getComputedStyle(h).lineHeight)+2;
   })).toBe(true);
  }
  await path.locator('a').click();
@@ -2985,6 +2985,25 @@ for(const preview of [false,true])test('detail breadcrumb links return to catego
  const open=()=>root.locator('[data-offer-item$="'+service.id+'"] .item-details-link').first().click();
  if(preview)await open();
  await expect(trail).toHaveText('Servicii›Endospheres›Corp');
+  for(const width of [320,390,1280]){
+   await page.setViewportSize({width,height:760});
+   const result=await trail.evaluate(nav=>{
+    const nodes=[...nav.children],original=nodes.map(n=>n.textContent);
+    const measure=()=>nodes.map(n=>n.getBoundingClientRect());
+    const short=measure();
+    nodes[2].textContent='Resolady și tratamente pentru corp '.repeat(4);
+    nodes[4].textContent='O singură procedură (60 minute) '.repeat(5);
+    const long=measure(),box=nav.getBoundingClientRect();
+    const stable=long.every((r,i)=>Math.abs(r.y-short[i].y)<1&&(!i||Math.abs((r.left-long[i-1].right)-(short[i].left-short[i-1].right))<1));
+    const arrows=[1,3].every(i=>long[i].width>3&&Math.abs(short[i].width-long[i].width)<1&&long[i].left-long[i-1].right>=5);
+    nav.scrollLeft=nav.scrollWidth;
+    const scrolls=nav.scrollLeft>0&&Math.abs(measure().at(-1).right-box.right)<2&&box.right<=innerWidth+1;
+    nav.scrollLeft=0;
+    nodes.forEach((n,i)=>n.textContent=original[i]);
+    return {stable,arrows,scrolls};
+   });
+   expect(result).toEqual({stable:true,arrows:true,scrolls:true});
+  }
  await trail.getByText('Endospheres').click();
  await expect(root.locator('.catalogue-path')).toHaveText('Servicii›Endospheres');
  await expect(root.locator('[data-offer-item]')).toHaveCount(1);
