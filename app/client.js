@@ -1636,9 +1636,10 @@ function categoryPage(b,g,previewMode=false){
 function businessProfile(b){return crumbs(b,null,null,true)+profileCard(b)+'<nav class="back-links">'+route('/'+b.slug,'‹ '+esc(b.name),'btn secondary')+route('/','‹ '+tr('Acasă','Главная','Home'),'btn secondary')+'</nav>'}
 function itemCategoryPath(b,d,i,g){
  const base='/'+b.slug,section=catalogueSectionTitle(d,b,i[13]==='service'?'services':'products');
- const parts=[route(base,esc(section))];
- if(g&&groupLabel(g))parts.push(route(base+'/category/'+g[0],esc(groupLabel(g))));
- parts.push('<strong aria-current="page">'+esc(itemName(i))+'</strong>');
+ // Shared by all current and future templates: section > bold category; item title stays in the card.
+ const hasCategory=g&&groupLabel(g);
+ const parts=[route(base,hasCategory?esc(section):'<strong>'+esc(section)+'</strong>')];
+ if(hasCategory)parts.push(route(base+'/category/'+g[0],'<strong>'+esc(groupLabel(g))+'</strong>'));
  return '<nav class="item-category-path" aria-label="'+tr('Navigare în catalog','Навигация по каталогу','Catalogue navigation')+'" tabindex="0" style="'+catalogueTrailStyle+'font-size:clamp(16px,5cqw,22px);line-height:1.5;margin-bottom:10px">'
   +parts.join('<span aria-hidden="true">›</span>')+'</nav>';
 }
