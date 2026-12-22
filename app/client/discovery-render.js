@@ -33,22 +33,100 @@ if(document.fonts?.ready)document.fonts.ready.then(queueDiscoveryMasonry);
 queueDiscoveryMasonry();
 
 
+// Size controls against the actual footer, including inset and split card layouts.
+function installCatalogueStyles(){
+ if(typeof document==='undefined'||!document.head?.appendChild||!document.createElement)return;
+ const style=document.createElement('style');
+ style.textContent=`
+[data-offer-item] .catalogue-tools{container:tools / inline-size;display:flex;align-items:center;justify-content:space-between;flex:none;flex-wrap:wrap;gap:4px 8px;min-width:0;width:100%;grid-column:1/-1}
+[data-offer-item] .catalogue-tools>.page-actions{display:flex!important;align-items:center;flex:none!important;flex-wrap:nowrap!important;gap:3px!important;width:auto!important;max-width:100%;margin:0!important;padding:0!important}
+[data-offer-item] .catalogue-tools>.page-actions>.actions{display:contents!important}
+[data-offer-item] .catalogue-tools>.page-actions button.iconbtn[data-action]{
+ --btn-size:clamp(24px,calc(25cqw - 2.5px),32px);
+ flex:0 0 var(--btn-size)!important;width:var(--btn-size)!important;height:var(--btn-size)!important;
+ min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important
+}
+[data-offer-item] .catalogue-tools>.page-actions button.iconbtn[data-action]>.icon{width:54%!important;height:54%!important}
+[data-offer-item] .catalogue-tools>a.item-details-link{display:inline-flex;align-items:center;justify-content:center;gap:4px;margin:0 0 0 auto!important;white-space:nowrap;width:auto;min-height:32px;font-size:13px;line-height:1.3;letter-spacing:normal}
+@container tools (min-width:250px){
+ [data-offer-item] .catalogue-tools>.page-actions{gap:5px!important}
+ [data-offer-item] .catalogue-tools>.page-actions button.iconbtn[data-action]{--btn-size:clamp(32px,12cqw,36px)}
+}
+@container tools (min-width:190px) and (max-width:239px){
+ [data-offer-item] .catalogue-tools>.page-actions button.iconbtn[data-action]{--btn-size:clamp(24px,calc(25cqw - 25px),32px)}
+}
+@container tools (max-width:239px){
+ [data-offer-item] .catalogue-tools>a.item-details-link{font-size:12px}
+}
+[data-offer-item] :is(.price,.agency-price):has(>.discount-label){display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px}
+[data-offer-item] :is(.price,.agency-price)>.offer-timing{flex-basis:100%;min-width:0}
+[data-offer-item] :is(.price,.agency-price)>:is(.old-price,.discount-label){margin:0;white-space:nowrap}
+:is(.sig-item,.item-card)[data-offer-item]{container:catalogue-card / inline-size}
+@container catalogue-card (max-width:205px){
+ [data-offer-item] .price:has(>:is(.pkg-badge,.discount-label)){font-size:14px!important;gap:3px;line-height:1.35}
+ [data-offer-item] .price>.old-price{font-size:11px}
+ [data-offer-item] .price>.discount-label{font-size:11px;padding:3px 4px}
+ [data-offer-item] .price>button.pkg-badge{font-size:0;padding:4px 5px}
+ [data-offer-item] .price>button.pkg-badge::before{content:attr(data-short);font:700 11px/1.2 Arial,sans-serif}
+ [data-offer-item] .sig-item-copy{font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+ [data-offer-item] h3{overflow-wrap:anywhere}
+}
+[data-offer-item] :is(.premium-item-tools,.pro-item-tools,.agency-actions,.new-template-tools):has(>.catalogue-tools){width:100%;min-width:0;grid-column:1/-1}
+[data-offer-item] .premium-item-tools:has(>.catalogue-tools){grid-template-columns:minmax(0,1fr)}
+.agency-row[data-offer-item] .font-mono-code:not(:has(.agency-price)){flex-shrink:0}
+.agency-row[data-offer-item] .agency-price{justify-content:flex-start}
+[data-offer-item] .pricelist-controls{grid-column:1/-1}
+.agency-frame .a4-sheet .agency-row[data-offer-item]>.agency-actions:last-child{grid-column:1/-1;justify-self:stretch;margin:0}
+.agency-frame .a4-sheet .agency-row[data-offer-item]>:has(.agency-price){min-width:0;max-width:100%}
+@container(max-width:420px){
+ .agency-interior .a4-sheet .agency-row[data-offer-item]{grid-template-columns:minmax(0,1fr)}
+ .agency-interior .a4-sheet .agency-row[data-offer-item].agency-has-photo{grid-template-columns:68px minmax(0,1fr)}
+ .agency-interior .a4-sheet .agency-row[data-offer-item].agency-has-photo>:has(.agency-price){grid-column:2}
+}
+.catalogue-stack.is-masonry{grid-auto-rows:1px!important;grid-auto-flow:row dense!important;row-gap:0!important;align-content:start}
+.catalogue-stack.is-masonry>[data-offer-item]{height:auto!important;align-self:start!important;margin-block:0!important}
+`;
+ document.head.appendChild(style);
+}
+installCatalogueStyles();
+
 let premiumPinFrame=0,premiumPinObserver=null,premiumPinObserved=new Set();
 function layoutPremiumPins(){
- const grids=[...document.querySelectorAll('.premium-catalogue-pins')].filter(grid=>!grid.closest('.legacy-preview-stage'));
+ // Only stack vertical catalogue grids. Keep carousels and intentional column spans intact.
+ const grids=new Set();
+ for(const card of document.querySelectorAll('[data-offer-item]')){
+  const grid=card.parentElement;
+  if(!grid.closest('.legacy-preview-stage,.agency-thumb-stage')&&grid.matches('.premium-catalogue,.signature-products,.pro-catalog,.brochure-items,.grid-cols-2'))grids.add(grid);
+ }
  if(!premiumPinObserver&&typeof ResizeObserver!=='undefined')premiumPinObserver=new ResizeObserver(queuePremiumPins);
  const next=new Set();
+ function watch(el){next.add(el);if(!premiumPinObserved.has(el))premiumPinObserver?.observe(el)}
  for(const grid of grids){
+  watch(grid);
   if(!grid.clientWidth)continue;
-  const gap=10,cards=[...grid.children];
-  for(const card of cards){const h=card.getBoundingClientRect().height;if(h>0){const span='span '+Math.ceil(h+gap);if(card.style.gridRowEnd!==span)card.style.gridRowEnd=span}next.add(card);if(!premiumPinObserved.has(card))premiumPinObserver?.observe(card)}
-  grid.classList.add('is-masonry');
+  const css=getComputedStyle(grid),cards=[...grid.children];
+  const stack=css.display==='grid'&&!css.gridAutoFlow.includes('column')&&css.gridTemplateColumns.includes(' ')&&
+   cards.every(card=>card.matches('[data-offer-item]')&&getComputedStyle(card).gridColumn==='auto');
+  if(!stack){
+   if(grid.classList.contains('catalogue-stack')){
+    grid.classList.remove('catalogue-stack','is-masonry');
+    for(const card of cards)card.style.gridRowEnd='';
+   }
+   continue;
+  }
+  grid.classList.add('catalogue-stack','is-masonry');
+  const spans=cards.map(card=>Math.ceil(card.getBoundingClientRect().height+10));
+  cards.forEach((card,i)=>{
+   const span='span '+spans[i];
+   if(card.style.gridRowEnd!==span)card.style.gridRowEnd=span;
+   watch(card);
+  });
  }
- for(const card of premiumPinObserved)if(!next.has(card))premiumPinObserver?.unobserve(card);
+ for(const el of premiumPinObserved)if(!next.has(el))premiumPinObserver?.unobserve(el);
  premiumPinObserved=next;
 }
 function queuePremiumPins(){if(premiumPinFrame)return;premiumPinFrame=requestAnimationFrame(()=>{premiumPinFrame=0;layoutPremiumPins()})}
-const premiumPinMutationObserver=new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&(n.matches('.premium-catalogue-pins,.premium-item-pins')||n.querySelector('.premium-catalogue-pins')))))queuePremiumPins()});
+const premiumPinMutationObserver=new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&(n.matches('[data-offer-item]')||n.querySelector('[data-offer-item]')))))queuePremiumPins()});
 premiumPinMutationObserver.observe(document.getElementById('app'),{childList:true,subtree:true});
 premiumPinMutationObserver.observe(document.getElementById('modal-root'),{childList:true,subtree:true});
 window.addEventListener('resize',queuePremiumPins,{passive:true});

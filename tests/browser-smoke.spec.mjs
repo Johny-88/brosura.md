@@ -2571,6 +2571,30 @@ test('packages filter, badge, details, checkout and expiry',async({page})=>{
  expect(await badgeStyle(page.locator('.discount-label'))).toEqual(sizing);
  verify();
 });
+test('uneven catalogue cards stack independently and follow height changes',async({page})=>{
+ const verify=await setup(page);
+ await page.setViewportSize({width:390,height:820});
+ await page.goto(origin+'/architecture-fixture');
+ await expect(page.locator('#app')).toContainText(item.title_ro);
+ for(const inside of ['bloom','photo-journal']){
+  await page.evaluate(({b,row,inside})=>{
+   const design={inside,cover:interiorCoverPairs[inside]};
+   const rows=[0,1,2,3].map(i=>({...row,id:row.id.slice(0,-1)+i,sort_position:i,image_url:location.origin+'/assets/darkroom-lens.svg'}));
+   document.querySelector('#app').innerHTML=brochure(localizeBusiness({...b,design},rows));
+  },{b:business,row:item,inside});
+  const cards=page.locator('#app .catalogue-stack > [data-offer-item]');
+  await expect(cards).toHaveCount(4);
+  for(const taller of [1,0]){
+   await cards.evaluateAll((nodes,index)=>nodes.forEach((n,i)=>n.style.paddingBottom=i===index?'100px':'0px'),taller);
+   await expect.poll(()=>cards.evaluateAll((nodes,index)=>{
+    const rects=nodes.map(n=>n.getBoundingClientRect()),short=rects[1-index],next=rects[2];
+    return Math.abs(short.left-next.left)<1&&next.top-short.bottom>=9&&next.top-short.bottom<12;
+   },taller)).toBe(true);
+  }
+ }
+ verify();
+});
+
 for(const width of [320,360,390,1440])test('packages sit beside the price without altering the four actions '+width,async({page})=>{
  const verify=await setup(page);await page.goto(origin+'/architecture-fixture');
  await expect(page.locator('#app')).toContainText(item.title_ro);
@@ -2589,6 +2613,10 @@ for(const width of [320,360,390,1440])test('packages sit beside the price withou
     if((fits||inside==='opaline'&&locale==='ro'&&innerWidth>=390)&&(r.top>=box.bottom||r.bottom<=box.top))errors.push([locale,inside,'price and badge should share a line when they fit']);
    }
    const controls=[...(actions?.querySelectorAll('button[data-action]')||[])].map(n=>n.dataset.action);
+   const footer=actions.closest('.catalogue-tools').getBoundingClientRect(),detail=card.querySelector('.item-details-link').getBoundingClientRect();
+   if(footer.width<100||detail.left<card.getBoundingClientRect().left-1||detail.right>card.getBoundingClientRect().right+1)errors.push([inside,locale,'footer bounds',footer.width]);
+   const boxes=[...actions.querySelectorAll('button[data-action]')].map(n=>n.getBoundingClientRect());
+   if(boxes.some((r,j)=>r.width<23.9||Math.abs(r.top-boxes[0].top)>1||j&&r.left<boxes[j-1].right-1||r.right>card.getBoundingClientRect().right+1))errors.push([inside,locale,'action row']);
    if(controls.join()!=='favorites,webFollows,alerts,share'||actions?.className!=='page-actions'||!app.querySelector('.item-details-link'))errors.push([inside,'original actions']);
   }
   }lang=previous;return errors;

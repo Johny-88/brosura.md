@@ -413,7 +413,7 @@ function activePackages(i,now=Date.now()){
 function packageExpiry(p){return p.end?' data-package-end="'+esc(p.end)+'"':''}
 function packageBadge(key,p){
  const caption=tr('Pachete disponibile','Доступные пакеты','Available packages'),label=caption+' · '+(p.rows.length>1?tr('până la ','до ','up to '):'')+'−'+p.best.percent;
- return '<button type="button" class="pkg-badge"'+packageExpiry(p)+' aria-label="'+esc(label)+'" title="'+esc(label)+'" aria-haspopup="dialog" data-action="package-open" data-key="'+esc(key)+'">'+esc(caption)+'</button>';
+ return '<button type="button" class="pkg-badge" data-short="'+esc(packageLabel())+'"'+packageExpiry(p)+' aria-label="'+esc(label)+'" title="'+esc(label)+'" aria-haspopup="dialog" data-action="package-open" data-key="'+esc(key)+'">'+esc(caption)+'</button>';
 }
 function cataloguePackageAction(key,i){const p=activePackages(i);return p?packageBadge(key,p):''}
 function packageList(b,i,p=activePackages(i)){return packagePromotion(b,i,p)}
@@ -482,15 +482,16 @@ function cataloguePreview(key,i,mode){
  const packs=activePackages(i),more=packs||truncated||hiddenDescription||hiddenPhoto||itemAllergens(i[16])||itemNotes(i[16]).length||paymentDestination(i[17])||(i[14]&&itemHasOffer(i));
  // Never let a narrow card clamp the only visible copy of a short description.
  const copy=excerpt?'<p class="sig-item-copy"'+(more?'':' style="-webkit-line-clamp:none"')+'>'+esc(excerpt)+'</p>':'';
- const visit=more?route('/'+key,tr('Vezi detalii','Подробнее','View details')+' <span aria-hidden="true">↗</span>','sig-visit item-details-link'):'';
+ const visit=more?route('/'+key,tr('Vezi detalii','Подробнее','View details')+' <span aria-hidden="true">↗︎</span>','sig-visit item-details-link'):'';
  // Keep photo viewing independent of item navigation.
  const link=(html,cls='',tag='div')=>more?route('/'+key,html,cls):'<'+tag+' class="'+cls+'">'+html+'</'+tag+'>';
  return {excerpt,copy,visit,link};
 }
-function itemTile(b,i){const key=b.slug+'/'+i[0],{copy,visit,link}=cataloguePreview(key,i),url=safeWeb(i[6]),title='<h3>'+esc(itemName(i))+recommendationBadges(b.design,i[0])+'</h3>';return '<article class="item-card" data-offer-item="'+esc(key)+'">'+(url?'<div class="item-image"'+photoAttrs(key,i)+'><img class="product-photo" src="'+esc(url)+'" alt=""></div>':'')+'<div class="tile-info">'+(activePackages(i)?link(title)+priceBlock(b,i,true):link(title+priceBlock(b,i)))+copy+offerCountdown(i,key,true)+visit+allActions(key)+'</div>'+itemNoteIndicator(b,i)+'</article>'}
+function itemTile(b,i){const key=b.slug+'/'+i[0],{copy,visit,link}=cataloguePreview(key,i),url=safeWeb(i[6]),title='<h3>'+esc(itemName(i))+recommendationBadges(b.design,i[0])+'</h3>';return '<article class="item-card" data-offer-item="'+esc(key)+'">'+(url?'<div class="item-image"'+photoAttrs(key,i)+'><img class="product-photo" src="'+esc(url)+'" alt=""></div>':'')+'<div class="tile-info">'+(activePackages(i)?link(title)+priceBlock(b,i,true):link(title+priceBlock(b,i)))+copy+offerCountdown(i,key,true)+catalogueTools(allActions(key),visit)+'</div>'+itemNoteIndicator(b,i)+'</article>'}
 /* BROSURA_CLIENT_PART:discovery-render */
 const groups={manicure:['nails','Unghii','Ногти','Nails'],pedicure:['nails','Unghii','Ногти','Nails'],facial:['facial-care','Îngrijire facială','Уход за лицом','Facial care'],rochie:['clothing','Îmbrăcăminte','Одежда','Clothing'],sacou:['clothing','Îmbrăcăminte','Одежда','Clothing'],fotoliu:['furniture','Mobilier','Мебель','Furniture'],masa:['furniture','Mobilier','Мебель','Furniture'],buchet:['flowers','Flori','Цветы','Flowers'],cadou:['gifts','Cadouri','Подарки','Gifts'],cafea:['drinks','Băuturi','Напитки','Drinks'],desert:['desserts','Deserturi','Десерты','Desserts'],ser:['skin-care','Îngrijirea pielii','Уход за кожей','Skin care'],crema:['skin-care','Îngrijirea pielii','Уход за кожей','Skin care']};
 const groupOf=i=>groups[i[0]]||(i[8]?['group-'+Array.from(i[8]).map(c=>c.codePointAt(0).toString(16)).join('-'),i[15]||i[8],i[15]||i[8],i[15]||i[8]]:null);const groupLabel=g=>tr(g[1],g[2],g[3]);const shareButton=key=>'<button type="button" class="iconbtn share-button" data-action="share" data-key="'+esc(key)+'" aria-label="'+tr('Distribuie','Поделиться','Share')+'" title="'+tr('Distribuie','Поделиться','Share')+'">'+icon('share')+'</button>';
+function catalogueTools(actions,visit){return '<div class="catalogue-tools">'+actions+visit+'</div>'}
 const allActions=key=>'<div class="page-actions">'+buttons(key)+shareButton(key)+'</div>';
 function backLinks(b,g,previewMode=false){return '<nav class="back-links" aria-label="'+tr('Navigare','Навигация','Navigation')+'">'+(g?route('/'+b.slug+'/category/'+g[0],'<span aria-hidden="true">‹</span> '+esc(groupLabel(g)),'btn secondary'):'')+route('/'+b.slug,'<span aria-hidden="true">‹</span> '+esc(b.name),'btn secondary')+(previewMode?'':route('/','<span aria-hidden="true">‹</span> '+tr('Acasă','Главная','Home'),'btn secondary'))+'</nav>'}
 function crumbs(b,i,g,profile=false,previewMode=false){return '<div class="breadcrumb">'+(previewMode?'':route('/',tr('Acasă','Главная','Home'))+' / ')+(i||g||profile?route('/'+b.slug,esc(b.name)):esc(b.name))+(g?' / '+(i?route('/'+b.slug+'/category/'+g[0],esc(groupLabel(g))):esc(groupLabel(g))):'')+(i?' / '+esc(itemName(i)):'')+(profile?' / '+tr('Profil','Профиль','Profile'):'')+'</div>'}
@@ -755,7 +756,7 @@ default:return '<header class="sig-hero collections-hero">'+photo+'<div class="c
 
 function premiumCatalogueItem(b,i,index,mode,parts){
  const {photoLink,title,price,actions,copy,note,visit,num,url,key}=parts,kind=premiumInteriorMap[mode].catalogue;
- const photo=url?'<div class="premium-item-media">'+photoLink+'</div>':'',details='<div class="premium-item-details">'+title+price+copy+offerCountdown(i,key,true)+'</div>',tools='<div class="premium-item-tools">'+actions+visit+'</div>',body='<div class="premium-item-body">'+details+tools+'</div>',avatar=(url&&profileImage(b.logo,'premium-post-avatar',b.name))||'<span class="premium-post-avatar premium-post-initial">'+esc(b.name.trim().slice(0,1))+'</span>',postHead='<div class="premium-post-head">'+avatar+'<strong>'+esc(b.name)+'</strong></div>';
+ const photo=url?'<div class="premium-item-media">'+photoLink+'</div>':'',details='<div class="premium-item-details">'+title+price+copy+offerCountdown(i,key,true)+'</div>',tools='<div class="premium-item-tools">'+catalogueTools(actions,visit)+'</div>',body='<div class="premium-item-body">'+details+tools+'</div>',avatar=(url&&profileImage(b.logo,'premium-post-avatar',b.name))||'<span class="premium-post-avatar premium-post-initial">'+esc(b.name.trim().slice(0,1))+'</span>',postHead='<div class="premium-post-head">'+avatar+'<strong>'+esc(b.name)+'</strong></div>';
  let html;
  switch(kind){
  case 'aperture-house':html=(url?'<div class="aperture-item-photo">'+photoLink+'</div>':'')+'<div class="aperture-item-copy">'+details+tools+'</div>';break;
@@ -808,40 +809,40 @@ function sigItem(b,i,index,mode){const key=b.slug+'/'+i[0],url=safeWeb(i[6]),pho
 // Routes, pricing, offers and actions still work when a visual layout has no media.
 if(!url&&!Object.hasOwn(premiumInteriorMap,mode)&&!textCatalogueModes.has(mode)){
  const cls=proTemplateIds.includes(mode)?'pro-item pro-item-'+mode:'sig-item-'+mode;
- return '<article class="sig-item '+cls+' no-photo catalogue-text-only" data-offer-item="'+esc(key)+'"><div class="catalogue-text-body">'+title+price+copy+offerCountdown(i,key,true)+'<div class="new-template-tools">'+actions+visit+'</div></div>'+note+'</article>';
+ return '<article class="sig-item '+cls+' no-photo catalogue-text-only" data-offer-item="'+esc(key)+'"><div class="catalogue-text-body">'+title+price+copy+offerCountdown(i,key,true)+'<div class="new-template-tools">'+catalogueTools(actions,visit)+'</div></div>'+note+'</article>';
 }
 if(Object.hasOwn(premiumInteriorMap,mode))return premiumCatalogueItem(b,i,index,mode,{photoLink,title,price,actions,copy,note,visit,num,url,key});
 let inner;
 if(proTemplateIds.includes(mode)||mode==='featured-pro'||mode==='menu-pro'){
-const isMenu=mode==='menu-pro',showImage=!!url&&(!isMenu||url);return '<article class="sig-item pro-item pro-item-'+mode+(url?' has-photo':' no-photo')+'" data-offer-item="'+esc(key)+'">'+(showImage?photoLink:'')+'<div class="pro-item-body"><div class="pro-item-title-row">'+title+price+'</div>'+copy+'<div class="pro-item-tools">'+actions+visit+'</div></div>' +note+'</article>';
+const isMenu=mode==='menu-pro',showImage=!!url&&(!isMenu||url);return '<article class="sig-item pro-item pro-item-'+mode+(url?' has-photo':' no-photo')+'" data-offer-item="'+esc(key)+'">'+(showImage?photoLink:'')+'<div class="pro-item-body"><div class="pro-item-title-row">'+title+price+'</div>'+copy+'<div class="pro-item-tools">'+catalogueTools(actions,visit)+'</div></div>' +note+'</article>';
 }
 switch(mode){
-case 'editorial':inner='<div class="editorial-photo">'+photoLink+'</div><div class="editorial-text">'+num+title+copy+'<div class="sig-card-footer">'+price+actions+visit+'</div></div>';break;
-case 'bloom':inner='<div class="boutique-photo">'+photoLink+'</div><div class="boutique-info">'+title+price+copy+actions+visit+'</div>';break;
-case 'atelier':inner='<figure class="portfolio-figure">'+photoLink+'<figcaption><div>'+title+copy+'</div><div class="portfolio-caption-price">'+price+actions+visit+'</div></figcaption></figure>';break;
-case 'ticket':inner='<div class="menu-item-main"><div class="menu-item-name">'+title+'<span class="menu-dots"></span>'+price+'</div>'+copy+'<div class="menu-item-tools">'+actions+visit+'</div></div>'+(url?photoLink:'');break;
-case 'industrial':inner='<div class="service-heading-v2">'+num+title+'</div><div class="service-content-v2"><div class="service-text-v2">'+price+copy+'</div>'+(url?'<div class="service-image-v2">'+photoLink+'</div>':'')+'</div><div class="service-footer-v2">'+actions+visit+'</div>';break;
+case 'editorial':inner='<div class="editorial-photo">'+photoLink+'</div><div class="editorial-text">'+num+title+copy+'<div class="sig-card-footer">'+price+catalogueTools(actions,visit)+'</div></div>';break;
+case 'bloom':inner='<div class="boutique-photo">'+photoLink+'</div><div class="boutique-info">'+title+price+copy+catalogueTools(actions,visit)+'</div>';break;
+case 'atelier':inner='<figure class="portfolio-figure">'+photoLink+'<figcaption><div>'+title+copy+'</div><div class="portfolio-caption-price">'+price+catalogueTools(actions,visit)+'</div></figcaption></figure>';break;
+case 'ticket':inner='<div class="menu-item-main"><div class="menu-item-name">'+title+'<span class="menu-dots"></span>'+price+'</div>'+copy+'<div class="menu-item-tools">'+catalogueTools(actions,visit)+'</div></div>'+(url?photoLink:'');break;
+case 'industrial':inner='<div class="service-heading-v2">'+num+title+'</div><div class="service-content-v2"><div class="service-text-v2">'+price+copy+'</div>'+(url?'<div class="service-image-v2">'+photoLink+'</div>':'')+'</div><div class="service-footer-v2">'+catalogueTools(actions,visit)+'</div>';break;
 
-case 'linkpage':inner=(url?'<div class="digital-card-photo-v2">'+photoLink+'</div>':'')+(activePackages(i)?'<div class="digital-card-link-v2"><div class="digital-card-copy-v2">'+title+price+'</div></div>':link('<div class="digital-card-copy-v2"><h3>'+esc(itemName(i))+recommendationBadges(b.design,i[0])+'</h3>'+price+'</div>'+(visit?'<svg class="icon digital-card-arrow-v2" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>':''),'digital-card-link-v2'))+'<div class="digital-card-actions-v2">'+copy+actions+visit+'</div>';break;
-case 'pricelist':inner='<div class="pricelist-entry">'+title+copy+'</div><div class="pricelist-price">'+price+'</div><div class="pricelist-controls">'+actions+visit+'</div>';break;
-case 'accordion':inner='<details class="accordion-item"><summary><div class="accordion-summary"><h3>'+esc(itemName(i))+recommendationBadges(b.design,i[0])+'</h3>'+price+'</div><svg class="icon accordion-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="accordion-body">'+(url?photoLink:'')+'<div class="new-template-tools">'+actions+'</div></div></details>'+copy+visit;break;
-case 'poster':inner='<div class="poster-item-image">'+photoLink+'<div class="poster-caption">'+title+price+'</div></div>'+copy+'<div class="new-template-tools poster-actions">'+visit+actions+'</div>';break;
-case 'timeline':inner='<div class="timeline-node">'+num+'</div><div class="timeline-content">'+title+price+copy+(url?photoLink:'')+'<div class="new-template-tools">'+visit+actions+'</div></div>';break;
-case 'splitview':inner=(url?'<div class="duet-image-v2">'+photoLink+'</div>':'')+'<div class="duet-copy-v2">'+title+price+copy+'</div><div class="duet-footer-v2">'+actions+visit+'</div>';break;
-case 'dealbook':inner='<div class="dealbook-price">'+price+'</div><div class="dealbook-item-info">'+(url?photoLink:'')+'<div>'+title+copy+'</div></div>'+offerCountdown(i,key,true)+'<div class="new-template-tools">'+visit+actions+'</div>';break;
-case 'categoryindex':inner='<div class="directory-item-main">'+(url?photoLink:'')+'<div>'+title+price+copy+'</div></div><div class="new-template-tools">'+actions+visit+'</div>';break;
+case 'linkpage':inner=(url?'<div class="digital-card-photo-v2">'+photoLink+'</div>':'')+(activePackages(i)?'<div class="digital-card-link-v2"><div class="digital-card-copy-v2">'+title+price+'</div></div>':link('<div class="digital-card-copy-v2"><h3>'+esc(itemName(i))+recommendationBadges(b.design,i[0])+'</h3>'+price+'</div>'+(visit?'<svg class="icon digital-card-arrow-v2" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>':''),'digital-card-link-v2'))+'<div class="digital-card-actions-v2">'+copy+catalogueTools(actions,visit)+'</div>';break;
+case 'pricelist':inner='<div class="pricelist-entry">'+title+copy+'</div><div class="pricelist-price">'+price+'</div><div class="pricelist-controls">'+catalogueTools(actions,visit)+'</div>';break;
+case 'accordion':inner='<details class="accordion-item"><summary><div class="accordion-summary"><h3>'+esc(itemName(i))+recommendationBadges(b.design,i[0])+'</h3>'+price+'</div><svg class="icon accordion-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="accordion-body">'+(url?photoLink:'')+'</div></details>'+copy+catalogueTools(actions,visit);break;
+case 'poster':inner='<div class="poster-item-image">'+photoLink+'<div class="poster-caption">'+title+price+'</div></div>'+copy+'<div class="new-template-tools poster-actions">'+catalogueTools(actions,visit)+'</div>';break;
+case 'timeline':inner='<div class="timeline-node">'+num+'</div><div class="timeline-content">'+title+price+copy+(url?photoLink:'')+'<div class="new-template-tools">'+catalogueTools(actions,visit)+'</div></div>';break;
+case 'splitview':inner=(url?'<div class="duet-image-v2">'+photoLink+'</div>':'')+'<div class="duet-copy-v2">'+title+price+copy+'</div><div class="duet-footer-v2">'+catalogueTools(actions,visit)+'</div>';break;
+case 'dealbook':inner='<div class="dealbook-price">'+price+'</div><div class="dealbook-item-info">'+(url?photoLink:'')+'<div>'+title+copy+'</div></div>'+offerCountdown(i,key,true)+'<div class="new-template-tools">'+catalogueTools(actions,visit)+'</div>';break;
+case 'categoryindex':inner='<div class="directory-item-main">'+(url?photoLink:'')+'<div>'+title+price+copy+'</div></div><div class="new-template-tools">'+catalogueTools(actions,visit)+'</div>';break;
 
-case 'bento':inner=(url?'<div class="mosaic-image-v2">'+photoLink+'</div>':'')+'<div class="mosaic-copy-v2">'+title+price+copy+'</div><div class="mosaic-actions-v2">'+actions+visit+'</div>';break;
-case 'reel':inner='<div class="reel-exhibit">'+photoLink+'</div><div class="reel-caption">'+num+title+price+copy+'<div class="new-template-tools">'+visit+actions+'</div></div>';break;
-case 'socialfeed':inner='<div class="feed-post-head">'+(profileImage(b.logo,'feed-avatar',b.name)||'<span class="feed-avatar feed-initial">'+esc(b.name.trim().slice(0,1))+'</span>')+'<strong>'+esc(b.name)+'</strong></div>'+photoLink+'<div class="feed-post-content">'+actions+title+price+copy+visit+'</div>';break;
-case 'tabshop':inner='<div class="tabshop-item-image">'+photoLink+'</div><div class="tabshop-item-body">'+title+price+copy+'<div class="new-template-tools">'+visit+actions+'</div></div>';break;
-case 'searchbook':inner='<div class="searchbook-result">'+title+copy+price+'</div>'+(url?photoLink:'')+'<div class="searchbook-result-tools">'+visit+actions+'</div>';break;
-case 'gazette':inner='<div class="gazette-article-meta">'+num+price+'</div>'+title+(url?photoLink:'')+copy+'<div class="gazette-article-footer">'+visit+actions+'</div>';break;
-case 'quickgrid':inner='<div class="quickgrid-item-icon">'+photoLink+'</div>'+title+price+copy+actions+visit;break;
-case 'alphabet':inner='<div class="alphabet-item-title">'+title+copy+'</div><div class="alphabet-item-price">'+price+'</div><div class="alphabet-item-actions">'+actions+visit+'</div>';break;
-case 'contactsheet':inner='<div class="contactsheet-frame">'+photoLink+'<span class="contactsheet-number">'+String(index+1).padStart(2,'0')+'</span></div><div class="contactsheet-caption">'+title+price+copy+actions+visit+'</div>';break;
-case 'pages':inner='<div class="book-item-head">'+num+title+'</div><div class="book-item-body">'+photoLink+'<div>'+price+copy+'</div></div><div class="book-item-footer">'+visit+actions+'</div>';break;
-default:inner='<div class="collection-photo">'+photoLink+'</div><div class="collection-info">'+title+price+copy+actions+visit+'</div>';
+case 'bento':inner=(url?'<div class="mosaic-image-v2">'+photoLink+'</div>':'')+'<div class="mosaic-copy-v2">'+title+price+copy+'</div><div class="mosaic-actions-v2">'+catalogueTools(actions,visit)+'</div>';break;
+case 'reel':inner='<div class="reel-exhibit">'+photoLink+'</div><div class="reel-caption">'+num+title+price+copy+'<div class="new-template-tools">'+catalogueTools(actions,visit)+'</div></div>';break;
+case 'socialfeed':inner='<div class="feed-post-head">'+(profileImage(b.logo,'feed-avatar',b.name)||'<span class="feed-avatar feed-initial">'+esc(b.name.trim().slice(0,1))+'</span>')+'<strong>'+esc(b.name)+'</strong></div>'+photoLink+'<div class="feed-post-content">'+title+price+copy+catalogueTools(actions,visit)+'</div>';break;
+case 'tabshop':inner='<div class="tabshop-item-image">'+photoLink+'</div><div class="tabshop-item-body">'+title+price+copy+'<div class="new-template-tools">'+catalogueTools(actions,visit)+'</div></div>';break;
+case 'searchbook':inner='<div class="searchbook-result">'+title+copy+price+'</div>'+(url?photoLink:'')+'<div class="searchbook-result-tools">'+catalogueTools(actions,visit)+'</div>';break;
+case 'gazette':inner='<div class="gazette-article-meta">'+num+price+'</div>'+title+(url?photoLink:'')+copy+'<div class="gazette-article-footer">'+catalogueTools(actions,visit)+'</div>';break;
+case 'quickgrid':inner='<div class="quickgrid-item-icon">'+photoLink+'</div>'+title+price+copy+catalogueTools(actions,visit);break;
+case 'alphabet':inner='<div class="alphabet-item-title">'+title+copy+'</div><div class="alphabet-item-price">'+price+'</div><div class="alphabet-item-actions">'+catalogueTools(actions,visit)+'</div>';break;
+case 'contactsheet':inner='<div class="contactsheet-frame">'+photoLink+'<span class="contactsheet-number">'+String(index+1).padStart(2,'0')+'</span></div><div class="contactsheet-caption">'+title+price+copy+catalogueTools(actions,visit)+'</div>';break;
+case 'pages':inner='<div class="book-item-head">'+num+title+'</div><div class="book-item-body">'+photoLink+'<div>'+price+copy+'</div></div><div class="book-item-footer">'+catalogueTools(actions,visit)+'</div>';break;
+default:inner='<div class="collection-photo">'+photoLink+'</div><div class="collection-info">'+title+price+copy+catalogueTools(actions,visit)+'</div>';
 }
 return '<article class="sig-item sig-item-'+mode+(url?' has-photo':' no-photo')+'" data-offer-item="'+esc(key)+'">'+inner +note+'</article>'}
 function signatureGroups(items){const groups=new Map();for(const i of items){const g=groupOf(i),key=g?.[0]||'other';if(!groups.has(key))groups.set(key,{key,label:g?groupLabel(g):tr('Altele','Другое','Other'),items:[]});groups.get(key).items.push(i)}return [...groups.values()]}
@@ -986,9 +987,10 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
                   <div class="flex items-baseline justify-between border-b border-[#C9A66B]/20 pb-[1.8cqw] gap-3 agency-row${item.photoMarkup?' agency-has-photo':''}" data-offer-item="${item.key||''}">${item.allergenIndicator||''}${item.photoMarkup||''}
                     <div>
                       <span class="font-cormorant text-[3.2cqw] font-semibold text-[#F5F2EB]">${item.name}</span>
-                      <p class="text-[2cqw] text-[#9E988D]">${item.desc}</p>${item.actions||''}
+                      <p class="text-[2cqw] text-[#9E988D]">${item.desc}</p>
                     </div>
                     <span class="text-[2.7cqw] font-semibold text-[#C9A66B] shrink-0">${item.price}</span>
+                    ${item.actions||''}
                   </div>
                 `).join('')}
               </div>
@@ -1039,12 +1041,13 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
                   <div class="py-[2.2cqw] first:pt-0 last:pb-0 flex items-center justify-between gap-3 agency-row${item.photoMarkup?' agency-has-photo':''}" data-offer-item="${item.key||''}">${item.allergenIndicator||''}${item.photoMarkup||''}
                     <div class="flex-1">
                       <h4 class="font-playfair text-[3.1cqw] font-bold text-[#1E2D24]">${item.name}</h4>
-                      <p class="text-[2cqw] text-[#586D60] mt-0.5">${item.desc}</p>${item.actions||''}
+                      <p class="text-[2cqw] text-[#586D60] mt-0.5">${item.desc}</p>
                     </div>
                     <div class="flex items-center gap-[2.5cqw] shrink-0">
                       ${item.dur?`<span class="px-2 py-0.5 rounded-full bg-[#EFF3EE] text-[#5A7D65] text-[2cqw] font-semibold">${item.dur}</span>`:''}
                       <span class="text-[2.8cqw] font-bold text-[#1E2D24] min-w-[13cqw] text-right">${item.price}</span>
                     </div>
+                    ${item.actions||''}
                   </div>
                 `).join('')}
               </div>
@@ -1100,9 +1103,10 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
                   <div class="border-b border-dashed border-[#D6C9B8] pb-[1.8cqw] flex items-baseline justify-between gap-3 agency-row${item.photoMarkup?' agency-has-photo':''}" data-offer-item="${item.key||''}">${item.allergenIndicator||''}${item.photoMarkup||''}
                     <div>
                       <h5 class="font-playfair text-[3cqw] font-bold text-[#2B1D16]">${item.name}</h5>
-                      <p class="font-mono-code text-[1.9cqw] text-[#7A6154] mt-0.5">${item.notes}</p>${item.actions||''}
+                      <p class="font-mono-code text-[1.9cqw] text-[#7A6154] mt-0.5">${item.notes}</p>
                     </div>
                     <span class="font-mono-code text-[2.8cqw] font-bold text-[#C85A32] shrink-0">${item.price}</span>
+                    ${item.actions||''}
                   </div>
                 `).join('')}
               </div>
@@ -1164,10 +1168,11 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
                       <span class="font-mono-code text-[1.9cqw] font-bold px-1.5 py-0.5 rounded bg-[#0284C7]/10 text-[#0284C7] mt-0.5">${item.code}</span>
                       <div>
                         <h4 class="text-[2.8cqw] font-bold text-[#0F172A] leading-snug">${item.name}</h4>
-                        <p class="text-[2cqw] text-[#64748B]">${item.desc}</p>${item.actions||''}
+                        <p class="text-[2cqw] text-[#64748B]">${item.desc}</p>
                       </div>
                     </div>
                     <span class="text-[2.8cqw] font-extrabold text-[#0284C7] shrink-0">${item.price}</span>
+                    ${item.actions||''}
                   </div>
                 `).join('')}
               </div>
@@ -1288,10 +1293,11 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
                       <span class="font-mono-code text-[1.9cqw] font-bold bg-[#0A0A0A] text-white px-1.5 py-0.5 mt-0.5">${item.code}</span>
                       <div>
                         <h4 class="font-grotesk text-[2.9cqw] font-bold uppercase leading-tight">${item.name}</h4>
-                        <p class="text-[2cqw] text-[#525252]">${item.desc}</p>${item.actions||''}
+                        <p class="text-[2cqw] text-[#525252]">${item.desc}</p>
                       </div>
                     </div>
                     <span class="font-mono-code text-[2.8cqw] font-bold text-[#DC2626] shrink-0">${item.price}</span>
+                    ${item.actions||''}
                   </div>
                 `).join('')}
               </div>
@@ -1350,9 +1356,10 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
                         ${item.course?`<span class="text-[1.8cqw] font-bold tracking-[0.2em] text-[#D4A359]">${item.course}</span>`:''}
                         <h4 class="font-cormorant text-[3.2cqw] font-semibold text-[#FAF6F0]">${item.name}</h4>
                       </div>
-                      <p class="font-cormorant italic text-[2.4cqw] text-[#C8B9A6] mt-0.5">${item.wine}</p>${item.actions||''}
+                      <p class="font-cormorant italic text-[2.4cqw] text-[#C8B9A6] mt-0.5">${item.wine}</p>
                     </div>
                     <span class="font-cormorant text-[3.2cqw] font-bold text-[#D4A359] shrink-0">${item.price}</span>
+                    ${item.actions||''}
                   </div>
                 `).join('')}
               </div>
@@ -1416,9 +1423,10 @@ const agencySpecimens={"nordic-linen":{renderCover(t, d) {
                         <span class="font-mono-code text-[1.8cqw] font-bold text-[#8C6D46]">${item.code}</span>
                         <h4 class="font-grotesk text-[2.9cqw] font-bold">${item.name}</h4>
                       </div>
-                      <p class="text-[2cqw] text-[#5E5952] mt-0.5">${item.desc}</p>${item.actions||''}
+                      <p class="text-[2cqw] text-[#5E5952] mt-0.5">${item.desc}</p>
                     </div>
                     <span class="font-mono-code text-[2.6cqw] font-bold bg-[#1C1B1A] text-[#EAE8E3] px-2.5 py-1 shrink-0">${item.price}</span>
+                    ${item.actions||''}
                   </div>
                 `).join('')}
               </div>
@@ -1494,7 +1502,7 @@ function agencyCoverId(id){return agencyCoverMap[agencyCoverAliases[id]||id]||''
 function agencyTheme(id,p,colors){const style=agencyStyles.find(t=>t.id===id),map=style.palette.slice(0,3).map((v,i)=>'--ag-'+v.slice(1).toLowerCase()+':'+colors[i]);return styleVars(p,colors)+';'+map.join(';')}
 function agencyPlaceholder(b){return 'data:image/svg+xml,'+encodeURIComponent(art(b.cat).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '))}
 function agencyContact(b){return esc((b.contacts?.phones||[])[0]||'')}
-function agencyLiveData(b,d,items,section,side='inside',showNote=false){const photos=items.filter(i=>safeWeb(i[6])).map(i=>safeWeb(i[6])),fallback=agencyPlaceholder(b),category=text(categories[b.cat]||categories.other),tagline=contentText(b.headline)||contentText(b.desc)||'',brand=esc(b.name);const rows=items.map((i,n)=>{const key=b.slug+'/'+i[0],name=esc(itemName(i)),{excerpt,visit,link}=cataloguePreview(key,i),desc=esc(excerpt),sale=discountLabel(i),price='<span class="agency-price" data-item-price="'+esc(key)+'">'+itemPrice(i)+(sale?' <span class="discount-label" data-saving-key="'+esc(key)+'">'+esc(sale)+'</span>':'')+cataloguePackageAction(key,i)+offerCountdown(i,key,true)+'</span>';const image=safeWeb(i[6]),photoMarkup=image?'<span class="agency-product-photo"'+photoAttrs(key,i)+'><img src="'+esc(image)+'" alt="'+name+'" loading="lazy" decoding="async"></span>':'';return {key:esc(key),photoMarkup,name:link(name,'agency-item-title','span')+recommendationBadges(d,i[0]),titleOnly:link(name,'agency-item-title','span'),badges:recommendationBadges(d,i[0]),plainName:name,plainPrice:esc(i[3]==null?'':money(i[3])),desc,notes:desc,wine:desc,price,tag:esc(templateItemCopy(d,i[0],'itemTag',i[15]||i[8]||'')),dur:esc(templateItemCopy(d,i[0],'itemDuration','')),tier:esc(templateItemCopy(d,i[0],'itemTag',i[15]||i[8]||'')),course:esc(templateItemCopy(d,i[0],'itemTag',i[15]||i[8]||'')),badge:'',code:esc(templateItemCopy(d,i[0],'itemCode',String(n+1).padStart(2,'0'))),allergenIndicator:itemNoteIndicator(b,i),actions:visit+'<div class="agency-actions">'+allActions(key)+'</div>',photo:safeWeb(i[6])||fallback}});const isCover=side==='cover',primary=templateCopy(d,isCover?'coverTitle':'insideBrand',b.name),note=showNote?templateCopy(d,'note','').trim():'',secondary=showNote?templateCopy(d,'noteContact','').trim():'',contact1=templateCopy(d,'coverContact',(b.contacts?.phones||[])[0]||''),contact2=templateCopy(d,'coverContact2','');return {brand:esc(primary),eyebrow:esc(templateCopy(d,isCover?'coverCategory':'insideCategory',category)),tagline:esc(isCover?templateCopy(d,'coverSubtitle',tagline):''),city:esc(templateCopy(d,'coverCity',b.city||'')),section:esc(section===undefined?publicSectionTitle(d,'catalog'):section),note:esc(note),noteContact:esc(secondary),contact:isCover?[contact1,contact2].filter(Boolean).map(esc).join(' • '):esc(secondary),year:esc(templateCopy(d,'coverYear','')),initial:esc(primary.trim().slice(0,1)),extra:esc(templateCopy(d,'coverExtra','')),vertical:esc(templateCopy(d,'coverVertical','')),spec:esc(templateCopy(d,'coverSpec','')),coverBadge:esc(templateCopy(d,'coverBadge','')),stampTop:esc(templateCopy(d,'stampTop','')),stampMiddle:esc(templateCopy(d,'stampMiddle','')),stampBottom:esc(templateCopy(d,'stampBottom','')),featureLabel:recommendationLabel('featured'),currency:esc(templateCopy(d,'unitLabel','MDL')),items:rows,photos:{cover:safeWeb(d.coverImage)||safeWeb(b.coverPhoto)||fallback,p1:rows[0]?.photo||photos[0]||safeWeb(d.banner)||fallback,p2:rows[1]?.photo||photos[1]||photos[0]||fallback}}}
+function agencyLiveData(b,d,items,section,side='inside',showNote=false){const photos=items.filter(i=>safeWeb(i[6])).map(i=>safeWeb(i[6])),fallback=agencyPlaceholder(b),category=text(categories[b.cat]||categories.other),tagline=contentText(b.headline)||contentText(b.desc)||'',brand=esc(b.name);const rows=items.map((i,n)=>{const key=b.slug+'/'+i[0],name=esc(itemName(i)),{excerpt,visit,link}=cataloguePreview(key,i),desc=esc(excerpt),sale=discountLabel(i),price='<span class="agency-price" data-item-price="'+esc(key)+'">'+itemPrice(i)+(sale?' <span class="discount-label" data-saving-key="'+esc(key)+'">'+esc(sale)+'</span>':'')+cataloguePackageAction(key,i)+offerCountdown(i,key,true)+'</span>';const image=safeWeb(i[6]),photoMarkup=image?'<span class="agency-product-photo"'+photoAttrs(key,i)+'><img src="'+esc(image)+'" alt="'+name+'" loading="lazy" decoding="async"></span>':'';return {key:esc(key),photoMarkup,name:link(name,'agency-item-title','span')+recommendationBadges(d,i[0]),titleOnly:link(name,'agency-item-title','span'),badges:recommendationBadges(d,i[0]),plainName:name,plainPrice:esc(i[3]==null?'':money(i[3])),desc,notes:desc,wine:desc,price,tag:esc(templateItemCopy(d,i[0],'itemTag',i[15]||i[8]||'')),dur:esc(templateItemCopy(d,i[0],'itemDuration','')),tier:esc(templateItemCopy(d,i[0],'itemTag',i[15]||i[8]||'')),course:esc(templateItemCopy(d,i[0],'itemTag',i[15]||i[8]||'')),badge:'',code:esc(templateItemCopy(d,i[0],'itemCode',String(n+1).padStart(2,'0'))),allergenIndicator:itemNoteIndicator(b,i),actions:'<div class="agency-actions">'+catalogueTools(allActions(key),visit)+'</div>',photo:safeWeb(i[6])||fallback}});const isCover=side==='cover',primary=templateCopy(d,isCover?'coverTitle':'insideBrand',b.name),note=showNote?templateCopy(d,'note','').trim():'',secondary=showNote?templateCopy(d,'noteContact','').trim():'',contact1=templateCopy(d,'coverContact',(b.contacts?.phones||[])[0]||''),contact2=templateCopy(d,'coverContact2','');return {brand:esc(primary),eyebrow:esc(templateCopy(d,isCover?'coverCategory':'insideCategory',category)),tagline:esc(isCover?templateCopy(d,'coverSubtitle',tagline):''),city:esc(templateCopy(d,'coverCity',b.city||'')),section:esc(section===undefined?publicSectionTitle(d,'catalog'):section),note:esc(note),noteContact:esc(secondary),contact:isCover?[contact1,contact2].filter(Boolean).map(esc).join(' • '):esc(secondary),year:esc(templateCopy(d,'coverYear','')),initial:esc(primary.trim().slice(0,1)),extra:esc(templateCopy(d,'coverExtra','')),vertical:esc(templateCopy(d,'coverVertical','')),spec:esc(templateCopy(d,'coverSpec','')),coverBadge:esc(templateCopy(d,'coverBadge','')),stampTop:esc(templateCopy(d,'stampTop','')),stampMiddle:esc(templateCopy(d,'stampMiddle','')),stampBottom:esc(templateCopy(d,'stampBottom','')),featureLabel:recommendationLabel('featured'),currency:esc(templateCopy(d,'unitLabel','MDL')),items:rows,photos:{cover:safeWeb(d.coverImage)||safeWeb(b.coverPhoto)||fallback,p1:rows[0]?.photo||photos[0]||safeWeb(d.banner)||fallback,p2:rows[1]?.photo||photos[1]||photos[0]||fallback}}}
 function agencyApplyTheme(html,id){const p=agencyStyles.find(t=>t.id===id);return html.replace(/style="([^"]*)"/g,(_,s)=>'style="'+p.palette.slice(0,3).reduce((v,hex)=>v.replace(new RegExp(hex,'gi'),'var(--ag-'+hex.slice(1).toLowerCase()+','+hex+')'),s)+'"')}
 function agencyCoverRender(b,d,p,id){const data={...agencyLiveData(b,d,[],'','cover'),align:key=>coverTextAttrs(d,key)},html=agencyApplyTheme(agencySpecimens[id].renderCover({photos:data.photos},data),id);return '<span class="cover-v3 agency-frame agency-cover agency-fluid agency-cover-'+esc(id)+'" style="'+agencyTheme(id,p,d.coverColors)+'">'+html+'</span>'}
 function agencyCatalogueRender(b,items,p,id,section,showNote=false){const d=normalizedDesign(b.design),data=agencyLiveData(b,d,items,section,'inside',showNote),html=agencyApplyTheme(agencySpecimens[id].renderInterior({photos:data.photos},data),id);return '<div class="agency-frame agency-interior" style="'+agencyTheme(id,p,d.insideColors)+'">'+html+'</div>'}
