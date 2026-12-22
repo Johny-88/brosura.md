@@ -1875,7 +1875,10 @@ for(const width of [390,1440]){
   await expect(page.locator('.landing-hero-copy > h1')).toHaveText('Tot ce oferi, într-un singur link.');
   await expect(page.locator('.landing-hero .landing-phone-interior')).toHaveCount(1);
   await expect(page.locator('.landing-hero-copy')).not.toContainText(/\d+ lei/);
-  await expect(page.locator('.landing-plan-section')).toContainText('89 lei');
+  await expect(page.locator('.landing-plan-price strong')).toHaveText('99 lei');
+  await expect(page.locator('.landing-plan-price s')).toHaveText('169 lei');
+  await expect(page.locator('.landing-plan-section')).toContainText('Ofertă pe timp limitat');
+  await expect(page.locator('.landing-plan-section')).toContainText('pentru totdeauna');
   await expect(page.locator('.landing-plan-section')).toContainText('40 de zile gratuite');
   await expect(page.getByRole('heading',{name:'De ce ai nevoie de o broșură?'})).toBeVisible();
   await expect(page.locator('.landing-plan-included')).toContainText('Listare în directorul public Broșura.md');
