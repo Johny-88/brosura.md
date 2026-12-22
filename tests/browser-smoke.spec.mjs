@@ -2004,7 +2004,7 @@ test('Vitrine pairs a matted hero with a readable catalogue and matched cover',a
  await expect(page.locator('.premium-item-vitrine.no-photo')).toHaveCount(4);
  verify();
 });
-test('Carte uses a dedicated left price rail and wide photo bands with matched cover',async({page})=>{
+test('Selecta replaces Carte in place with an interactive catalogue index and independently selectable showcases',async({page})=>{
  const verify=await setup(page);
  await page.goto(origin+'/business');
  await page.getByRole('button',{name:'Explorează toate șabloanele'}).click();
@@ -2012,12 +2012,12 @@ test('Carte uses a dedicated left price rail and wide photo bands with matched c
  const preview=page.locator('.brochure-preview-overlay');
  await expect(preview.locator('.signature-carte h1')).toHaveText('Miez de Ceai');
  await expect(preview.locator('[data-landing-template-start]')).toHaveAttribute('href',/template=carte$/);
- expect(await page.evaluate(()=>[interiorCoverPairs.carte,availableTemplatePresets('inside').some(p=>p.id==='carte'),availableTemplatePresets('cover').some(p=>p.id==='cv-carte')])).toEqual(['cv-carte',true,true]);
+ expect(await page.evaluate(()=>[interiorCoverPairs.carte,availableTemplatePresets('inside').find(p=>p.id==='carte').name(),availableTemplatePresets('cover').some(p=>p.id==='cv-carte')])).toEqual(['cv-carte','Selecta',true]);
  for(const width of [320,390,1440]){
   await page.setViewportSize({width,height:880});
   await page.evaluate(()=>{
    const b=templateExampleBusiness('inside','carte'),id=interiorCoverPairs.carte,c=templateExampleBusiness('cover',id);
-   document.querySelector('.brochure-preview-scroll').innerHTML=signatureBrochure(b,true)+matchedCoverRender(c,c.design,coverPreset(id),true);
+   selectaSelections.clear();document.querySelector('.brochure-preview-scroll').innerHTML=signatureBrochure(b,true)+matchedCoverRender(c,c.design,coverPreset(id),true);
   });
   const root=preview.locator('.signature-carte'),cover=preview.locator('.mc-cv-carte'),rows=root.locator('.premium-item-carte');
   await expect(rows).toHaveCount(6);
@@ -2028,12 +2028,28 @@ test('Carte uses a dedicated left price rail and wide photo bands with matched c
   await cover.locator('.mc-photo img').scrollIntoViewIfNeeded();
   await expect.poll(()=>cover.locator('.mc-photo img').evaluate(i=>i.naturalWidth)).toBe(880);
   await root.locator('header.sig-hero').scrollIntoViewIfNeeded();
-  assertSeparatedToolbar(await root.locator('.brochure-header-tools').evaluate(measureSeparatedToolbar),'Carte at '+width);
-  expect(await rows.evaluateAll(ns=>ns.every(el=>{
-   const name=el.querySelector('.sig-item-title').getBoundingClientRect(),price=el.querySelector('.carte-rate').getBoundingClientRect(),s=getComputedStyle(el);
-   const body=el.querySelector('.carte-entry-body').getBoundingClientRect(),sheet=el.querySelector('.carte-sheet').getBoundingClientRect(),tools=el.querySelector('.premium-item-tools').getBoundingClientRect(),media=el.querySelector('.premium-item-media');
-   return price.right<=body.left+1&&name.left>=body.left&&price.height===sheet.height&&tools.top>=sheet.bottom-1&&Math.abs(tools.width-sheet.width)<=1&&(!media||media.getBoundingClientRect().width>=body.width-50)&&s.borderRadius==='0px'&&el.querySelectorAll('.page-actions button').length===4&&el.scrollWidth<=el.clientWidth+1;
-  }))).toBe(true);
+  assertSeparatedToolbar(await root.locator('.brochure-header-tools').evaluate(measureSeparatedToolbar),'Selecta at '+width);
+  for(const [kind,count] of [['products',4],['services',2]]){
+   const section=root.locator('.sig-section-'+kind),tabs=section.locator('.selecta-index-list button'),active=section.locator('.selecta-leaf:not([hidden])');
+   await expect(tabs).toHaveCount(count);
+   await expect(active).toHaveCount(1);
+   for(let n=0;n<count;n++){
+    const tab=tabs.nth(n),name=await tab.locator('.selecta-index-name').innerText();
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-pressed','true');
+    await expect(active.locator('h3')).toHaveText(name);
+    expect(await active.locator('.premium-item-carte').evaluate(el=>{
+     const box=el.getBoundingClientRect(),actions=[...el.querySelectorAll('.page-actions button')].map(x=>x.getBoundingClientRect()),media=el.querySelector('.premium-item-media');
+     return box.width>0&&actions.length===4&&actions.every(a=>a.width>0&&Math.abs(a.top-actions[0].top)<1&&a.right<=box.right+1)&&el.scrollWidth<=el.clientWidth+1&&(!media||media.getBoundingClientRect().width>=box.width-2);
+    })).toBe(true);
+   }
+   expect(await section.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  }
+  await expect(root.locator('.sig-section-products .selecta-leaf:not([hidden]) h3')).toHaveText('Ceainic ceramic');
+  // A same-page re-render preserves the selection rather than resetting to item one.
+  await page.evaluate(()=>{const b=templateExampleBusiness('inside','carte');document.querySelector('.brochure-preview-scroll').innerHTML=signatureBrochure(b,true)});
+  await expect(root.locator('.sig-section-products .selecta-leaf:not([hidden]) h3')).toHaveText('Ceainic ceramic');
+  await expect(root.locator('.sig-section-services .selecta-leaf:not([hidden]) h3')).toHaveText('Atelier de infuzare');
  }
  verify();
 });
