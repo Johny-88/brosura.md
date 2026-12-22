@@ -27,14 +27,14 @@ begin
  where r.business_id=business_introductory_trial.business_id;
  update private.business_billing b set trial_ends_at=elapsed_end where b.business_id=business_introductory_trial.business_id;
  first_receipt:=(private.affiliate_record_receipt(business_id,'early-'||suffix,'manual','standard',
-  (month_start-interval '1 month')::date,8900,elapsed_end-interval '1 second')->>'receipt_id')::uuid;
+  (month_start-interval '1 month')::date,9900,elapsed_end-interval '1 second')->>'receipt_id')::uuid;
  if exists(select 1 from private.affiliate_commissions where receipt_id=first_receipt) then raise exception 'Pre-trial-end receipt earned commission'; end if;
  next_receipt:=(private.affiliate_record_receipt(business_id,'first-paid-'||suffix,'maib','standard',
-  month_start,8900,elapsed_end)->>'receipt_id')::uuid;
- if not exists(select 1 from private.affiliate_commissions where receipt_id=next_receipt and paid_month_number=1 and amount_bani=890) then
+  month_start,9900,elapsed_end)->>'receipt_id')::uuid;
+ if not exists(select 1 from private.affiliate_commissions where receipt_id=next_receipt and paid_month_number=1 and amount_bani=990) then
   raise exception 'Expected month-one commission at trial end';
  end if;
  if (private.affiliate_record_receipt(business_id,'first-paid-'||suffix,'maib','standard',
-  month_start,8900,elapsed_end)->>'duplicate')::boolean is not true then raise exception 'Expected duplicate receipt detection'; end if;
+  month_start,9900,elapsed_end)->>'duplicate')::boolean is not true then raise exception 'Expected duplicate receipt detection'; end if;
 end $trial_test$;
 rollback;
