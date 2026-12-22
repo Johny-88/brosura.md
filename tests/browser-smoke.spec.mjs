@@ -1990,6 +1990,38 @@ test('Vitrine pairs a matted hero with a readable catalogue and matched cover',a
  await expect(page.locator('.premium-item-vitrine.no-photo')).toHaveCount(4);
  verify();
 });
+test('Carte uses a continuous price menu for products and services with matched cover',async({page})=>{
+ const verify=await setup(page);
+ await page.goto(origin+'/business');
+ await page.getByRole('button',{name:'Explorează toate șabloanele'}).click();
+ await page.getByRole('dialog',{name:'Toate șabloanele'}).locator('[data-key="inside:carte"]').click();
+ const preview=page.locator('.brochure-preview-overlay');
+ await expect(preview.locator('.signature-carte h1')).toHaveText('Miez de Ceai');
+ await expect(preview.locator('[data-landing-template-start]')).toHaveAttribute('href',/template=carte$/);
+ expect(await page.evaluate(()=>[interiorCoverPairs.carte,availableTemplatePresets('inside').some(p=>p.id==='carte'),availableTemplatePresets('cover').some(p=>p.id==='cv-carte')])).toEqual(['cv-carte',true,true]);
+ for(const width of [320,390,1440]){
+  await page.setViewportSize({width,height:880});
+  await page.evaluate(()=>{
+   const b=templateExampleBusiness('inside','carte'),id=interiorCoverPairs.carte,c=templateExampleBusiness('cover',id);
+   document.querySelector('.brochure-preview-scroll').innerHTML=signatureBrochure(b,true)+matchedCoverRender(c,c.design,coverPreset(id),true);
+  });
+  const root=preview.locator('.signature-carte'),cover=preview.locator('.mc-cv-carte'),rows=root.locator('.premium-item-carte');
+  await expect(rows).toHaveCount(6);
+  await expect(root.locator('.premium-item-carte.no-photo .premium-item-media')).toHaveCount(0);
+  await expect(root.locator('.premium-item-carte .discount-label')).toHaveCount(1);
+  await expect(root.locator('.premium-item-carte .pkg-badge')).toHaveCount(1);
+  await expect(cover).toHaveAttribute('data-matching-interior','carte');
+  await cover.locator('.mc-photo img').scrollIntoViewIfNeeded();
+  await expect.poll(()=>cover.locator('.mc-photo img').evaluate(i=>i.naturalWidth)).toBe(880);
+  await root.locator('header.sig-hero').scrollIntoViewIfNeeded();
+  assertSeparatedToolbar(await root.locator('.brochure-header-tools').evaluate(measureSeparatedToolbar),'Carte at '+width);
+  expect(await rows.evaluateAll(ns=>ns.every(el=>{
+   const name=el.querySelector('.sig-item-title').getBoundingClientRect(),price=el.querySelector('.carte-rate').getBoundingClientRect(),s=getComputedStyle(el);
+   return name.right<=price.left&&s.borderLeftWidth==='0px'&&s.borderRightWidth==='0px'&&s.borderRadius==='0px'&&el.querySelectorAll('.page-actions button').length===4;
+  }))).toBe(true);
+ }
+ verify();
+});
 test('Counterpoint is paired globally and keeps its header and programme rows readable',async({page})=>{
  const verify=await setup(page);
  await page.goto(origin+'/business');
