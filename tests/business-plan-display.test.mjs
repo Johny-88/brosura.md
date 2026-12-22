@@ -22,8 +22,9 @@ test('new business plan copy separates push from coming-soon Plus and payment re
 
 test('Business benefits and campaign copy keep internal sending intervals out of customer text',()=>{
  const landing=js.slice(js.indexOf('function business(){'),js.indexOf('function fitLandingPhones'));
- assert.match(landing,/Ce poți face cu broșura ta/);
- for(const label of ['Linkul rămâne același','Ссылка останется прежней','The link stays the same'])assert.ok(landing.includes(label));
+ assert.match(landing,/Ce poți face direct de pe telefon/);
+ assert.doesNotMatch(landing,/linkul rămâne același|ссылка оста[её]тся прежней|ссылка останется прежней|link stays the same/i);
+ for(const label of ['mini-site','мини-сайт','mini website','30 de secunde','30 секунд','30 seconds'])assert.ok(landing.includes(label));
  for(const name of ['campaignFrequencyPanel','billingCampaignBanner','businessNoticeConfirm','business']){
   const start=js.indexOf('function '+name+'(');
   assert.ok(start>=0);
