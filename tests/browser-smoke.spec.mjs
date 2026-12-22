@@ -2010,7 +2010,9 @@ test('Counterpoint is paired globally and keeps its header and programme rows re
   await expect(hero.locator('h1')).toHaveText('Atelier Arcuș');
   await expect.poll(()=>hero.locator('.counterpoint-photo img').evaluate(i=>i.naturalWidth)).toBe(880);
   await expect(cover).toHaveAttribute('data-matching-interior','counterpoint');
+  await cover.locator('.mc-photo img').scrollIntoViewIfNeeded();
   await expect.poll(()=>cover.locator('.mc-photo img').evaluate(i=>i.naturalWidth)).toBe(880);
+  await hero.scrollIntoViewIfNeeded();
   expect(await cover.evaluate(el=>{const a=el.querySelector('.mc-copy').getBoundingClientRect(),b=el.querySelector('.mc-photo').getBoundingClientRect();return a.right<=b.left&&b.width>0&&b.height>0})).toBe(true);
   await expect(root.locator('.premium-item-counterpoint')).toHaveCount(5);
   await expect(root.locator('.premium-item-counterpoint.no-photo .premium-item-media')).toHaveCount(0);
