@@ -1883,7 +1883,12 @@ for(const width of [390,1440]){
   await expect(page.getByRole('heading',{name:'De ce ai nevoie de Broșura.md?'})).toBeVisible();
   const why=page.locator('.landing-feature-section .landing-tool-grid');
   await expect(why.locator('article')).toHaveCount(6);
-  await expect(why).toContainText('s-au abonat la acel serviciu');
+  await expect(why).toContainText('o notificare direct pe telefon');
+  const cardColours=await why.locator('article').evaluateAll(cards=>cards.map(card=>{
+   const style=getComputedStyle(card);
+   return [style.backgroundColor,style.borderColor].join('/');
+  }));
+  expect(new Set(cardColours).size).toBe(1);
   await expect(why).toContainText('directorul public Broșura.md');
   await expect(why).not.toContainText('72 de ore');
   await expect(page.locator('.landing-plan-included')).toContainText('directorul public Broșura.md');
