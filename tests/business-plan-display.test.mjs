@@ -18,4 +18,15 @@ test('Business header displays the actual plan and only links to a published bro
  assert.match(draft,/data-action="logout"/);
 });
 
-test('new business plan copy separates push from coming-soon Plus and payment remains item-scoped',()=>{assert.ok(js.includes("<strong>99 lei</strong>"));assert.ok(js.includes("<s>169 lei</s>"));assert.ok(!js.includes("89 lei"));assert.ok(js.includes("40 de zile gratuite"));assert.ok(js.includes("one every 72 hours"));assert.ok(js.includes("can_push===true"));assert.ok(js.includes("billingUpgradeModal('sms')"));assert.ok(editor.includes('data-key="payments"'));assert.ok(!js.includes('workspace-payments'));assert.ok(!js.includes('Sending requires an SMS provider and payment activation.'));});
+test('new business plan copy separates push from coming-soon Plus and payment remains item-scoped',()=>{assert.ok(js.includes("<strong>99 lei</strong>"));assert.ok(js.includes("<s>169 lei</s>"));assert.ok(!js.includes("89 lei"));assert.ok(js.includes("40 de zile gratuite"));assert.ok(js.includes("can_push===true"));assert.ok(js.includes("billingUpgradeModal('sms')"));assert.ok(editor.includes('data-key="payments"'));assert.ok(!js.includes('workspace-payments'));assert.ok(!js.includes('Sending requires an SMS provider and payment activation.'));});
+
+test('Business benefits and campaign copy keep internal sending intervals out of customer text',()=>{
+ const landing=js.slice(js.indexOf('function business(){'),js.indexOf('function fitLandingPhones'));
+ assert.match(landing,/Ce poți face cu broșura ta/);
+ for(const label of ['Linkul rămâne același','Ссылка останется прежней','The link stays the same'])assert.ok(landing.includes(label));
+ for(const name of ['campaignFrequencyPanel','billingCampaignBanner','businessNoticeConfirm','business']){
+  const start=js.indexOf('function '+name+'(');
+  assert.ok(start>=0);
+  assert.doesNotMatch(name==='business'?landing:js.slice(start,js.indexOf('\n',start)),/72 (de ore|hours|час)/i);
+ }
+});
