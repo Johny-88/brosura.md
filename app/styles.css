@@ -2956,3 +2956,12 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .catalog-promo-choice:has(input:disabled){opacity:.52;cursor:not-allowed}
 .catalog-promo-choice:has([data-quick-packages]:checked){background:#f4edff;color:#5b278b;border-color:#c8a7ef}
 #quick-packages summary{cursor:pointer;font-size:14px}
+
+.business-landing .landing-feature-section .landing-tool-grid>article:nth-child(3){background:var(--land-panel);border-color:var(--land-gold)}
+@media(max-width:720px){
+ .business-landing .landing-feature-section .landing-tool-grid{grid-template-columns:1fr}
+ .business-landing .landing-tool-grid .landing-tool{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px 12px}
+ .business-landing .landing-tool-grid .landing-tool-icon,.business-landing .landing-tool-grid h3{margin:0}
+ .business-landing .landing-tool-grid h3{font-size:16px}
+ .business-landing .landing-tool-grid p{grid-column:1/-1;font-size:14px;line-height:1.55}
+}
