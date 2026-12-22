@@ -1881,7 +1881,7 @@ for(const width of [390,1440]){
   await expect(page.locator('.landing-plan-section')).toContainText('pentru totdeauna');
   await expect(page.locator('.landing-plan-section')).toContainText('40 de zile gratuite');
   await expect(page.getByRole('heading',{name:'De ce ai nevoie de o broșură?'})).toBeVisible();
-  await expect(page.locator('.landing-plan-included')).toContainText('te pot găsi pe Broșura.md');
+  await expect(page.locator('.landing-plan-included')).toContainText('directorul public Broșura.md');
   await expect(page.locator('.landing-plan-section')).not.toContainText('72 de ore');
   await expect(page.locator('.landing-plan-included li')).toHaveCount(7);
   await expect(page.locator('.landing-showcase-grid .landing-phone-window')).toHaveCount(3);
