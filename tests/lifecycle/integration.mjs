@@ -25,6 +25,11 @@ before(async()=>{
  await exec(read("../../sql/20261221163500_quick_packages.sql"));
  await exec(read('../../sql/20261220195000_item_photos.sql').split('-- Update installed functions')[0]);
 
+ await exec('create schema cron;create table cron.job(jobid bigint,jobname text);create table cron.job_run_details(jobid bigint,start_time timestamptz,status text)');
+ await exec(read('../../sql/20261213230000_issue_centre.sql'));
+ await exec(read('../../sql/20261213230100_issue_centre_hardening.sql'));
+ await exec(read('../../sql/20261222085000_media_cleanup.sql'));
+
 });
 after(()=>pg.close());
 function scenario(title,fn){test(title,async()=>{
@@ -105,10 +110,10 @@ scenario('missing worker heartbeat blocks destructive business action',async()=>
  await assert.rejects(act('delete',await review('business',4)),/blocked/);
 });
 scenario('one business only, same owner preserved, foreign keys and scoped storage retry',async()=>{
+ await exec("insert into storage.objects(id,owner_id,name) select gen_random_uuid(),owner_id,replace(name,'"+id(4)+"','"+id(5)+"') from storage.objects");
  await exec(`update items set image_url='cover.jpg',extra_images=jsonb_build_array('https://eyzcrtrnpngixcpdvzlg.supabase.co/storage/v1/object/public/brochure-images/${id(1)}/'||business_id||'/${id(71)}.jpg'),price=100,packages='{"unit":"piece","rows":[{"qty":2,"total":180}]}';
  update brosura_workspace_drafts set item_patches='{"draft":{"packages":{"unit":"piece","rows":[{"qty":3,"total":240}]}}}'`);
  await exec("insert into private.access_audit(id,business_id) values(gen_random_uuid(),'"+id(4)+"');insert into private.billing_notes(id,business_id) values(gen_random_uuid(),'"+id(4)+"');insert into private.sms_jobs(id,campaign_id,user_id,status) values(gen_random_uuid(),'"+id(9)+"','"+id(2)+"','queued')");
- await exec("insert into storage.objects(id,owner_id,name) select gen_random_uuid(),owner_id,replace(name,'"+id(4)+"','"+id(5)+"') from storage.objects");
  const p=await review('business',4);
  assert.equal(p.counts.media,1);
  assert.equal((await act('delete',p)).state,'pending');
@@ -302,4 +307,140 @@ for(const [name,change] of Object.entries({
  await exec("update businesses set published=true,access_status='active';update items set published=true,moderation_hidden=false,price=100;"+change);
  const p={unit:'piece',rows:[{qty:2,total:name==='invalid'?201:175}],...(name==='expired'?{end:'2020-01-01T00:00:00.000Z'}:{})};
  await assert.rejects(scalar('select public.brosura_quick_packages_v1($1,$2,100,$4,$3)',[id(4),id(name==='foreignItem'?8:7),JSON.stringify(p),name==='stalePackages'?JSON.stringify(p):null]),/permitted|changed|Invalid package/);
+});
+
+const mediaKey=(n=71,ext='jpg')=>[id(1),id(4),id(n)+'.'+ext].join('/');
+const mediaUrl=(...a)=>'https://eyzcrtrnpngixcpdvzlg.supabase.co/storage/v1/object/public/brochure-images/'+mediaKey(...a);
+const video=mediaUrl(72,'mp4'),image=mediaUrl();
+async function prepareMedia(){
+ await exec(`set mock.role='service_role';update businesses set access_status='active';
+ insert into storage.objects(id,name,owner_id) values(gen_random_uuid(),'${mediaKey(72,'mp4')}','${id(1)}');
+ update brosura_workspace_drafts set business_patch='{"brochure_content":{"videos":["${video}"]}}' where business_id='${id(4)}'`);
+}
+const removeDraft=()=>exec("update brosura_workspace_drafts set business_patch='{}' where business_id='"+id(4)+"'");
+const simulateStorage=key=>pg.query('delete from storage.objects where name=$1',[key]);
+scenario('media removal uses scoped worker, verifies partial success and reports only fixed storage errors',async()=>{
+ await prepareMedia();
+ await exec(`update businesses set logo_url='${image}' where id='${id(4)}';update businesses set logo_url=null where id='${id(4)}'`);
+ await removeDraft();
+ await size('private.media_cleanup',2);
+ const job=await worker('take');
+ assert.deepEqual(job.paths.sort(),[mediaKey(),mediaKey(72,'mp4')]);
+ assert.equal(job.business,id(4));assert.equal(job.owner,id(1));
+ assert.deepEqual(await worker('take'),{});
+ await simulateStorage(mediaKey());
+ await worker('ack',{id:job.id,lease:job.lease});
+ await size('private.media_cleanup where failed and due>now()',1);
+ await size("private.ops_incidents where code='storage_error' and occurrences=1",1);
+ const issues=async()=> (await scalar('select public.admin_issue_centre()')).issues.map(x=>x.code);
+ assert.ok((await issues()).includes('media_cleanup_pending'));
+ assert.ok((await issues()).includes('storage_error'));
+ await exec('update private.media_cleanup set due=now()');
+ const next=await worker('take');
+ assert.deepEqual(next.paths,[mediaKey(72,'mp4')]);
+ await simulateStorage(next.paths[0]);
+ await worker('ack',next);
+ await size('private.media_cleanup',0);
+ await size('storage.objects',0);
+ assert.ok(!(await issues()).includes('media_cleanup_pending'));
+ await assert.rejects(worker('ack',job),/Stale lease/);
+});
+scenario('draft removal protects published video and a restored draft cancels queued removal',async()=>{
+ await prepareMedia();
+ await exec(`update businesses set brochure_content='{"videos":["${video}"]}' where id='${id(4)}'`);
+ await removeDraft();
+ assert.deepEqual(await worker('take'),{});
+ await exec(`update businesses set brochure_content='{}' where id='${id(4)}';
+ update brosura_workspace_drafts set business_patch='{"brochure_content":{"videos":["${video}"]}}' where business_id='${id(4)}'`);
+ await size('private.media_cleanup',0);
+ await removeDraft();
+ const j=await worker('take');
+ assert.deepEqual(j.paths,[mediaKey(72,'mp4')]);
+ await assert.rejects(exec(`update businesses set brochure_content='{"videos":["${video}"]}' where id='${id(4)}'`),/Media unavailable/);
+});
+scenario('media cleanup protects galleries, comparisons, saved design and item drafts until last use',async()=>{
+ await prepareMedia();
+ await exec(`update businesses set cover_url='${image}',design='{"banner":"${image}"}',
+ brochure_content='{"gallery":["${image}"],"comparisons":[{"before":"${image}"}]}' where id='${id(4)}';
+ insert into brochure_design_drafts(business_id,design) values('${id(4)}','{"coverImage":"${image}"}');
+ update items set image_url='${image}',published=false where id='${id(7)}';
+ update brosura_workspace_drafts set item_patches='{"${id(7)}":{"extra_images":["${image}"]}}' where business_id='${id(4)}';
+ update businesses set cover_url=null,design='{}',brochure_content='{}' where id='${id(4)}'`);
+ assert.deepEqual(await worker('take'),{});
+ await exec("update items set deleted_at=now() where id='"+id(7)+"'");
+ assert.deepEqual(await worker('take'),{});
+ await exec("delete from brochure_design_drafts");
+ assert.deepEqual(await worker('take'),{});
+ await exec("update brosura_workspace_drafts set item_patches='{}'");
+ assert.deepEqual((await worker('take')).paths,[mediaKey()]);
+});
+scenario('inactive businesses, expired leases, retry and storage ownership mismatch',async()=>{
+ await prepareMedia();await removeDraft();
+ await exec("update businesses set access_status='paused' where id='"+id(4)+"'");
+ assert.deepEqual(await worker('take'),{});
+ await exec("update businesses set access_status='active';update private.media_cleanup set due=now()");
+ const job=await worker('take');await worker('fail',job);
+ await size('private.media_cleanup where failed',1);
+ await exec('update private.media_cleanup set due=now()');
+ assert.ok((await worker('take')).lease);
+ await exec('update private.media_cleanup set due=now()');
+ assert.deepEqual(await worker('take'),{});
+ await exec("update storage.objects set owner_id='"+id(3)+"';update private.media_cleanup set due=now()");
+ assert.deepEqual(await worker('take'),{});
+ await size('storage.objects',2);
+ await size('private.media_cleanup where failed',1);
+});
+scenario('media queue is private and cascades to the existing account cleanup flow',async()=>{
+ await prepareMedia();await removeDraft();
+ await size('private.media_cleanup',1);
+ for(const role of ['anon','authenticated']){
+  assert.equal(await scalar("select has_function_privilege('"+role+"','private.dispatch_cleanup(text,jsonb)','execute')"),false);
+  assert.equal(await scalar("select has_table_privilege('"+role+"','private.media_cleanup','select')"),false);
+ }
+ await exec("set mock.role='authenticated'");
+ const p=await review('business',4);
+ await act('delete',p);
+ await size('private.media_cleanup',0);
+ await size('private.account_cleanup',1);
+ await size("businesses where id='"+id(5)+"'",1);
+ await size("auth.users where id='"+id(1)+"'",1);
+ await assert.rejects(worker('take'),/Worker only/);
+});
+scenario('cross-business references and rolled back edits prevent physical deletion',async()=>{
+ await prepareMedia();
+ await exec('savepoint undo');await removeDraft();await exec('rollback to undo');
+ await size('private.media_cleanup',0);
+ await exec(`update businesses set brochure_content='{"videos":["${video}"]}' where id='${id(5)}'`);
+ await removeDraft();assert.deepEqual(await worker('take'),{});
+ await size('storage.objects',2);
+ await size('private.media_cleanup',0);
+});
+scenario('media cleanup never accepts a stale retry or a replacement object',async()=>{
+ await prepareMedia();await removeDraft();
+ await exec('update storage.objects set id=gen_random_uuid()');
+ assert.deepEqual(await worker('take'),{});
+ await size('private.media_cleanup where failed',1);
+ await size('storage.objects',2);
+});
+
+scenario('worker adapter removes only the detached MP4 from a disposable local bucket',async()=>{
+ const {runCleanup}=await import('../../supabase/functions/account-cleanup/worker.mjs');
+ const {mkdtempSync,writeFileSync,existsSync,unlinkSync,rmSync}=await import('node:fs');
+ const {tmpdir}=await import('node:os'),{join}=await import('node:path');
+ const dir=mkdtempSync(join(tmpdir(),'media-test-')),mp4=join(dir,'clip.mp4'),keep=join(dir,'image.jpg');
+ try{
+  writeFileSync(mp4,'synthetic video');writeFileSync(keep,'synthetic image');
+  await prepareMedia();
+  await exec(`update businesses set logo_url='${image}' where id='${id(4)}'`);
+  await removeDraft();
+  await runCleanup(worker,async paths=>{
+   assert.deepEqual(paths,[mediaKey(72,'mp4')]);
+   unlinkSync(mp4);
+   await simulateStorage(paths[0]);
+  });
+  assert.ok(existsSync(keep)&&!existsSync(mp4));
+  await size('storage.objects',1);await size('private.media_cleanup',0);
+  await runCleanup(worker,async()=>assert.fail('unexpected second delete'));
+  await size('private.ops_incidents',0);
+ }finally{rmSync(dir,{recursive:true,force:true})}
 });

@@ -186,6 +186,7 @@ function issueLabels(){return {
  payout_overdue:ad('Retrageri restante peste 7 zile','Выплаты ожидают более 7 дней','Payouts pending over 7 days'),
  deletion_failed:ad('Ștergere incompletă','Удаление не завершено','Account cleanup failed'),
  deletion_stalled:ad('Ștergere întârziată','Задержка удаления','Account cleanup overdue'),
+ media_cleanup_pending:ad('Fișiere în așteptarea ștergerii','Файлы ожидают удаления','Media deletion delayed'),
  cleanup_worker:ad('Serviciu media fără semnal','Нет сигнала очистки','Media cleanup heartbeat stale'),
  cleanup_disabled:ad('Ștergere dezactivată','Удаление отключено','Account deletion disabled'),
  scheduler_failures:ad('Erori planificator · 24h','Ошибки планировщика · 24ч','Scheduler failures · 24h'),

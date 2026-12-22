@@ -41,3 +41,11 @@ The account list provides direct Edit/manage, Suspend/Unsuspend, Block email (pe
 
 ## Administrative profile corrections
 Edit/manage now displays actual profile information. Edits are restricted to names (personal/business/affiliate), personal language, and business city; login email, verified contacts, referral identifiers, slug and financial settings are not writable here. Changes require the same MFA-authorized fresh snapshot token and are audited as edit without storing personal information. Admin identities remain protected; conflicting unpublished business name/city edits require resolution before correction. The underlying login, roles, publication status and billing are preserved.
+
+## Removing individual brochure files
+
+Apply 20261222085000_media_cleanup.sql after the Issue Centre, item photos and account worker. The existing account-cleanup schedule and scoped Storage API worker handle up to 20 detached files from one active business per idle run. Whole-account jobs have priority. Paused businesses defer work. Deleting a business cascades its pending media rows and the account worker takes over the entire prefix.
+
+The queue only accepts removals from tracked media fields. A saved change can release a draft-only file. Published media stays until publication removes its last reference. We check businesses, active and hidden catalogue records, workspace patches and saved designs before issuing a lease. The storage owner, business prefix and object identity must match. Changes are serialized by path and attaching a file already being removed requires refreshing the editor. A file still in use is skipped. No bucket-wide purge of historical or abandoned uploads runs.
+
+A failed deletion, expired lease or missing acknowledgement is reconciled against Storage. Remaining files retry with backoff up to an hour. Admin → Issue Centre → Storage shows failures and delays, with a live count capped at 501 and the existing 30-day aggregate error counter. Inspect permissions, heartbeat and object ownership for repeated failures. Avoid manual SQL deletion of storage metadata. Completed queue entries are removed. Backups follow their own retention schedule.
