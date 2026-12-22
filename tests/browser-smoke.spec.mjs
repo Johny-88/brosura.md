@@ -1990,7 +1990,7 @@ test('Vitrine pairs a matted hero with a readable catalogue and matched cover',a
  await expect(page.locator('.premium-item-vitrine.no-photo')).toHaveCount(4);
  verify();
 });
-test('Carte uses a continuous price menu for products and services with matched cover',async({page})=>{
+test('Carte uses a dedicated left price rail and wide photo bands with matched cover',async({page})=>{
  const verify=await setup(page);
  await page.goto(origin+'/business');
  await page.getByRole('button',{name:'Explorează toate șabloanele'}).click();
@@ -2017,7 +2017,8 @@ test('Carte uses a continuous price menu for products and services with matched 
   assertSeparatedToolbar(await root.locator('.brochure-header-tools').evaluate(measureSeparatedToolbar),'Carte at '+width);
   expect(await rows.evaluateAll(ns=>ns.every(el=>{
    const name=el.querySelector('.sig-item-title').getBoundingClientRect(),price=el.querySelector('.carte-rate').getBoundingClientRect(),s=getComputedStyle(el);
-   return name.right<=price.left&&s.borderLeftWidth==='0px'&&s.borderRightWidth==='0px'&&s.borderRadius==='0px'&&el.querySelectorAll('.page-actions button').length===4;
+   const body=el.querySelector('.carte-entry-body').getBoundingClientRect(),sheet=el.querySelector('.carte-sheet').getBoundingClientRect(),tools=el.querySelector('.premium-item-tools').getBoundingClientRect(),media=el.querySelector('.premium-item-media');
+   return price.right<=body.left+1&&name.left>=body.left&&price.height===sheet.height&&tools.top>=sheet.bottom-1&&Math.abs(tools.width-sheet.width)<=1&&(!media||media.getBoundingClientRect().width>=body.width-50)&&s.borderRadius==='0px'&&el.querySelectorAll('.page-actions button').length===4&&el.scrollWidth<=el.clientWidth+1;
   }))).toBe(true);
  }
  verify();
