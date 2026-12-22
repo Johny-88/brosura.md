@@ -936,7 +936,7 @@ test('selectable templates preview the optional before-and-after demo except the
      const b=templateExampleBusiness(side,p.id),pairs=comparisons(b);
      root.innerHTML=brochure(b,false,true);
      const section=root.querySelector('.sig-section-comparison'),slider=section?.querySelector('[data-compare-handle]'),images=section?.querySelectorAll('.compare-stage img'),caption=section?.querySelector('.compare-demo-caption')?.textContent||'';
-     const separatePhotoFiles=['darkroom','lightwell','ink-current','vitrine'].includes(coverInteriorPairs[p.id]||p.id);
+     const separatePhotoFiles=['darkroom','lightwell','ink-current','vitrine','counterpoint'].includes(coverInteriorPairs[p.id]||p.id);
      out.push({id:p.id,side,locale,sections:b.design.sections.filter(k=>k==='comparison').length,pairs:pairs.length,demonstration:pairs.every(x=>x.demo===true&&(x.before!==x.after)===separatePhotoFiles&&!!x.before&&!!x.after),slider:slider?.getAttribute('role')==='slider'&&slider?.getAttribute('aria-valuenow')==='50',photos:images?.length===2&&(images[0].src!==images[1].src)===separatePhotoFiles,caption:caption.includes({ro:'Secțiunea este opțională. O poți elimina',ru:'Раздел необязателен. Вы можете удалить',en:'This section is optional. You can remove it'}[locale])&&caption.includes({ro:'propriile fotografii reale',ru:'собственные реальные фотографии',en:'your own real photographs'}[locale])});
     }
    }
@@ -1988,6 +1988,40 @@ test('Vitrine pairs a matted hero with a readable catalogue and matched cover',a
  await expect(page.locator('.vitrine-mat')).toHaveCount(0);
  await expect(page.locator('.vitrine-dock button')).toHaveCount(6);
  await expect(page.locator('.premium-item-vitrine.no-photo')).toHaveCount(4);
+ verify();
+});
+test('Counterpoint is paired globally and keeps its header and programme rows readable',async({page})=>{
+ const verify=await setup(page);
+ await page.goto(origin+'/business');
+ await page.getByRole('button',{name:'Explorează toate șabloanele'}).click();
+ await page.getByRole('dialog',{name:'Toate șabloanele'}).locator('[data-key="inside:counterpoint"]').click();
+ const preview=page.locator('.brochure-preview-overlay');
+ await expect(preview.locator('.signature-counterpoint h1')).toHaveText('Atelier Arcuș');
+ await expect(preview.locator('[data-landing-template-start]')).toHaveAttribute('href',/template=counterpoint$/);
+ const registry=await page.evaluate(()=>({inside:availableTemplatePresets('inside').filter(p=>p.id==='counterpoint').length,cover:availableTemplatePresets('cover').filter(p=>p.id==='cv-counterpoint').length,pair:interiorCoverPairs.counterpoint}));
+ expect(registry).toEqual({inside:1,cover:1,pair:'cv-counterpoint'});
+ for(const width of [320,390,1440]){
+  await page.setViewportSize({width,height:880});
+  await page.evaluate(()=>{
+   const b=templateExampleBusiness('inside','counterpoint'),id=interiorCoverPairs.counterpoint,c=templateExampleBusiness('cover',id);
+   document.querySelector('.brochure-preview-scroll').innerHTML=signatureBrochure(b,true)+matchedCoverRender(c,c.design,coverPreset(id),true);
+  });
+  const root=preview.locator('.signature-counterpoint'),hero=root.locator('header.sig-hero'),cover=preview.locator('.mc-cv-counterpoint');
+  await expect(hero.locator('h1')).toHaveText('Atelier Arcuș');
+  await expect.poll(()=>hero.locator('.counterpoint-photo img').evaluate(i=>i.naturalWidth)).toBe(880);
+  await expect(cover).toHaveAttribute('data-matching-interior','counterpoint');
+  await cover.locator('.mc-photo img').scrollIntoViewIfNeeded();
+  await expect.poll(()=>cover.locator('.mc-photo img').evaluate(i=>i.naturalWidth)).toBe(880);
+  await hero.scrollIntoViewIfNeeded();
+  expect(await cover.evaluate(el=>{const a=el.querySelector('.mc-copy').getBoundingClientRect(),b=el.querySelector('.mc-photo').getBoundingClientRect();return a.right<=b.left&&b.width>0&&b.height>0})).toBe(true);
+  await expect(root.locator('.premium-item-counterpoint')).toHaveCount(5);
+  await expect(root.locator('.premium-item-counterpoint.no-photo .premium-item-media')).toHaveCount(0);
+  assertSeparatedToolbar(await hero.locator('.brochure-header-tools').evaluate(measureSeparatedToolbar),'Counterpoint at '+width);
+  expect(await hero.evaluate(el=>{
+   const r=s=>el.querySelector(s).getBoundingClientRect();
+   return r('.counterpoint-identity').right<=r('.counterpoint-photo').left&&r('.counterpoint-dock').top>=r('.counterpoint-spread').bottom&&document.documentElement.scrollWidth<=innerWidth;
+  })).toBe(true);
+ }
  verify();
 });
 test('Vitrine can be opened from the public template picker',async({page})=>{
