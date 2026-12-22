@@ -66,8 +66,9 @@ function installCatalogueStyles(){
  [data-offer-item] .price:has(>:is(.pkg-badge,.discount-label)){font-size:14px!important;gap:3px;line-height:1.35}
  [data-offer-item] .price>.old-price{font-size:11px}
  [data-offer-item] .price>.discount-label{font-size:11px;padding:3px 4px}
- [data-offer-item] .price>button.pkg-badge{font-size:0;padding:4px 5px}
- [data-offer-item] .price>button.pkg-badge::before{content:attr(data-short);font:700 11px/1.2 Arial,sans-serif}
+ [data-offer-item] .price>button.pkg-badge{font-size:11px;padding:3px 4px}
+ [data-offer-item] .price>button.pkg-badge>span{display:none}
+ [data-offer-item] .price>button.pkg-badge::before{content:attr(data-short)}
  [data-offer-item] .sig-item-copy{font-size:13px;line-height:1.45;overflow-wrap:anywhere}
  [data-offer-item] h3{overflow-wrap:anywhere}
 }

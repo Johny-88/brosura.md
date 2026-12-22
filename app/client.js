@@ -413,7 +413,7 @@ function activePackages(i,now=Date.now()){
 function packageExpiry(p){return p.end?' data-package-end="'+esc(p.end)+'"':''}
 function packageBadge(key,p){
  const caption=tr('Pachete disponibile','Доступные пакеты','Available packages'),label=caption+' · '+(p.rows.length>1?tr('până la ','до ','up to '):'')+'−'+p.best.percent;
- return '<button type="button" class="pkg-badge" data-short="'+esc(packageLabel())+'"'+packageExpiry(p)+' aria-label="'+esc(label)+'" title="'+esc(label)+'" aria-haspopup="dialog" data-action="package-open" data-key="'+esc(key)+'">'+esc(caption)+'</button>';
+ return '<button type="button" class="pkg-badge" data-short="'+esc(packageLabel())+'"'+packageExpiry(p)+' aria-label="'+esc(label)+'" title="'+esc(label)+'" aria-haspopup="dialog" data-action="package-open" data-key="'+esc(key)+'"><span>'+esc(caption)+'</span></button>';
 }
 function cataloguePackageAction(key,i){const p=activePackages(i);return p?packageBadge(key,p):''}
 function packageList(b,i,p=activePackages(i)){return packagePromotion(b,i,p)}
