@@ -1926,6 +1926,15 @@ for(const width of [390,1440]){
    await expect(scope.locator('.sig-section-services .pkg-badge')).toHaveCount(2);
    await expect(scope.locator('.sig-section-products .pkg-badge')).toHaveCount(0);
    await expect(scope.locator('.sig-section-products .discount-label')).toHaveCount(1);
+   for(const section of ['services','products']){
+    const copy=scope.locator('.sig-section-'+section+' .sig-item-poster > .sig-item-copy');
+    expect(await copy.count()).toBeGreaterThan(0);
+    const spacing=await copy.evaluateAll(nodes=>nodes.map(node=>{
+     const style=getComputedStyle(node);
+     return [style.marginLeft,style.marginRight,style.marginTop];
+    }));
+    expect(spacing).toEqual(Array(spacing.length).fill(['16px','16px','6px']));
+   }
   }
   const sharedDemo=await page.evaluate(()=>{
    const snapshot=b=>b.items.map(i=>[i[0],i[1],i[3],i[6],i[13],i[18]]);
@@ -1968,6 +1977,8 @@ for(const width of [390,1440]){
   await gallery.locator('[data-key="inside:poster"]').click();
   await expect(overlay.locator('.poster-heading .sig-brand')).toHaveText('Kinetic Studio');
   expect(await posterItems(overlay)).toEqual(heroItems);
+  await expect(overlay.locator('.sig-item-poster > .sig-item-copy').first()).toHaveCSS('margin-left','16px');
+  await expect(overlay.locator('.sig-item-poster > .sig-item-copy').first()).toHaveCSS('margin-right','16px');
   await overlay.locator('.preview-close').click();
   await expect(gallery).toBeVisible();
   await gallery.locator('[data-key="inside:kinetic-studio"]').click();
