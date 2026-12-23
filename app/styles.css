@@ -2788,3 +2788,22 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .catalog-promo-choice:has(input:disabled){opacity:.52;cursor:not-allowed}
 .catalog-promo-choice:has([data-quick-packages]:checked){background:#f4edff;color:#5b278b;border-color:#c8a7ef}
 #quick-packages summary{cursor:pointer;font-size:14px}
+
+/* Keep the offer hint and the four item controls together. */
+.detail .item-offer-actions{
+ margin-top:18px;
+ padding:12px;
+ border-radius:12px;
+ background:color-mix(in srgb,currentColor 5%,transparent);
+}
+.detail .item-offer-hint{
+ font:400 .8125rem/1.45 Arial,Helvetica,sans-serif;
+ color:color-mix(in srgb,currentColor 82%,transparent);
+ text-wrap:pretty;
+}
+.detail .item-offer-actions .page-actions,
+.detail .item-offer-actions .page-actions .actions{
+ margin:0;
+ flex-wrap:nowrap;
+}
+.detail .item-offer-actions .page-actions{margin-top:9px}
