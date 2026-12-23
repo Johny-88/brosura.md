@@ -2144,42 +2144,38 @@ test('Selecta replaces Carte in place with an interactive catalogue index and in
  }
  verify();
 });
-test('Paralel compares two real catalogue items and works from the public template gallery',async({page})=>{
+test('Modo replaces Paralel in place and switches the same catalogue between prices and portfolio',async({page})=>{
  const verify=await setup(page);
- await page.setViewportSize({width:390,height:880});
- await page.goto(origin+'/business');
- const pair=await page.evaluate(()=>[interiorCoverPairs.paralel,coverInteriorPairs['cv-paralel'],availableTemplatePresets('inside').some(p=>p.id==='paralel'),availableTemplatePresets('cover').some(p=>p.id==='cv-paralel')]);
- expect(pair).toEqual(['cv-paralel','paralel',true,true]);
+ await page.setViewportSize({width:390,height:880});await page.goto(origin+'/business');
+ const pair=await page.evaluate(()=>[interiorCoverPairs.paralel,coverInteriorPairs['cv-paralel'],availableTemplatePresets('inside').find(p=>p.id==='paralel').name(),availableTemplatePresets('cover').find(p=>p.id==='cv-paralel').name()]);
+ expect(pair).toEqual(['cv-paralel','paralel','Modo','Modo']);
  await page.getByRole('button',{name:'Explorează toate șabloanele'}).click();
  const gallery=page.getByRole('dialog',{name:'Toate șabloanele'});
  await gallery.locator('[data-key="inside:paralel"]').click();
- const overlay=page.locator('.brochure-preview-overlay'),board=overlay.locator('[data-paralel-scope]');
- await expect(overlay.locator('.sig-brand')).toHaveText('NOD Workspace');
- await expect(board.locator('[data-paralel-card]')).toHaveCount(4);
- await expect(board.locator('[data-paralel-card]:not([hidden])')).toHaveCount(2);
+ const overlay=page.locator('.brochure-preview-overlay'),root=overlay.locator('.signature-paralel');
+ await expect(root.locator('.sig-brand')).toHaveText('ARC Brow Studio');
+ await expect(root).toHaveAttribute('data-modo-view','prices');
+ await expect(root.locator('[data-offer-item]')).toHaveCount(4);
+ await expect(root.locator('.modo-category-head h3')).toHaveText(['Sprâncene','Gene']);
+ const snapshot=()=>root.locator('[data-offer-item]').evaluateAll(cards=>cards.map(c=>({id:c.dataset.offerItem,photo:c.querySelector('.sig-item-photo')?.getBoundingClientRect().width,w:c.clientWidth,scroll:c.scrollWidth,visible:c.getBoundingClientRect().height>0,actions:[...c.querySelectorAll('.page-actions button')].every((b,n,l)=>Math.abs(b.getBoundingClientRect().top-l[0].getBoundingClientRect().top)<2&&b.getBoundingClientRect().right<=c.getBoundingClientRect().right+1)})));
  for(const width of [320,390,1440]){
   await page.setViewportSize({width,height:880});
-  await expect.poll(()=>board.evaluate(el=>{
-   const cards=[...el.querySelectorAll('[data-paralel-card]:not([hidden])')],rects=cards.map(c=>c.getBoundingClientRect());
-   return cards.length===2&&rects[0].width>100&&rects[1].left>rects[0].left&&el.scrollWidth<=el.clientWidth+1&&cards.every(c=>{
-    const bounds=c.getBoundingClientRect(),actions=[...c.querySelectorAll('.page-actions button')].map(b=>b.getBoundingClientRect()),media=c.querySelector('.paralel-media').getBoundingClientRect(),desc=c.querySelector('.paralel-description').getBoundingClientRect(),controls=c.querySelector('.paralel-controls').getBoundingClientRect();
-    return media.height>60&&desc.bottom<=controls.top+1&&actions.length===4&&actions.every(b=>Math.abs(b.top-actions[0].top)<=1&&b.right<=bounds.right+1);
-   })&&Math.abs(cards[0].querySelector('.paralel-cost').getBoundingClientRect().top-cards[1].querySelector('.paralel-cost').getBoundingClientRect().top)<=1;
-  })).toBe(true);
+  await root.locator('[data-modo-set="prices"]').click();
+  const compact=await snapshot();expect(compact.every(c=>c.visible&&c.actions&&c.scroll<=c.w+1)).toBe(true);
+  await root.locator('[data-modo-set="portfolio"]').click();
+  await expect(root).toHaveAttribute('data-modo-view','portfolio');
+  const visual=await snapshot();
+  expect(visual.map(c=>c.id)).toEqual(compact.map(c=>c.id));
+  expect(visual.every((c,n)=>c.visible&&c.actions&&c.scroll<=c.w+1&&c.photo>compact[n].photo)).toBe(true);
  }
- await board.locator('[data-paralel-choice="0"]').selectOption('sample-paralel-3');
- await expect(board.locator('[data-paralel-slot="0"] h3')).toHaveText('Studio podcast');
- await board.locator('[data-paralel-choice="1"]').selectOption('sample-paralel-3');
- await expect(board.locator('[data-paralel-slot="1"] h3')).toHaveText('Studio podcast');
- await expect(board.locator('[data-paralel-slot="0"] h3')).toHaveText('Birou privat');
- await board.locator('[data-paralel-slot="1"] .pkg-badge').click();
+ await root.locator('[data-offer-item$="/sample-modo-0"] .pkg-badge').click();
  const dialog=page.locator('#preview-dialog-layer');
- await expect(dialog.locator('.pkg-tier-line strong')).toHaveText(['1 oră','3 ore','5 ore']);
+ await expect(dialog.locator('.pkg-tier-line strong')).toHaveText(['1 ședință','3 ședințe','5 ședințe']);
  await page.goBack();
  await expect(dialog.locator('[data-package-offer]')).toHaveCount(0);
- await expect(board.locator('[data-paralel-slot="1"] h3')).toHaveText('Studio podcast');
+ await expect(root).toHaveAttribute('data-modo-view','portfolio');
  const demo=await page.evaluate(()=>{const b=templateExampleBusiness('cover','cv-paralel'),d=normalizedDesign(b.design);return {name:b.name,cover:matchedCoverRender(b,d,coverPreset(d.cover)).includes('mc-cv-paralel'),photos:b.items.map(i=>i[6]),coverPhoto:b.coverPhoto}});
- expect(demo.name).toBe('NOD Workspace');expect(demo.cover).toBe(true);
+ expect(demo.name).toBe('ARC Brow Studio');expect(demo.cover).toBe(true);
  expect(new Set(demo.photos).size).toBe(4);
  for(const url of [...demo.photos,demo.coverPhoto])expect(assets[new URL(url).pathname].contentType).toBe('image/webp');
  verify();
