@@ -2946,12 +2946,14 @@ test('item and category routes keep the original brochure header across legacy a
    if(!categoryHero||categoryHero.firstElementChild?.className!==heroClass||contact(categoryHero)!==key)errors.push(inside+': category');
    root.innerHTML=detail(shop,shop.items[0]);
    const itemHero=root.querySelector(selector);
+   const hint=root.querySelector('.detail .item-alert-hint');
+   if(!hint?.nextElementSibling?.matches('.page-actions')||hint.nextElementSibling.querySelectorAll('button[data-action]').length!==4)errors.push(inside+': alert hint');
    const trail=root.querySelector('.detail .item-category-path');
    if(trail?.textContent!=='Produse›Care'||trail.querySelector('a strong')?.textContent!=='Care'||trail.querySelectorAll('a').length!==2)errors.push(inside+': product path');
    if(!itemHero||itemHero.firstElementChild?.className!==heroClass||contact(itemHero)!==key||root.querySelectorAll('.brochure-header-tools').length!==1||root.querySelectorAll('h1').length!==1||!root.querySelector('.detail h1'))errors.push(inside+': item');
    if(JSON.stringify([...(itemHero?.querySelectorAll('img')||[])].map(img=>img.getAttribute('src')))!==JSON.stringify(heroImages))errors.push(inside+': banner');
    root.innerHTML=detail(shop,shop.items[0],true,true);
-   if(root.querySelector('.brochure-header-tools,.item-category-path'))errors.push(inside+': embedded payment example');
+   if(root.querySelector('.brochure-header-tools,.item-category-path,.item-alert-hint'))errors.push(inside+': embedded payment example');
   }
   root.remove();return errors;
  },{b:business,row:item});
@@ -2972,6 +2974,11 @@ test('opening contacts from a direct detail page preserves the item and its acti
  await expect(page.locator('.detail h1')).toHaveText(item.title_ro);
  await expect(page.locator('.detail .item-category-path')).toHaveText('Produse');
  await expect(page.locator('.detail .page-actions')).toHaveCount(1);
+ const tools=page.locator('.detail .item-alert-tools');
+ await expect(tools.locator('.item-alert-hint')).toHaveText('Primește oferte prin notificări sau SMS');
+ await expect(tools.locator('.item-alert-hint .bell,.item-alert-hint .sms')).toHaveCount(2);
+ expect(await tools.locator('.page-actions button[data-action]').evaluateAll(nodes=>nodes.map(n=>n.dataset.action))).toEqual(['favorites','webFollows','alerts','share']);
+ await expect(tools.locator('.item-alert-hint + .page-actions')).toBeVisible();
  await expect(page.locator('#app h1')).toHaveCount(1);
  const contact=page.locator('.brochure-header-tools [data-kind="contacts"]');
  await contact.click();

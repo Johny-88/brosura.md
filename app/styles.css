@@ -2788,3 +2788,4 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .catalog-promo-choice:has(input:disabled){opacity:.52;cursor:not-allowed}
 .catalog-promo-choice:has([data-quick-packages]:checked){background:#f4edff;color:#5b278b;border-color:#c8a7ef}
 #quick-packages summary{cursor:pointer;font-size:14px}
+.item-alert-hint .icon{width:15px;height:15px;vertical-align:-3px}.item-alert-tools :is(.page-actions,.actions){margin:0!important;flex-wrap:nowrap}
