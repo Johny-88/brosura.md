@@ -1883,7 +1883,9 @@ for(const width of [390,1440]){
   await expect(page.getByRole('heading',{name:'De ce ai nevoie de Broșura.md?'})).toBeVisible();
   const why=page.locator('.landing-feature-section .landing-tool-grid');
   await expect(why.locator('article')).toHaveCount(6);
-  await expect(why).toContainText('o notificare direct pe telefon');
+  for(const benefit of ['propriul mini-site','întregul catalog','notificări direct pe telefon','Direct de pe telefon','statistici avansate']){
+   await expect(why).toContainText(benefit);
+  }
   const cardColours=await why.locator('article').evaluateAll(cards=>cards.map(card=>{
    const style=getComputedStyle(card);
    return [style.backgroundColor,style.borderColor].join('/');
