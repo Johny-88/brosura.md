@@ -750,6 +750,7 @@ function templateExampleBusiness(side,id){
  b.design.templateText={announcement:Object.fromEntries(['ro','ru','en'].map((l,n)=>[l,(b.referenceAnnouncement||templateDemoAnnouncements[industry])[n]])),...(industry==='kinetic-studio'?{coverBadge:{ro:'6 REFORMERE MAX.',ru:'ДО 6 РЕФОРМЕРОВ',en:'6 REFORMERS MAX'}}:{}),...(industry==='espresso-crumb'?{stampTop:{ro:'PROASPĂT',ru:'СВЕЖИЙ',en:'FRESH'},stampMiddle:{ro:'100%',ru:'100%',en:'100%'},stampBottom:{ro:'ARABICA',ru:'АРАБИКА',en:'ARABICA'}}:{})};b.content={about:b.desc,comparisons:demoComparison(source),gallery:[...new Set(Object.values(source.photos))],hours:Array.from({length:7},(_,i)=>({open:i<6,from:'09:00',to:'18:00'}))};
  if(Object.hasOwn(premiumInteriorMap,matchingInside)){b.design.logo=source.photos.p1||source.photos.cover;b.logo=b.design.logo;b.contacts={...b.contacts,addressPublic:true,address:tr('Adresă demonstrativă · Chișinău, Moldova','Пример адреса · Кишинёв, Молдова','Sample address · Chișinău, Moldova'),socials:{Instagram:'https://www.instagram.com/',Facebook:'https://www.facebook.com/'}};}
  if(b.referenceAnnouncement||bespokeFourIds.has(matchingInside)||shapeFourIds.has(matchingInside)||sculpturalFourIds.has(matchingInside)){b.design.logo='';b.logo='';}
+ if(matchingInside==='poster')return posterStudioDemo(b);
  if(matchingInside==='kinetic-studio')return kineticStudioDemo(b);
  if(matchingInside==='darkroom')return darkroomDemo(b);
  if(matchingInside==='lightwell')return lightwellDemo(b);
@@ -759,6 +760,30 @@ function templateExampleBusiness(side,id){
  if(matchingInside==='kilometru')return kilometruDemo(b);
  if(matchingInside==='vitrine')return vitrineDemo(b);
  return applyDistinctTemplateDemo(b,matchingInside);
+}
+function posterStudioDemo(b){
+ // Afiș uses this one catalogue in the landing phone, gallery, and owner template picker.
+ // Illustrative sample photos (Pexels): 25599825, 8769173, 35341644, 6111580, 8769166,
+ // 18075031, 7928341, 6339398, 6339645, 4028197, 8033043. Original hero: Unsplash 1518611012118-696072aa579a.
+ const image=id=>location.origin+'/assets/poster-'+id+'.webp';
+ b.coverPhoto=image('hero');b.design={...b.design,banner:b.coverPhoto,coverImage:b.coverPhoto};
+ const photoByItem=['starter','regular','dropin','private','combined','duo'];
+ const existing=b.items.map((row,index)=>{const item=[...row];item[6]=image(photoByItem[index]);return item});
+ const session=existing.find(i=>i[5]==='Private Reformer Coaching');
+ if(session)session[18]={unit:'session',rows:[{qty:3,total:1800},{qty:5,total:2850},{qty:10,total:5400}]};
+ const group=(ro,ru,en)=>tr(ro,ru,en);
+ const service=(id,[ro,ru,en],price,category,[rdesc,rudesc,edesc],photo,pack=null)=>['sample-poster-'+id,ro,ru,price,b.cat,en,image(photo),false,category,{ro:rdesc,ru:rudesc,en:edesc},price,true,false,'service',null,undefined,null,null,pack];
+ const pilates=service('mat-session',['Pilates în grup','Групповой пилатес','Group mat Pilates'],250,group('Pilates la saltea','Пилатес на коврике','Mat Pilates'),['50 de minute · grup restrâns. Exerciții pentru postură, echilibru și tonus.','50 минут · небольшая группа. Упражнения для осанки, равновесия и тонуса.','50 minutes · small group. Exercises for posture, balance and strength.'],'mat',{unit:'session',rows:[{qty:3,total:690},{qty:5,total:1050},{qty:10,total:1900}]});
+ const mobility=service('mobility',['Stretching și mobilitate','Растяжка и мобильность','Stretching & mobility'],200,group('Mobilitate','Мобильность','Mobility'),['45 de minute de stretching ghidat și mobilitate articulară.','45 минут растяжки и упражнений на подвижность суставов.','45 minutes of guided stretching and joint mobility exercises.'],'mobility');
+ const accessories=group('Accesorii Pilates','Аксессуары для пилатеса','Pilates accessories');
+ const products=[
+  ['band',['Bandă elastică','Эластичная лента','Resistance band'],150,120,['Bandă pentru exerciții de rezistență și tonifiere.','Лента для упражнений с сопротивлением.','Band for resistance and toning exercises.'],'band'],
+  ['mat',['Saltea Pilates','Коврик для пилатеса','Pilates mat'],590,590,['Saltea confortabilă pentru antrenamente la sol.','Удобный коврик для тренировок на полу.','Comfortable mat for floor workouts.'],'mat-product'],
+  ['bottle',['Sticlă pentru apă','Бутылка для воды','Water bottle'],180,180,['Sticlă reutilizabilă pentru antrenamente.','Многоразовая бутылка для тренировок.','Reusable bottle for training.'],'bottle']
+ ].map(([id,[ro,ru,en],old,price,[rdesc,rudesc,edesc],photo])=>['sample-poster-product-'+id,ro,ru,price,b.cat,en,image(photo),price<old,accessories,{ro:rdesc,ru:rudesc,en:edesc},old,true,false,'product',null,undefined,null,null,null]);
+ b.items=[pilates,...(session?[session]:[]),...existing.filter(i=>i!==session),mobility,...products];
+ b.design={...b.design,sections:b.design.sections.filter(k=>k!=='announcement').map(k=>k==='products'?'services':k==='services'?'products':k)};
+ return b;
 }
 function kineticStudioDemo(b){
  const accessories=tr('Accesorii Pilates','Аксессуары для пилатеса','Pilates accessories');

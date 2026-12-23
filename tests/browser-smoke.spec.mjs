@@ -1920,6 +1920,35 @@ for(const width of [390,1440]){
    await expect(scope.locator('.sig-section-services .sig-item-poster .poster-caption').first()).toHaveCount(1);
    await expect(scope.locator('.signature-agency')).toHaveCount(0);
   }
+  for(const scope of [heroPhone,overlay]){
+   await expect(scope.locator('.sig-section-services .sig-item-poster')).toHaveCount(8);
+   await expect(scope.locator('.sig-section-products .sig-item-poster')).toHaveCount(3);
+   await expect(scope.locator('.sig-section-services .pkg-badge')).toHaveCount(2);
+   await expect(scope.locator('.sig-section-products .pkg-badge')).toHaveCount(0);
+   await expect(scope.locator('.sig-section-products .discount-label')).toHaveCount(1);
+  }
+  const sharedDemo=await page.evaluate(()=>{
+   const snapshot=b=>b.items.map(i=>[i[0],i[1],i[3],i[6],i[13],i[18]]);
+   const interior=templateExampleBusiness('inside','poster'),cover=templateExampleBusiness('cover','poster');
+   return {interior:snapshot(interior),cover:snapshot(cover),hero:snapshot(landingHeroBusiness()),photos:interior.items.map(i=>i[6]),sections:[interior.design.sections,landingHeroBusiness().design.sections]};
+  });
+  expect(sharedDemo.interior).toEqual(sharedDemo.hero);
+  expect(sharedDemo.interior).toEqual(sharedDemo.cover);
+  expect(sharedDemo.sections[0]).toEqual(sharedDemo.sections[1]);
+  expect(new Set(sharedDemo.photos).size).toBe(11);
+  for(const url of sharedDemo.photos){
+   const image=assets[new URL(url).pathname];
+   expect(image?.contentType).toBe('image/webp');
+   expect(image.body.length).toBeGreaterThan(1000);
+  }
+  await overlay.locator('[data-offer-item$="/sample-poster-mat-session"] .pkg-badge').click();
+  const posterPackage=page.locator('#preview-dialog-layer');
+  await expect(posterPackage.locator('.offer-category')).toHaveText('Pilates la saltea');
+  await expect(posterPackage.locator('.pkg-tier-line strong')).toHaveText(['1 ședință','3 ședințe','5 ședințe','10 ședințe']);
+  expect(await posterPackage.locator('.pkg-current-price').allTextContents()).toEqual(await page.evaluate(()=>[250,690,1050,1900].map(money)));
+  await expect(posterPackage.locator('.pkg-best')).toHaveCount(1);
+  await page.goBack();
+  await expect(posterPackage.locator('[data-package-offer]')).toHaveCount(0);
   const heroItems=await posterItems(heroPhone);
   expect(heroItems.length).toBeGreaterThan(0);
   expect(await posterItems(overlay)).toEqual(heroItems);

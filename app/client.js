@@ -1732,7 +1732,7 @@ const landingHeroId='poster';
 function landingHeroBusiness(){
  const b=templateExampleBusiness('inside',landingHeroId);
  if(!b)return null;
- return {...b,design:{...b.design,sections:b.design.sections.filter(key=>key!=='announcement')}};
+ return b;
 }
 const landingTemplateKey='brosura-landing-template';
 function captureLandingTemplate(){
