@@ -2144,6 +2144,47 @@ test('Selecta replaces Carte in place with an interactive catalogue index and in
  }
  verify();
 });
+test('Paralel compares two real catalogue items and works from the public template gallery',async({page})=>{
+ const verify=await setup(page);
+ await page.setViewportSize({width:390,height:880});
+ await page.goto(origin+'/business');
+ const pair=await page.evaluate(()=>[interiorCoverPairs.paralel,coverInteriorPairs['cv-paralel'],availableTemplatePresets('inside').some(p=>p.id==='paralel'),availableTemplatePresets('cover').some(p=>p.id==='cv-paralel')]);
+ expect(pair).toEqual(['cv-paralel','paralel',true,true]);
+ await page.getByRole('button',{name:'Explorează toate șabloanele'}).click();
+ const gallery=page.getByRole('dialog',{name:'Toate șabloanele'});
+ await gallery.locator('[data-key="inside:paralel"]').click();
+ const overlay=page.locator('.brochure-preview-overlay'),board=overlay.locator('[data-paralel-scope]');
+ await expect(overlay.locator('.sig-brand')).toHaveText('NOD Workspace');
+ await expect(board.locator('[data-paralel-card]')).toHaveCount(4);
+ await expect(board.locator('[data-paralel-card]:not([hidden])')).toHaveCount(2);
+ for(const width of [320,390,1440]){
+  await page.setViewportSize({width,height:880});
+  await expect.poll(()=>board.evaluate(el=>{
+   const cards=[...el.querySelectorAll('[data-paralel-card]:not([hidden])')],rects=cards.map(c=>c.getBoundingClientRect());
+   return cards.length===2&&rects[0].width>100&&rects[1].left>rects[0].left&&el.scrollWidth<=el.clientWidth+1&&cards.every(c=>{
+    const bounds=c.getBoundingClientRect(),actions=[...c.querySelectorAll('.page-actions button')].map(b=>b.getBoundingClientRect()),media=c.querySelector('.paralel-media').getBoundingClientRect(),desc=c.querySelector('.paralel-description').getBoundingClientRect(),controls=c.querySelector('.paralel-controls').getBoundingClientRect();
+    return media.height>60&&desc.bottom<=controls.top+1&&actions.length===4&&actions.every(b=>Math.abs(b.top-actions[0].top)<=1&&b.right<=bounds.right+1);
+   })&&Math.abs(cards[0].querySelector('.paralel-cost').getBoundingClientRect().top-cards[1].querySelector('.paralel-cost').getBoundingClientRect().top)<=1;
+  })).toBe(true);
+ }
+ await board.locator('[data-paralel-choice="0"]').selectOption('sample-paralel-3');
+ await expect(board.locator('[data-paralel-slot="0"] h3')).toHaveText('Studio podcast');
+ await board.locator('[data-paralel-choice="1"]').selectOption('sample-paralel-3');
+ await expect(board.locator('[data-paralel-slot="1"] h3')).toHaveText('Studio podcast');
+ await expect(board.locator('[data-paralel-slot="0"] h3')).toHaveText('Birou privat');
+ await board.locator('[data-paralel-slot="1"] .pkg-badge').click();
+ const dialog=page.locator('#preview-dialog-layer');
+ await expect(dialog.locator('.pkg-tier-line strong')).toHaveText(['1 oră','3 ore','5 ore']);
+ await page.goBack();
+ await expect(dialog.locator('[data-package-offer]')).toHaveCount(0);
+ await expect(board.locator('[data-paralel-slot="1"] h3')).toHaveText('Studio podcast');
+ const demo=await page.evaluate(()=>{const b=templateExampleBusiness('cover','cv-paralel'),d=normalizedDesign(b.design);return {name:b.name,cover:matchedCoverRender(b,d,coverPreset(d.cover)).includes('mc-cv-paralel'),photos:b.items.map(i=>i[6]),coverPhoto:b.coverPhoto}});
+ expect(demo.name).toBe('NOD Workspace');expect(demo.cover).toBe(true);
+ expect(new Set(demo.photos).size).toBe(4);
+ for(const url of [...demo.photos,demo.coverPhoto])expect(assets[new URL(url).pathname].contentType).toBe('image/webp');
+ verify();
+});
+
 test('Counterpoint is paired globally and keeps its header and programme rows readable',async({page})=>{
  const verify=await setup(page);
  await page.goto(origin+'/business');
