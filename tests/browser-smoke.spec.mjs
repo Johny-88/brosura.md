@@ -1915,6 +1915,12 @@ for(const width of [390,1440]){
   await page.locator('.landing-hero .landing-example-open').click();
   const overlay=page.locator('.brochure-preview-overlay');
   await expect(overlay).toContainText('KINETIC REFORMER CLUB');
+  for(const scope of [heroPhone,overlay]){
+   await expect(scope.locator('.pro-brand-row .sig-brand')).toHaveCSS('text-align',/^(left|start)$/);
+   await expect(scope.locator('.pro-brand-row .sig-meta')).toHaveCSS('text-align',/^(left|start)$/);
+   await expect(scope).toContainText('Bandă elastică');
+   await expect(scope.locator('.agency-price .pkg-badge')).toHaveCount(2);
+  }
   await expect(overlay.locator('.brochure-announcement')).toHaveCount(0);
   await expect(overlay.locator('[data-landing-template-start]')).toBeVisible();
   await overlay.locator('.preview-close').click();
