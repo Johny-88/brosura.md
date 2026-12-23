@@ -1679,7 +1679,7 @@ html.has-workspace-action-bar .workspace-action-bar{background:var(--paper)}
 .business-landing .landing-hero-devices{position:relative;display:flex;align-items:center;justify-content:center;padding:30px 0 36px;isolation:isolate}
 .business-landing .landing-hero-devices:after{content:"";position:absolute;bottom:12px;left:7%;right:7%;height:50px;background:#a17f4d35;filter:blur(18px);border-radius:50%;z-index:-1}
 .business-landing .landing-phone{position:relative;width:100%;border:6px solid #211d1a;border-radius:26px;overflow:hidden;background:#211d1a;box-shadow:0 0 0 1px #b39b77,0 15px 30px #36271924;min-width:0}
-.business-landing .landing-phone-window{aspect-ratio:400/690;position:relative;overflow:hidden;--landing-phone-scale:.65;background:#fff}
+.business-landing .landing-phone-window{--landing-phone-scale:.65}
 .business-landing .landing-phone-render{width:400px;max-width:none;transform:scale(var(--landing-phone-scale));transform-origin:top left;pointer-events:none;position:absolute;inset:0 auto auto 0}
 .business-landing .landing-cover-render>.cover,.business-landing .landing-cover-render>.cover-v3{width:400px!important;max-width:none!important;height:690px!important;aspect-ratio:auto!important;margin:0!important}
 .business-landing .landing-interior-render .designed-interior{width:400px!important;max-width:400px!important;margin:0!important}
@@ -1697,7 +1697,7 @@ html.has-workspace-action-bar .workspace-action-bar{background:var(--paper)}
 .business-landing .landing-benefits p{font-size:14px;margin:0}
 .business-landing .landing-showcase-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,4vw,56px);max-width:990px;margin:0 auto}
 .business-landing .landing-example{text-align:center;min-width:0}
-.business-landing .landing-example h3{color:var(--land-ink);font-family:Georgia,serif;font-weight:500;font-size:21px;margin:18px 0 6px}
+.business-landing .landing-example > h3{color:var(--land-ink);font-family:Georgia,serif;font-weight:500;font-size:21px;margin:18px 0 6px}
 .business-landing .landing-example-open{font:600 13px Inter,Arial,sans-serif;color:var(--land-gold);background:none;border:0;padding:10px;cursor:pointer;white-space:nowrap}
 .business-landing .landing-demo-note{text-align:center;font-size:12px;margin:15px 0 0}
 .business-landing .landing-feature-strip,.business-landing .landing-sector-strip{display:flex;justify-content:center;flex-wrap:wrap;gap:10px}
@@ -1732,19 +1732,19 @@ html.has-workspace-action-bar .workspace-action-bar{background:var(--paper)}
 .business-landing .landing-hero-copy>h1{font-size:clamp(37px,4.6vw,62px)}
 .business-landing .landing-hero-devices{padding:22px 8px 34px;min-height:0}
 .business-landing .landing-phone{border:0;background:linear-gradient(120deg,#bba886,#675746 28%,#171616 50%,#b4a58f 85%,#55493d);padding:2px;border-radius:27px;box-shadow:0 16px 35px #2e211b30,0 3px 8px #231b1320}
-.business-landing .landing-phone-window{border:5px solid #201e1c;border-radius:25px;aspect-ratio:400/710;background:#181615}
-.business-landing .landing-phone-cover .landing-phone-window{aspect-ratio:400/566}
 .business-landing .landing-cover-render>.cover,.business-landing .landing-cover-render>.cover-v3{height:566px!important;aspect-ratio:210/297!important}
 .business-landing .landing-cover-render>.legacy-cover-portrait{width:400px;max-width:none;height:566px;aspect-ratio:210/297}
-.business-landing .landing-phone-interior .landing-phone-window{background:#fff;aspect-ratio:400/710}
 .business-landing .landing-phone-interior .landing-phone-render{width:400px;min-width:400px}
 .business-landing .landing-interior-render .breadcrumb{display:none}
-.business-landing .landing-interior-render .signature-agency>.sig-section-profile{padding-top:5%!important}
-.business-landing .landing-interior-render .sig-banner{max-height:190px}
-.business-landing .landing-interior-render .signature-interior{--sig-gap:17px}
+.business-landing .landing-hero .landing-interior-render{text-align:left;font-family:Arial,Helvetica,sans-serif}
+.business-landing .landing-showcase .landing-interior-render .signature-agency>.sig-section-profile{padding-top:5%!important}
+.business-landing .landing-showcase .landing-interior-render .sig-banner{max-height:190px}
+.business-landing .landing-showcase .landing-interior-render .signature-interior{--sig-gap:17px}
+
+
 .business-landing .landing-showcase-grid{max-width:1060px;gap:clamp(18px,3vw,40px)}
 .business-landing .landing-example-open{border:1px solid var(--land-line);border-radius:7px;padding:10px 15px;min-height:40px}
-.business-landing .landing-example h3{margin-top:16px}
+.business-landing .landing-example > h3{margin-top:16px}
 @media(max-width:560px){.business-landing .landing-hero-copy>h1{font-size:36px}.business-landing .landing-hero-devices{padding:14px 0 25px}.business-landing .landing-phone{border-radius:17px}.business-landing .landing-phone-window{border-width:3px;border-radius:15px}.business-landing .landing-showcase-grid{display:grid;grid-template-columns:repeat(3,minmax(0,84%));padding:10px 8% 20px;gap:15px}}
 
 .business-landing .landing-phone{container-type:inline-size;isolation:isolate;overflow:visible;padding:2px;border:0;border-radius:clamp(17px,3.1vw,40px);background:linear-gradient(135deg,#f0e1c6 0%,#a2947e 8%,#4c463f 27%,#211f1e 47%,#716859 66%,#d8c9b3 92%,#817565 100%);box-shadow:0 0 0 1px #51463880,inset 0 0 0 1px #ffffff48,0 25px 40px -17px #38271f80,0 7px 14px #211b1725}
