@@ -770,9 +770,11 @@ function kineticStudioDemo(b){
  ];
  const privateSession=b.items.find(i=>i[5]==='Private Reformer Coaching');
  if(privateSession)privateSession[18]={unit:'session',rows:[{qty:4,total:2400},{qty:8,total:4400}]};
+ const matPilates=tr('Pilates la saltea','Пилатес на коврике','Mat Pilates');
+ b.items.unshift(['sample-kinetic-mat-session','Pilates în grup','Групповой пилатес',250,b.cat,'Group mat Pilates','',false,matPilates,{ro:'50 de minute într-un grup mic. Mobilitate, echilibru și exerciții pentru întregul corp.',ru:'50 минут в небольшой группе. Подвижность, баланс и упражнения для всего тела.',en:'50 minutes in a small group. Mobility, balance and full-body exercises.'},250,true,false,'service',null,undefined,null,null,{unit:'session',rows:[{qty:3,total:690},{qty:5,total:1050},{qty:10,total:1900}]}]);
  for(const [id,price,title,[ro,ru,en]] of products){
-  const pack=id==='band'?{unit:'piece',rows:[{qty:2,total:270},{qty:3,total:360}]}:null;
-  b.items.push(['sample-kinetic-'+id,title[0],title[1],price,b.cat,title[2],'',false,accessories,{ro,ru,en},price,true,false,'product',null,undefined,null,null,pack]);
+  const discount=id==='band',current=discount?120:price;
+  b.items.push(['sample-kinetic-'+id,title[0],title[1],current,b.cat,title[2],'',discount,accessories,{ro,ru,en},price,true,false,'product',null,undefined,null,null,null]);
  }
  const sections=b.design.sections;
  b.design.sections=sections.map(k=>k==='products'?'services':k==='services'?'products':k);
