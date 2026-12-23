@@ -755,6 +755,7 @@ function templateExampleBusiness(side,id){
  if(matchingInside==='darkroom')return darkroomDemo(b);
  if(matchingInside==='lightwell')return lightwellDemo(b);
  if(matchingInside==='ink-current')return inkCurrentDemo(b);
+ if(matchingInside==='paralel')return paralelDemo(b);
  if(matchingInside==='carte')return carteDemo(b);
  if(matchingInside==='counterpoint')return counterpointDemo(b);
  if(matchingInside==='kilometru')return kilometruDemo(b);
@@ -803,6 +804,25 @@ function kineticStudioDemo(b){
  }
  const sections=b.design.sections;
  b.design.sections=sections.map(k=>k==='products'?'services':k==='services'?'products':k);
+ return b;
+}
+function paralelDemo(b){
+ // Pexels sample photos: 7688074, 3778622, 27941302, 18033206, 27357324.
+ const L=([ro,ru,en])=>({ro,ru,en}),img=k=>location.origin+'/assets/paralel-'+k+'.webp';
+ const desks=['Spații de lucru','Рабочие места','Workspaces'],rooms=['Săli și studio','Залы и студия','Rooms & studio'];
+ const rows=[
+  [['Birou flexibil','Гибкое рабочее место','Flexible desk'],['Acces o zi · Wi-Fi, cafea și zonă comună.','Доступ на день · Wi-Fi, кофе и общая зона.','One day · Wi-Fi, coffee and shared space.'],200,200,'desk',desks,{unit:'day',rows:[{qty:5,total:900},{qty:10,total:1600}]}],
+  [['Birou privat','Личный кабинет','Private office'],['Acces o zi · spațiu liniștit pentru 1–2 persoane.','Доступ на день · тихая комната на 1–2 человек.','One day · quiet space for 1–2 people.'],400,450,'private',desks,null],
+  [['Sală de ședințe','Переговорная','Meeting room'],['1 oră · masă pentru 8 persoane, ecran și Wi-Fi.','1 час · стол на 8 человек, экран и Wi-Fi.','1 hour · table for 8, screen and Wi-Fi.'],300,300,'meeting',rooms,null],
+  [['Studio podcast','Подкаст-студия','Podcast studio'],['1 oră · două microfoane, căști și spațiu de înregistrare.','1 час · два микрофона, наушники и место для записи.','1 hour · two microphones, headphones and recording space.'],450,450,'podcast',rooms,{unit:'hour',rows:[{qty:3,total:1200},{qty:5,total:1850}]}]
+ ];
+ b.name='NOD Workspace';b.cat='real-estate';b.city='Chișinău';b.logo='';b.coverPhoto=img('hero');
+ b.headline=L(['Spațiul tău de lucru, în ritmul tău.','Ваше рабочее пространство в вашем ритме.','Your workspace, at your pace.']);
+ b.desc=L(['Spații de coworking, birouri private și săli de lucru. Descrierile și prețurile sunt demonstrative.','Коворкинг, частные кабинеты и переговорные. Описания и цены приведены для примера.','Coworking, private offices and meeting rooms. Descriptions and prices are illustrative.']);
+ b.coverExampleCategory=L(['Coworking & studio','Коворкинг и студия','Coworking & studio']);b.contacts={...b.contacts,slogan:b.headline,addressPublic:true,address:tr('Adresă demonstrativă · Chișinău, Moldova','Пример адреса · Кишинёв, Молдова','Sample address · Chișinău, Moldova')};
+ b.items=rows.map(([title,desc,price,old,photo,group,pack],n)=>['sample-paralel-'+n,title[0],title[1],price,b.cat,title[2],img(photo),price<old,tr(...group),L(desc),old,true,false,'service',null,undefined,null,null,pack]);
+ b.design={...b.design,logo:'',banner:b.coverPhoto,coverImage:b.coverPhoto,showBanner:true,featuredIds:[],popularIds:[],sections:['profile','services','about','social','gallery']};
+ b.content={...b.content,about:b.desc,gallery:['hero','desk','private','meeting','podcast'].map(img),comparisons:[]};
  return b;
 }
 function carteDemo(b){
@@ -1416,7 +1436,7 @@ function matchedCoverRender(b,d,p,mini=false){
  const copy='<span class="mc-copy">'+(category?'<span class="mc-category"'+coverTextAttrs(d,'coverCategory')+'>'+esc(category)+'</span>':'')+'<strong class="mc-title"'+coverTextAttrs(d,'coverTitle')+'>'+esc(rawTitle)+'</strong>'+(rawSub&&rawSub!==rawTitle?'<span class="mc-sub"'+coverTextAttrs(d,'coverSubtitle')+'>'+esc(rawSub)+'</span>':'')+(city?'<span class="mc-city"'+coverTextAttrs(d,'coverCity')+'>'+esc(city)+'</span>':'')+'</span>';
  const eclipseLogo=p.id==='cv-eclipse'?'<span class="mc-eclipse-emblem">'+(profileImage(d.logo||b.logo,'mc-eclipse-logo',b.name)||'<span>'+esc(b.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join(''))+'</span>')+'</span>':'';
  const refSeal='<span class="rc-seal">'+(profileImage(d.logo||b.logo,'rc-logo',b.name)||'<span>'+esc(b.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join(''))+'</span>')+'</span>';
- const luxuryCover=({'carte':copy+image,'counterpoint':copy+image,'kilometru':'<span class="km-cover-view">'+image+'<span class="km-lane" aria-hidden="true"></span></span>'+copy,'vitrine':'<span class="vitrine-mat">'+image+'</span>'+copy,'ink-current':copy+'<span class="ink-panes">'+image+'</span>','lightwell':'<span class="lightwell-glazing">'+image+'</span>'+copy,'darkroom':image+(category?'<span class="darkroom-cover-label mc-category"'+coverTextAttrs(d,'coverCategory')+'>'+esc(category)+'</span>':'')+copy,'aperture-house':copy+image,'the-letter':image+copy,'capsule-studio':copy+image,'the-spine':copy+image,'the-canopy':image+copy,'cameo-house':copy+image,'ribbon-studio':image+copy,'quadrant-house':copy+image,'orbit-atelier':image+copy,'the-fold':image+copy,'the-dossier':copy+image,'marquee-studio':copy+image,'the-residence':copy+image,'the-index':copy+image,'atelier-magazine':copy+image+refSeal,'heritage-arch':refSeal+copy+image,'nouveau-bento':copy+refSeal+image,'alabaster-glass':image+'<span class="rc-glass">'+refSeal+copy+'</span>','haute-edition':copy+image,'palazzo':image+copy,'vertigo':image+copy,'opaline':image+copy,'signature-edit':copy+image,'horizon':image+copy,'origami':image+copy,'musee':image+copy,'elan':image+copy})[inside];
+ const luxuryCover=({'paralel':copy+image,'carte':copy+image,'counterpoint':copy+image,'kilometru':'<span class="km-cover-view">'+image+'<span class="km-lane" aria-hidden="true"></span></span>'+copy,'vitrine':'<span class="vitrine-mat">'+image+'</span>'+copy,'ink-current':copy+'<span class="ink-panes">'+image+'</span>','lightwell':'<span class="lightwell-glazing">'+image+'</span>'+copy,'darkroom':image+(category?'<span class="darkroom-cover-label mc-category"'+coverTextAttrs(d,'coverCategory')+'>'+esc(category)+'</span>':'')+copy,'aperture-house':copy+image,'the-letter':image+copy,'capsule-studio':copy+image,'the-spine':copy+image,'the-canopy':image+copy,'cameo-house':copy+image,'ribbon-studio':image+copy,'quadrant-house':copy+image,'orbit-atelier':image+copy,'the-fold':image+copy,'the-dossier':copy+image,'marquee-studio':copy+image,'the-residence':copy+image,'the-index':copy+image,'atelier-magazine':copy+image+refSeal,'heritage-arch':refSeal+copy+image,'nouveau-bento':copy+refSeal+image,'alabaster-glass':image+'<span class="rc-glass">'+refSeal+copy+'</span>','haute-edition':copy+image,'palazzo':image+copy,'vertigo':image+copy,'opaline':image+copy,'signature-edit':copy+image,'horizon':image+copy,'origami':image+copy,'musee':image+copy,'elan':image+copy})[inside];
  return '<span class="cover-v3 matched-cover mc-'+esc(p.id)+(mini?' mc-mini':'')+'" data-matching-interior="'+esc(inside)+'" style="'+styleVars(p,d.coverColors)+';--bg:var(--design-bg);--fg:var(--design-ink)">'+(luxuryCover||image+eclipseLogo+copy)+'</span>';
 }
 function cover(b,index,mini=false){if(!b.design||!Object.keys(b.design).length)return originalCover(b,index);const d=normalizedDesign(b.design),p=coverPreset(d.cover);const agencyId=agencyCoverId(p.id);if(agencyId)return agencyCoverRender(b,d,p,agencyId);if(coverInteriorPairs[p.id])return matchedCoverRender(b,d,p,mini);const title=esc(templateCopy(d,'coverTitle',b.name)),category=esc(templateCopy(d,'coverCategory',contentText(b.coverExampleCategory)||text(categories[b.cat]||categories.other))),city=esc(templateCopy(d,'coverCity',b.city||''));const subtitle=templateCopy(d,'coverSubtitle',contentText(b.headline)||'');const sub=subtitle&&subtitle!==templateCopy(d,'coverTitle',b.name)?'<span class="cv-sub"'+coverTextAttrs(d,'coverSubtitle')+'>'+esc(subtitle)+'</span>':'';const name='<strong class="cv-name"'+coverTextAttrs(d,'coverTitle')+'>'+title+'</strong>',cat=category?'<span class="cv-category"'+coverTextAttrs(d,'coverCategory')+'>'+category+'</span>':'',place=city?'<span class="cv-city"'+coverTextAttrs(d,'coverCity')+'>'+city+'</span>':'';const photo='<span class="cv-photo">'+(d.coverImage?'<img src="'+esc(d.coverImage)+'" alt="" '+(mini?'':'loading="lazy"')+'>':art(b.cat))+'</span>';const panel=(parts,cls='')=>'<span class="cv-panel '+cls+'">'+parts+'</span>';let markup;
