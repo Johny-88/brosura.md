@@ -821,8 +821,8 @@ function paralelDemo(b){
  b.desc=L(['Spații de coworking, birouri private și săli de lucru. Descrierile și prețurile sunt demonstrative.','Коворкинг, частные кабинеты и переговорные. Описания и цены приведены для примера.','Coworking, private offices and meeting rooms. Descriptions and prices are illustrative.']);
  b.coverExampleCategory=L(['Coworking & studio','Коворкинг и студия','Coworking & studio']);b.contacts={...b.contacts,slogan:b.headline,addressPublic:true,address:tr('Adresă demonstrativă · Chișinău, Moldova','Пример адреса · Кишинёв, Молдова','Sample address · Chișinău, Moldova')};
  b.items=rows.map(([title,desc,price,old,photo,group,pack],n)=>['sample-paralel-'+n,title[0],title[1],price,b.cat,title[2],img(photo),price<old,tr(...group),L(desc),old,true,false,'service',null,undefined,null,null,pack]);
- b.design={...b.design,logo:'',banner:b.coverPhoto,coverImage:b.coverPhoto,showBanner:true,featuredIds:[],popularIds:[],sections:['profile','services','about','social','gallery']};
- b.content={...b.content,about:b.desc,gallery:['hero','desk','private','meeting','podcast'].map(img),comparisons:[]};
+ b.design={...b.design,logo:'',banner:b.coverPhoto,coverImage:b.coverPhoto,showBanner:true,featuredIds:[],popularIds:[],sections:['profile','services','comparison','about','social','gallery']};
+ b.content={...b.content,about:b.desc,gallery:['hero','desk','private','meeting','podcast'].map(img),comparisons:[{before:img('private'),after:img('private'),demo:true,demoMonochrome:true}]};
  return b;
 }
 function carteDemo(b){
