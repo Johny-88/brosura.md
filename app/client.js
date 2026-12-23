@@ -1728,7 +1728,7 @@ function socialLoginButtons(){return '<div class="social-divider">'+tr('sau','и
 async function startOAuth(k,button){if(!['google','facebook'].includes(k)||button.disabled)return;button.disabled=true;try{const settings=oauthProviders;if(settings?.[k]===false){authMessage=tr('Autentificarea prin această platformă nu este disponibilă momentan. Folosește emailul.','Вход через эту платформу сейчас недоступен. Используйте email.','Social sign-in is currently unavailable. Use email instead.');render();flushAuthFeedback('error');return}const redirect=location.origin+(path()==='/admin'?'/admin':businessHost?'/business/cabinet':'/login');location.assign(AUTH_URL+'/authorize?provider='+encodeURIComponent(k)+'&redirect_to='+encodeURIComponent(redirect))}finally{button.disabled=false}}
 
 const landingTemplateIds=['ticket','darkroom','ink-current'];
-const landingHeroId='kinetic-studio';
+const landingHeroId='poster';
 function landingHeroBusiness(){
  const b=templateExampleBusiness('inside',landingHeroId);
  if(!b)return null;
