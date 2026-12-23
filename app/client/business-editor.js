@@ -750,6 +750,7 @@ function templateExampleBusiness(side,id){
  b.design.templateText={announcement:Object.fromEntries(['ro','ru','en'].map((l,n)=>[l,(b.referenceAnnouncement||templateDemoAnnouncements[industry])[n]])),...(industry==='kinetic-studio'?{coverBadge:{ro:'6 REFORMERE MAX.',ru:'ДО 6 РЕФОРМЕРОВ',en:'6 REFORMERS MAX'}}:{}),...(industry==='espresso-crumb'?{stampTop:{ro:'PROASPĂT',ru:'СВЕЖИЙ',en:'FRESH'},stampMiddle:{ro:'100%',ru:'100%',en:'100%'},stampBottom:{ro:'ARABICA',ru:'АРАБИКА',en:'ARABICA'}}:{})};b.content={about:b.desc,comparisons:demoComparison(source),gallery:[...new Set(Object.values(source.photos))],hours:Array.from({length:7},(_,i)=>({open:i<6,from:'09:00',to:'18:00'}))};
  if(Object.hasOwn(premiumInteriorMap,matchingInside)){b.design.logo=source.photos.p1||source.photos.cover;b.logo=b.design.logo;b.contacts={...b.contacts,addressPublic:true,address:tr('Adresă demonstrativă · Chișinău, Moldova','Пример адреса · Кишинёв, Молдова','Sample address · Chișinău, Moldova'),socials:{Instagram:'https://www.instagram.com/',Facebook:'https://www.facebook.com/'}};}
  if(b.referenceAnnouncement||bespokeFourIds.has(matchingInside)||shapeFourIds.has(matchingInside)||sculpturalFourIds.has(matchingInside)){b.design.logo='';b.logo='';}
+ if(matchingInside==='kinetic-studio')return kineticStudioDemo(b);
  if(matchingInside==='darkroom')return darkroomDemo(b);
  if(matchingInside==='lightwell')return lightwellDemo(b);
  if(matchingInside==='ink-current')return inkCurrentDemo(b);
@@ -758,6 +759,24 @@ function templateExampleBusiness(side,id){
  if(matchingInside==='kilometru')return kilometruDemo(b);
  if(matchingInside==='vitrine')return vitrineDemo(b);
  return applyDistinctTemplateDemo(b,matchingInside);
+}
+function kineticStudioDemo(b){
+ const accessories=tr('Accesorii Pilates','Аксессуары для пилатеса','Pilates accessories');
+ const products=[
+  ['band',150,['Bandă elastică','Эластичная лента','Resistance band'],['Rezistență medie, lungime 150 cm.','Среднее сопротивление, длина 150 см.','Medium resistance, 150 cm long.']],
+  ['ring',390,['Inel Pilates','Кольцо для пилатеса','Pilates ring'],['Diametru de 38 cm, cu mânere moi.','Диаметр 38 см, мягкие ручки.','38 cm diameter with padded grips.']],
+  ['mat',590,['Saltea Pilates','Коврик для пилатеса','Pilates mat'],['Grosime de 10 mm, cu curea de transport.','Толщина 10 мм, в комплекте ремень для переноски.','10 mm thick with a carry strap.']],
+  ['ball',180,['Minge Pilates','Мяч для пилатеса','Pilates ball'],['Minge moale de 25 cm pentru exerciții de echilibru.','Мягкий мяч диаметром 25 см для упражнений на равновесие.','Soft 25 cm ball for balance exercises.']]
+ ];
+ const privateSession=b.items.find(i=>i[5]==='Private Reformer Coaching');
+ if(privateSession)privateSession[18]={unit:'session',rows:[{qty:4,total:2400},{qty:8,total:4400}]};
+ for(const [id,price,title,[ro,ru,en]] of products){
+  const pack=id==='band'?{unit:'piece',rows:[{qty:2,total:270},{qty:3,total:360}]}:null;
+  b.items.push(['sample-kinetic-'+id,title[0],title[1],price,b.cat,title[2],'',false,accessories,{ro,ru,en},price,true,false,'product',null,undefined,null,null,pack]);
+ }
+ const sections=b.design.sections;
+ b.design.sections=sections.map(k=>k==='products'?'services':k==='services'?'products':k);
+ return b;
 }
 function carteDemo(b){
  const L=([ro,ru,en])=>({ro,ru,en}),img=k=>location.origin+'/assets/carte-'+k+'.webp';
