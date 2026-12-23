@@ -1873,7 +1873,11 @@ for(const width of [390,1440]){
   const signupBodies=[],verify=await setup(page,{signupAccepted:true,signupBodies});
   await page.goto(origin+'/business');
   await expect(page.locator('.landing-hero-copy > h1')).toHaveText('Tot ce oferi, într-un singur link.');
-  await expect(page.locator('.landing-hero .landing-phone-interior')).toHaveCount(1);
+  const heroPhone=page.locator('.landing-hero .landing-phone-interior');
+  await expect(heroPhone).toHaveCount(1);
+  await expect(heroPhone).toContainText('KINETIC REFORMER CLUB');
+  await expect(heroPhone.locator('.brochure-announcement')).toHaveCount(0);
+  await expect(heroPhone.locator('.landing-phone-hit')).toHaveAttribute('data-key','inside:kinetic-studio');
   await expect(page.locator('.landing-hero-copy')).not.toContainText(/\d+ lei/);
   await expect(page.locator('.landing-plan-price strong')).toHaveText('99 lei');
   await expect(page.locator('.landing-plan-price s')).toHaveText('169 lei');
@@ -1910,7 +1914,8 @@ for(const width of [390,1440]){
   await page.setViewportSize({width,height:880});
   await page.locator('.landing-hero .landing-example-open').click();
   const overlay=page.locator('.brochure-preview-overlay');
-  await expect(overlay).toContainText('Aurelle Joaillerie');
+  await expect(overlay).toContainText('KINETIC REFORMER CLUB');
+  await expect(overlay.locator('.brochure-announcement')).toHaveCount(0);
   await expect(overlay.locator('[data-landing-template-start]')).toBeVisible();
   await overlay.locator('.preview-close').click();
   await expect(overlay).toHaveCount(0);
