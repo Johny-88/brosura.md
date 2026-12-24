@@ -2517,7 +2517,7 @@ test('filters keep the full brochure and only change catalogue rows across all t
 });
 
 for(const inside of ['photo-journal','the-residence',''])test('filter navigation preserves the profile, sharing and All '+(inside||'classic'),async({page})=>{
- const fixture={...business,design:inside?{inside}:{}};
+ const fixture={...business,description_ro:'Descrierea completă a afacerii și a serviciilor sale. '.repeat(24),design:inside?{inside,sections:['profile','products','services','about']}: {}};
  const rows=[{...item,category:'A'},{...item,id:'77000000-0000-4000-8000-000000000022',kind:'service',category:'B',offer_price:null,offer_ends_at:null}];
  const verify=await setup(page,{discoveryBusinesses:[fixture],discoveryItems:rows});
  await page.setViewportSize({width:390,height:740});
@@ -2530,6 +2530,7 @@ for(const inside of ['photo-journal','the-residence',''])test('filter navigation
  await expect(profile).toBeVisible();
  await expect(cards).toHaveCount(1);
  await expect(profile.locator('[data-action="share"]')).toHaveAttribute('data-key','architecture-fixture/category/filter-discount');
+ expect(await page.evaluate(()=>document.documentElement.scrollHeight-innerHeight)).toBeGreaterThanOrEqual(start);
  expect(await page.evaluate(()=>window.scrollY)).toBe(start);
  await page.locator('.filter-category').last().click();
  await expect(cards).toHaveAttribute('data-offer-item','architecture-fixture/'+rows[1].id);
