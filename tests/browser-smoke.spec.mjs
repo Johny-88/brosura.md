@@ -3266,3 +3266,35 @@ for(const preview of [false,true])test('detail breadcrumb links return to catego
  await expect(root.locator('.catalogue-path')).toHaveCount(0);
  verify();
 });
+
+test('Folio turns real catalogue pages and preserves packages, filters and matching cover',async({page})=>{
+ const verify=await setup(page);
+ await page.setViewportSize({width:390,height:844});await page.goto(origin+'/business');
+ await page.getByRole('button',{name:'Explorează toate șabloanele'}).click();
+ await page.getByRole('dialog',{name:'Toate șabloanele'}).locator('[data-key="inside:folio"]').click();
+ const preview=page.locator('.brochure-preview-overlay'),root=preview.locator('.signature-folio'),book=root.locator('.folio-catalogue'),active=book.locator('.folio-leaf:not([hidden])');
+ await expect(book).toHaveCount(1);
+ await expect(book.locator('.folio-leaf')).toHaveCount(11);
+ await expect(active.locator('h3')).toHaveText('Pilates în grup');
+ expect(await page.evaluate(()=>[interiorCoverPairs.folio,coverInteriorPairs['cv-folio']])).toEqual(['cv-folio','folio']);
+ await book.locator('[data-folio-step="1"]').click();
+ await expect(book).toHaveAttribute('data-folio-current','1');
+ await expect(active).toHaveCount(1);
+ await book.locator('summary').click();
+ await book.locator('[data-folio-select="0"]').click();
+ await expect(book).toHaveAttribute('data-folio-current','0');
+ await active.locator('.pkg-badge').click();
+ await expect(page.locator('#preview-dialog-layer .pkg-tier-line strong')).toHaveCount(4);
+ await page.goBack();
+ await expect(page.locator('#preview-dialog-layer [data-package-offer]')).toHaveCount(0);
+ await book.locator('summary').click();
+ await book.locator('[data-folio-select]').filter({hasText:'Bandă elastică'}).click();
+ await expect(active.locator('h3')).toHaveText('Bandă elastică');
+ await expect(active.locator('.discount-label')).toHaveCount(1);
+ expect(await active.locator('.page-actions button').count()).toBe(4);
+ for(const width of [320,390,1440]){
+  await page.setViewportSize({width,height:844});
+  expect(await active.evaluate(el=>{const b=el.getBoundingClientRect(),buttons=[...el.querySelectorAll('.page-actions button')].map(x=>x.getBoundingClientRect());return buttons.length===4&&buttons.every(x=>x.right<=b.right+1&&Math.abs(x.top-buttons[0].top)<1)})).toBe(true);
+ }
+ verify();
+});
