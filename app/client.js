@@ -1764,10 +1764,10 @@ const landingTemplateKey='brosura-landing-template';
 function captureLandingTemplate(){
  if(!businessHost||path()!=='/business/cabinet')return;
  const id=new URLSearchParams(location.search).get('template');
- if(id&&/^[a-z0-9-]{1,64}$/.test(id))try{sessionStorage.setItem(landingTemplateKey,id);localStorage.setItem(landingTemplateKey,JSON.stringify({id,expires:Date.now()+7*86400000}))}catch{}
+ if(id&&availableTemplatePresets('inside').some(p=>p.id===id))try{sessionStorage.setItem(landingTemplateKey,id);localStorage.setItem(landingTemplateKey,JSON.stringify({id,expires:Date.now()+7*86400000}))}catch{}
 }
 function landingTemplatePreference(){
- try{const saved=readJSON(localStorage,landingTemplateKey),id=sessionStorage.getItem(landingTemplateKey)||(saved?.expires>Date.now()?saved.id:null)||session?.user?.user_metadata?.landing_template_id;return typeof id==='string'&&/^[a-z0-9-]{1,64}$/.test(id)?id:null}catch{return null}
+ try{const saved=readJSON(localStorage,landingTemplateKey),id=sessionStorage.getItem(landingTemplateKey)||(saved?.expires>Date.now()?saved.id:null)||session?.user?.user_metadata?.landing_template_id;return typeof id==='string'&&availableTemplatePresets('inside').some(p=>p.id===id)?id:null}catch{return null}
 }
 function clearLandingTemplatePreference(){try{sessionStorage.removeItem(landingTemplateKey);localStorage.removeItem(landingTemplateKey)}catch{}}
 function landingTemplateStart(id){const url=new URL('/business/cabinet',businessHost?location.origin:'https://business.brosura.md');url.searchParams.set('lang',lang);url.searchParams.set('template',id);return url.href}

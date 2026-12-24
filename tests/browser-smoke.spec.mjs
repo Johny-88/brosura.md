@@ -811,9 +811,42 @@ test('template cards show only names and all interior thumbnails begin at the ac
 });
 
 
+test('retired template pairs disappear from all new choices without changing a saved brochure',async({page})=>{
+ const retired=["nordic-linen","atelier-noir","espresso-crumb","medica-pure","estate-arch","maison-couture","gallery-rail","studio-lens","velvet-rose","ritual-house","bloom","linkpage","accordion","searchbook","gazette","alphabet","pages","palazzo","the-canopy","cameo-house","ribbon-studio","aperture-house","the-spine"];
+ const ownerWorkspace={business:{...business,design:{inside:'nordic-linen',cover:'corner-card'}},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
+ await page.setViewportSize({width:390,height:844});await page.goto(origin+'/business');
+ const registry=await page.evaluate(ids=>{
+  const inside=availableTemplatePresets('inside').map(p=>p.id),covers=availableTemplatePresets('cover').map(p=>p.id),removedCovers=ids.map(id=>interiorCoverPairs[id]);
+  return {inside,covers,removedCovers,missing:ids.filter(id=>!interiorCoverPairs[id]),paired:inside.every((id,i)=>interiorCoverPairs[id]===covers[i]),saved:normalizedDesign({inside:'nordic-linen',cover:'corner-card'}).inside};
+ },retired);
+ expect(retired.length).toBe(23);expect(registry.missing).toEqual([]);expect(registry.paired).toBe(true);expect(registry.saved).toBe('nordic-linen');
+ expect(registry.inside.filter(id=>retired.includes(id))).toEqual([]);
+ expect(registry.covers.filter(id=>registry.removedCovers.includes(id))).toEqual([]);
+ await page.getByRole('button',{name:'Explorează toate șabloanele'}).click();
+ const gallery=page.getByRole('dialog',{name:'Toate șabloanele'});
+ expect(await gallery.locator('[data-action="landing-preview"]').evaluateAll(nodes=>nodes.map(n=>n.dataset.key.split(':')[1]))).toEqual(registry.inside);
+ await gallery.getByRole('button',{name:'Închide'}).click();
+ await page.evaluate(()=>sessionStorage.setItem('brosura-landing-template','nordic-linen'));
+ expect(await page.evaluate(()=>landingTemplatePreference())).toBeNull();
+ await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
+ await page.locator('.workspace-sub-nav [data-key="design"]').click();
+ await page.locator('[data-action="design-side"][data-key="inside"]').click();
+ await expect(page.locator('[data-current-template="true"][data-key="inside:nordic-linen"]')).toHaveCount(1);
+ expect(await page.locator('.preset-grid .preset-choice').evaluateAll(nodes=>nodes.map(n=>n.dataset.key.split(':')[1]))).toEqual(registry.inside);
+ await page.locator('[data-current-template="true"][data-key="inside:nordic-linen"]').click();
+ await expect(page.locator('.brochure-preview-overlay .signature-agency')).toHaveCount(1);
+ await expect(page.locator('.brochure-preview-overlay .sig-brand')).toHaveText(ownerWorkspace.business.name);
+ await page.locator('.brochure-preview-overlay .preview-close').click();
+ await page.locator('[data-action="design-side"][data-key="cover"]').click();
+ expect(await page.locator('.preset-grid .preset-choice').evaluateAll(nodes=>nodes.map(n=>n.dataset.key.split(':')[1]))).toEqual(registry.covers.filter(id=>id!=='corner-card'));
+ expect(ownerWorkspace.actions).not.toContain('design-save');expect(ownerWorkspace.actions).not.toContain('publish');
+ verify();
+});
+
 test('Nordic Linen recommendation pair occupies one full-width row below title and price on desktop',async({page})=>{
  const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
- await page.setViewportSize({width:1440,height:900});await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();await page.locator('.workspace-sub-nav [data-key="design"]').click();await page.locator('[data-action="design-side"][data-key="inside"]').click();await page.locator('[data-action="template-inspect"][data-key="inside:nordic-linen"]').first().click();
+ await page.setViewportSize({width:1440,height:900});await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();await page.evaluate(()=>{const b=templateExampleBusiness('inside','nordic-linen');document.querySelector('#app').innerHTML='<div class="brochure-preview-interior" style="max-width:720px;margin:auto">'+signatureBrochure(b,true)+'</div>'});
  const groups=page.locator('.brochure-preview-interior .agency-product-card > .recommendation-badges').filter({has:page.locator('.recommendation-featured')}).filter({has:page.locator('.recommendation-popular')});await expect(groups.first()).toBeVisible();const rows=await groups.evaluateAll(els=>els.map(el=>{const r=[...el.children].map(b=>b.getBoundingClientRect()),p=el.getBoundingClientRect();return {sameRow:Math.abs(r[0].top-r[1].top)<1,contained:r.every(b=>b.right<=p.right+1),gap:r[1].left-r[0].right}}));for(const r of rows){expect(r.sameRow).toBe(true);expect(r.contained).toBe(true);expect(r.gap).toBeGreaterThanOrEqual(4)}verify();
 });
 
@@ -890,7 +923,7 @@ test('twelve new template headers retain their own photo geometry and actions in
  verify();
 });
 
-test('four sculptural covers are selectable and rendered by the matched cover renderer',async({page})=>{
+test('remaining sculptural covers are selectable while retired covers retain matched rendering',async({page})=>{
  const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
  const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
  await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
@@ -903,7 +936,7 @@ test('four sculptural covers are selectable and rendered by the matched cover re
    const cover=root.querySelector('.mc-'+cid);return {id,cid,inside:insideIds.includes(id),cover:coverIds.includes(cid),matched:cover?.dataset.matchingInterior===id,title:!!cover?.querySelector('.mc-title')?.textContent,photo:!!cover?.querySelector('.mc-photo')};
   });
  });
- expect(result).toEqual(['aperture-house','the-letter','capsule-studio','the-spine'].map(id=>({id,cid:'cv-'+id,inside:true,cover:true,matched:true,title:true,photo:true})));
+ expect(result).toEqual(['aperture-house','the-letter','capsule-studio','the-spine'].map(id=>({id,cid:'cv-'+id,inside:!['aperture-house','the-spine'].includes(id),cover:!['aperture-house','the-spine'].includes(id),matched:true,title:true,photo:true})));
  verify();
 });
 
