@@ -533,7 +533,7 @@ for(const width of [320,1440])test('publishing from template preview uses the da
  verify();
 });
 
-for(const inside of ['lightwell','bloom','nordic-linen','accordion'])test('checkout appears only after opening product or service details: '+inside,async({page})=>{
+for(const inside of ['lightwell','poster','kinetic-studio','categoryindex'])test('checkout appears only after opening product or service details: '+inside,async({page})=>{
  const fixture={...business,design:{inside}},link='https://shop.example.invalid/checkout',rows=[{...item,destination_url:link},{...item,id:'77000000-0000-4000-8000-000000000022',kind:'service',destination_url:link}];
  const verify=await setup(page,{discoveryBusinesses:[fixture],discoveryItems:rows});
  await page.setViewportSize({width:320,height:780});await page.goto(origin+'/architecture-fixture');
@@ -653,12 +653,12 @@ test('all matched brochure templates render published products and services at m
    if(inside==='the-index')await expect(page.locator('.premium-item-numbered-index .index-number')).toHaveCount(2);
    expect(dimensions.scroll,inside+' at '+width).toBeLessThanOrEqual(dimensions.viewport+2);
    expect(dimensions.shortcuts.map(b=>b.kind),inside).toEqual(['contacts','hours','address']);
-   if(['orbit-atelier','the-fold','the-dossier','marquee-studio','the-canopy','cameo-house','ribbon-studio','quadrant-house','aperture-house','the-letter','capsule-studio','the-spine'].includes(inside)){
+   if(["orbit-atelier","the-fold","the-dossier","marquee-studio","quadrant-house","the-letter","capsule-studio"].includes(inside)){
     expect(dimensions.toolbarCount,inside).toBe(1);
     expect(dimensions.actions,inside).toEqual(['contacts','hours','address','favorites','webFollows','alerts','share']);
     const header=page.locator('.premium-hero-'+inside);
     await expect(header).toHaveCount(1);
-    const composition={'aperture-house':'.aperture-frame .aperture-identity','the-letter':'.letter-envelope .letter-paper','capsule-studio':'.capsule-frame .capsule-lens','the-spine':'.spine-board .spine-rail','the-canopy':'.canopy-hero .canopy-plaque','cameo-house':'.cameo-shell .cameo-type','ribbon-studio':'.ribbon-frame .ribbon-band','quadrant-house':'.quadrant-board .quadrant-seal','orbit-atelier':'.orbit-scene .orbit-disc','the-fold':'.fold-spread .fold-type','the-dossier':'.dossier-file .dossier-identity','marquee-studio':'.marquee-stage .marquee-dock'}[inside];
+    const composition={'the-letter':'.letter-envelope .letter-paper','capsule-studio':'.capsule-frame .capsule-lens','quadrant-house':'.quadrant-board .quadrant-seal','orbit-atelier':'.orbit-scene .orbit-disc','the-fold':'.fold-spread .fold-type','the-dossier':'.dossier-file .dossier-identity','marquee-studio':'.marquee-stage .marquee-dock'}[inside];
     await expect(header.locator(composition)).toBeVisible();
     const controls=await header.locator('.brochure-header-tools button').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect(),s=getComputedStyle(n);return {label:n.getAttribute('aria-label')||n.title,w:r.width,h:r.height,visible:s.visibility==='visible',enabled:!n.disabled}}));
     expect(controls.length,inside).toBe(7);
@@ -811,31 +811,30 @@ test('template cards show only names and all interior thumbnails begin at the ac
 });
 
 
-test('retired template pairs disappear from all new choices without changing a saved brochure',async({page})=>{
- const retired=["nordic-linen","atelier-noir","espresso-crumb","medica-pure","estate-arch","maison-couture","gallery-rail","studio-lens","velvet-rose","ritual-house","bloom","linkpage","accordion","searchbook","gazette","alphabet","pages","palazzo","the-canopy","cameo-house","ribbon-studio","aperture-house","the-spine"];
+test('23 removed templates and their matched covers have no registry entries or renderer selections',async({page})=>{
+ const removed=["nordic-linen","atelier-noir","espresso-crumb","medica-pure","estate-arch","maison-couture","gallery-rail","studio-lens","velvet-rose","ritual-house","bloom","linkpage","accordion","searchbook","gazette","alphabet","pages","palazzo","the-canopy","cameo-house","ribbon-studio","aperture-house","the-spine"],removedCovers=["cv-linen-arch","cv-double-hairline","cv-roastery-stamp","cv-clinical-card","cv-arch-strip","cv-maison-couture","cv-gallery-rail","cv-studio-lens","cv-velvet-rose","cv-ritual-house","center-card","logo-first","capsule","cv-searchbook","top-band","cv-alphabet","ribbon","cv-palazzo","cv-the-canopy","cv-cameo-house","cv-ribbon-studio","cv-aperture-house","cv-the-spine"];
  const ownerWorkspace={business:{...business,design:{inside:'nordic-linen',cover:'corner-card'}},pending:{},items:[item],actions:[],design:null};
  const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
  await page.setViewportSize({width:390,height:844});await page.goto(origin+'/business');
- const registry=await page.evaluate(ids=>{
-  const inside=availableTemplatePresets('inside').map(p=>p.id),covers=availableTemplatePresets('cover').map(p=>p.id),removedCovers=ids.map(id=>interiorCoverPairs[id]);
-  return {inside,covers,removedCovers,missing:ids.filter(id=>!interiorCoverPairs[id]),paired:inside.every((id,i)=>interiorCoverPairs[id]===covers[i]),saved:normalizedDesign({inside:'nordic-linen',cover:'corner-card'}).inside};
- },retired);
- expect(retired.length).toBe(23);expect(registry.missing).toEqual([]);expect(registry.paired).toBe(true);expect(registry.saved).toBe('nordic-linen');
- expect(registry.inside.filter(id=>retired.includes(id))).toEqual([]);
- expect(registry.covers.filter(id=>registry.removedCovers.includes(id))).toEqual([]);
+ const registry=await page.evaluate(({removed,removedCovers})=>{
+  const inside=availableTemplatePresets('inside').map(p=>p.id),covers=availableTemplatePresets('cover').map(p=>p.id);
+  return {inside,covers,definitions:designPresets.filter(p=>removed.includes(p.id)).map(p=>p.id),coverDefinitions:coverPresets.filter(p=>removedCovers.includes(p.id)).map(p=>p.id),rendererKeys:Object.keys(agencySpecimens).filter(id=>removed.includes(id)),paired:inside.every((id,i)=>interiorCoverPairs[id]===covers[i]),old:normalizedDesign({inside:'nordic-linen',cover:'corner-card'})};
+ },{removed,removedCovers});
+ expect(removed.length).toBe(23);expect(registry.inside.length).toBe(60);expect(registry.covers.length).toBe(60);
+ expect(registry.definitions).toEqual([]);expect(registry.coverDefinitions).toEqual([]);expect(registry.rendererKeys).toEqual([]);expect(registry.paired).toBe(true);
+ expect(registry.old.inside).toBe('ticket');expect(registry.old.cover).toBe('corner-card');
  await page.getByRole('button',{name:'Explorează toate șabloanele'}).click();
  const gallery=page.getByRole('dialog',{name:'Toate șabloanele'});
  expect(await gallery.locator('[data-action="landing-preview"]').evaluateAll(nodes=>nodes.map(n=>n.dataset.key.split(':')[1]))).toEqual(registry.inside);
  await gallery.getByRole('button',{name:'Închide'}).click();
- await page.evaluate(()=>sessionStorage.setItem('brosura-landing-template','nordic-linen'));
- expect(await page.evaluate(()=>landingTemplatePreference())).toBeNull();
+ await page.evaluate(()=>sessionStorage.setItem('brosura-landing-template','nordic-linen'));expect(await page.evaluate(()=>landingTemplatePreference())).toBeNull();
  await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
  await page.locator('.workspace-sub-nav [data-key="design"]').click();
  await page.locator('[data-action="design-side"][data-key="inside"]').click();
- await expect(page.locator('[data-current-template="true"][data-key="inside:nordic-linen"]')).toHaveCount(1);
- expect(await page.locator('.preset-grid .preset-choice').evaluateAll(nodes=>nodes.map(n=>n.dataset.key.split(':')[1]))).toEqual(registry.inside);
- await page.locator('[data-current-template="true"][data-key="inside:nordic-linen"]').click();
- await expect(page.locator('.brochure-preview-overlay .signature-agency')).toHaveCount(1);
+ await expect(page.locator('[data-current-template="true"][data-key="inside:ticket"]')).toHaveCount(1);
+ expect(await page.locator('.preset-grid .preset-choice').evaluateAll(nodes=>nodes.map(n=>n.dataset.key.split(':')[1]))).toEqual(registry.inside.filter(id=>id!=='ticket'));
+ await page.locator('[data-current-template="true"][data-key="inside:ticket"]').click();
+ await expect(page.locator('.brochure-preview-overlay .signature-ticket')).toHaveCount(1);
  await expect(page.locator('.brochure-preview-overlay .sig-brand')).toHaveText(ownerWorkspace.business.name);
  await page.locator('.brochure-preview-overlay .preview-close').click();
  await page.locator('[data-action="design-side"][data-key="cover"]').click();
@@ -843,13 +842,6 @@ test('retired template pairs disappear from all new choices without changing a s
  expect(ownerWorkspace.actions).not.toContain('design-save');expect(ownerWorkspace.actions).not.toContain('publish');
  verify();
 });
-
-test('Nordic Linen recommendation pair occupies one full-width row below title and price on desktop',async({page})=>{
- const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
- await page.setViewportSize({width:1440,height:900});await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();await page.evaluate(()=>{const b=templateExampleBusiness('inside','nordic-linen');document.querySelector('#app').innerHTML='<div class="brochure-preview-interior" style="max-width:720px;margin:auto">'+signatureBrochure(b,true)+'</div>'});
- const groups=page.locator('.brochure-preview-interior .agency-product-card > .recommendation-badges').filter({has:page.locator('.recommendation-featured')}).filter({has:page.locator('.recommendation-popular')});await expect(groups.first()).toBeVisible();const rows=await groups.evaluateAll(els=>els.map(el=>{const r=[...el.children].map(b=>b.getBoundingClientRect()),p=el.getBoundingClientRect();return {sameRow:Math.abs(r[0].top-r[1].top)<1,contained:r.every(b=>b.right<=p.right+1),gap:r[1].left-r[0].right}}));for(const r of rows){expect(r.sameRow).toBe(true);expect(r.contained).toBe(true);expect(r.gap).toBeGreaterThanOrEqual(4)}verify();
-});
-
 
 for(const plan of ['standard','plus'])test('push and checkout links are included; only SMS has the Plus modal: '+plan,async({page})=>{
  const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null,plan};const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
@@ -877,12 +869,12 @@ test('profile and contacts use desktop cards and retain the mobile form flow',as
  expect(mobile).toEqual({stacked:true,overflow:false});await expect(form.getByRole('button',{name:'Salvează',exact:true})).toBeVisible();verify();
 });
 
-test('twelve new template headers retain their own photo geometry and actions in real demo rendering',async({page},testInfo)=>{
+test('retained sculptural template headers retain their own photo geometry and actions in real demo rendering',async({page},testInfo)=>{
  test.setTimeout(90000);
  const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
  const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
  await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
- const ids=['orbit-atelier','the-fold','the-dossier','marquee-studio','the-canopy','cameo-house','ribbon-studio','quadrant-house','aperture-house','the-letter','capsule-studio','the-spine'];
+ const ids=["orbit-atelier","the-fold","the-dossier","marquee-studio","quadrant-house","the-letter","capsule-studio"];
  const photo=origin+'/assets/darkroom-lens.svg';
  for(const width of [320,390,1440]){
   await page.setViewportSize({width,height:844});
@@ -908,14 +900,9 @@ test('twelve new template headers retain their own photo geometry and actions in
     if(id==='the-fold'&&hasPhoto)expect(actual.title.x,id).toBeGreaterThanOrEqual(actual.photo.right-1);
     if(id==='the-dossier'){expect(actual.buttons[0].x,id).toBeGreaterThanOrEqual(actual.title.right-2);await expect(page.locator('.dossier-actions .bespoke-tool-label')).toHaveCount(7)}
     if(id==='marquee-studio'&&hasPhoto){expect(actual.photo.y,id).toBeGreaterThanOrEqual(actual.title.bottom-1);expect(actual.buttons[0].x,id).toBeGreaterThanOrEqual(actual.photo.right-1)}
-    if(id==='the-canopy'&&hasPhoto){expect(actual.buttons[0].y,id).toBeLessThan(actual.title.y);expect(actual.photo.y,id).toBeLessThan(actual.title.y);expect(actual.photo.bottom,id).toBeGreaterThanOrEqual(actual.title.bottom)}
-    if(id==='cameo-house'&&hasPhoto){expect(actual.photo.h,id).toBeGreaterThan(actual.photo.w);expect(actual.title.right,id).toBeLessThanOrEqual(actual.photo.x+2)}
-    if(id==='ribbon-studio'&&hasPhoto){expect(actual.title.y,id).toBeGreaterThan(actual.photo.y);expect(actual.buttons[0].y,id).toBeGreaterThan(actual.title.bottom)}
     if(id==='quadrant-house'&&hasPhoto){expect(actual.title.right,id).toBeLessThanOrEqual(actual.photo.x+2);expect(actual.buttons[0].y,id).toBeGreaterThan(actual.title.y)}
-    if(id==='aperture-house'&&hasPhoto){expect(actual.title.right,id).toBeLessThanOrEqual(actual.photo.x+2);expect(actual.buttons[0].y,id).toBeLessThan(actual.title.y)}
     if(id==='the-letter'&&hasPhoto){expect(actual.photo.bottom,id).toBeLessThanOrEqual(actual.title.y+2);expect(actual.buttons[0].y,id).toBeGreaterThan(actual.title.bottom)}
     if(id==='capsule-studio'&&hasPhoto){expect(actual.photo.w,id).toBeGreaterThan(actual.photo.h);expect(actual.photo.y,id).toBeGreaterThan(actual.title.bottom);expect(actual.buttons[0].y,id).toBeGreaterThanOrEqual(actual.photo.bottom)}
-    if(id==='the-spine'&&hasPhoto){expect(actual.buttons[0].right,id).toBeLessThanOrEqual(actual.title.x+2);expect(actual.title.right,id).toBeLessThanOrEqual(actual.photo.x+2);expect(actual.photo.h,id).toBeGreaterThan(actual.photo.w)}
     if(width===390&&hasPhoto)await testInfo.attach(id+'-mobile-render',{body:await page.locator('header.sig-hero').screenshot(),contentType:'image/png'});
    }
   }
@@ -923,12 +910,12 @@ test('twelve new template headers retain their own photo geometry and actions in
  verify();
 });
 
-test('remaining sculptural covers are selectable while retired covers retain matched rendering',async({page})=>{
+test('remaining sculptural covers are selectable and rendered by the matched cover renderer',async({page})=>{
  const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
  const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
  await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
  const result=await page.evaluate(()=>{
-  const ids=['aperture-house','the-letter','capsule-studio','the-spine'];
+  const ids=['the-letter','capsule-studio'];
   const insideIds=availableTemplatePresets('inside').map(p=>p.id),coverIds=availableTemplatePresets('cover').map(p=>p.id);
   return ids.map(id=>{
    const cid=interiorCoverPairs[id],b=templateExampleBusiness('cover',cid),p=coverPreset(cid);
@@ -936,11 +923,11 @@ test('remaining sculptural covers are selectable while retired covers retain mat
    const cover=root.querySelector('.mc-'+cid);return {id,cid,inside:insideIds.includes(id),cover:coverIds.includes(cid),matched:cover?.dataset.matchingInterior===id,title:!!cover?.querySelector('.mc-title')?.textContent,photo:!!cover?.querySelector('.mc-photo')};
   });
  });
- expect(result).toEqual(['aperture-house','the-letter','capsule-studio','the-spine'].map(id=>({id,cid:'cv-'+id,inside:!['aperture-house','the-spine'].includes(id),cover:!['aperture-house','the-spine'].includes(id),matched:true,title:true,photo:true})));
+ expect(result).toEqual(['the-letter','capsule-studio'].map(id=>({id,cid:'cv-'+id,inside:true,cover:true,matched:true,title:true,photo:true})));
  verify();
 });
 
-test('recent fourteen template pairs use distinct industries, catalogues and matching cover examples',async({page})=>{
+test('retained distinct template pairs use distinct industries, catalogues and matching cover examples',async({page})=>{
  const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
  const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
  await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
@@ -948,8 +935,8 @@ test('recent fourteen template pairs use distinct industries, catalogues and mat
   const b=templateExampleBusiness('inside',id),c=templateExampleBusiness('cover',interiorCoverPairs[id]);
   return {id,name:b.name,cat:b.cat,banner:b.design.banner,items:b.items.map(x=>x[5]),count:b.items.length,offer:b.items.some(x=>x[7]),matching:b.name===c.name&&b.cat===c.cat&&b.design.banner===c.design.coverImage&&JSON.stringify(b.items.map(x=>x[5]))===JSON.stringify(c.items.map(x=>x[5])),gallery:b.content.gallery.length,matched:!!categories[b.cat]};
  }));
- expect(data.length).toBe(14);
- for(const field of ['name','cat','banner'])expect(new Set(data.map(x=>x[field])).size).toBe(14);
+ expect(data.length).toBe(9);
+ for(const field of ['name','cat','banner'])expect(new Set(data.map(x=>x[field])).size).toBe(9);
  expect(new Set(data.flatMap(x=>x.items)).size).toBe(data.flatMap(x=>x.items).length);
  for(const d of data){expect(d.count,d.id).toBe(4);expect(d.offer,d.id).toBe(true);expect(d.matching,d.id).toBe(true);expect(d.gallery,d.id).toBe(3);expect(d.matched,d.id).toBe(true)}
  verify();
@@ -1564,7 +1551,7 @@ test('product and service share a single photo picker, with checkout just above 
 test('standard Business owner can enable, publish, and remove a checkout link',async({page})=>{
  const link='https://shop.example.invalid/pay?item=fixture&currency=MDL';
  const liveItem={...item,destination_url:null};
- const ownerWorkspace={business:{...business,design:{inside:'bloom'}},pending:{},items:[liveItem],actions:[],design:null,plan:'standard'};
+ const ownerWorkspace={business:{...business,design:{inside:'photo-journal'}},pending:{},items:[liveItem],actions:[],design:null,plan:'standard'};
  const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
  await mockSignIn(page,'/business/cabinet');
  await page.locator('.workspace-sub-nav [data-key="products"]').click();
@@ -2446,7 +2433,7 @@ test('new products and services return to the list only after a successful Save'
 });
 
 test('fully visible item titles and photos stay on the brochure',async({page})=>{
- const fixture={...business,design:{inside:'bloom'}};
+ const fixture={...business,design:{inside:'photo-journal'}};
  const product={...item,image_url:origin+'/assets/darkroom-lens.svg',description_ro:'Scurt',offer_price:null,offer_ends_at:null};
  const verify=await setup(page,{discoveryBusinesses:[fixture],discoveryItems:[product]});
  await page.goto(origin+'/architecture-fixture');
@@ -2529,7 +2516,7 @@ test('filters keep the full brochure and only change catalogue rows across all t
  verify();
 });
 
-for(const inside of ['bloom','the-residence',''])test('filter navigation preserves the profile, sharing and All '+(inside||'classic'),async({page})=>{
+for(const inside of ['photo-journal','the-residence',''])test('filter navigation preserves the profile, sharing and All '+(inside||'classic'),async({page})=>{
  const fixture={...business,design:inside?{inside}:{}};
  const rows=[{...item,category:'A'},{...item,id:'77000000-0000-4000-8000-000000000022',kind:'service',category:'B',offer_price:null,offer_ends_at:null}];
  const verify=await setup(page,{discoveryBusinesses:[fixture],discoveryItems:rows});
@@ -2743,7 +2730,7 @@ for(const kind of ['product','service'])test('quick packages from the list · '+
  verify();
 });
 test('packages edit, conflict, preview, save, reload and publish',async({page})=>{
- const ownerWorkspace={business:{...business,design:{inside:'bloom'}},pending:{},items:[{...packagedItem,packages:null}],actions:[],design:null};
+ const ownerWorkspace={business:{...business,design:{inside:'photo-journal'}},pending:{},items:[{...packagedItem,packages:null}],actions:[],design:null};
  const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
  await page.setViewportSize({width:360,height:760});
  await mockSignIn(page,'/business/cabinet');
@@ -2790,7 +2777,7 @@ test('packages edit, conflict, preview, save, reload and publish',async({page})=
  verify();
 });
 test('packages filter, badge, details, checkout and expiry',async({page})=>{
- const verify=await setup(page,{discoveryBusinesses:[{...business,design:{inside:'bloom'}}],discoveryItems:[packagedItem,{...item,id:'77000000-0000-4000-8000-000000000022'}]});
+ const verify=await setup(page,{discoveryBusinesses:[{...business,design:{inside:'photo-journal'}}],discoveryItems:[packagedItem,{...item,id:'77000000-0000-4000-8000-000000000022'}]});
  await page.setViewportSize({width:360,height:740});await page.goto(origin+'/architecture-fixture');
  await page.locator('.filter-packages').click();
  await expect(page.locator('[data-offer-item]')).toHaveCount(1);
@@ -2834,7 +2821,7 @@ test('uneven catalogue cards stack independently and follow height changes',asyn
  await page.setViewportSize({width:390,height:820});
  await page.goto(origin+'/architecture-fixture');
  await expect(page.locator('#app')).toContainText(item.title_ro);
- for(const inside of ['bloom','photo-journal']){
+ for(const inside of ['photo-journal']){
   await page.evaluate(({b,row,inside})=>{
    const design={inside,cover:interiorCoverPairs[inside]};
    const rows=[0,1,2,3].map(i=>({...row,id:row.id.slice(0,-1)+i,sort_position:i,image_url:location.origin+'/assets/darkroom-lens.svg'}));
@@ -2884,7 +2871,7 @@ for(const width of [320,360,390,1440])test('packages sit beside the price withou
 
 test('discount countdowns only appear with a deadline',async({page})=>{
  const undated={...item,offer_ends_at:null,description_ro:'Vezi descrierea completă a produsului.'};
- const verify=await setup(page,{discoveryBusinesses:[{...business,design:{inside:'bloom'}}],discoveryItems:[undated]});
+ const verify=await setup(page,{discoveryBusinesses:[{...business,design:{inside:'photo-journal'}}],discoveryItems:[undated]});
  await page.goto(origin+'/architecture-fixture');
  await expect(page.locator('[data-offer-item] .discount-label')).toBeVisible();
  await expect(page.locator('[data-offer-timing]')).toHaveCount(0);
@@ -2915,7 +2902,7 @@ test('discount countdowns only appear with a deadline',async({page})=>{
 });
 
 test('item photos support batches, limits, reordering, preview and draft saves',async({page})=>{
- const ownerWorkspace={business:{...business,design:{inside:'bloom'}},pending:{},items:[{...item,kind:'service',image_url:origin+'/assets/darkroom-before.svg'}],actions:[],design:null};
+ const ownerWorkspace={business:{...business,design:{inside:'photo-journal'}},pending:{},items:[{...item,kind:'service',image_url:origin+'/assets/darkroom-before.svg'}],actions:[],design:null};
  const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
  await page.setViewportSize({width:350,height:760});
  await mockSignIn(page,'/business/cabinet');
@@ -2961,7 +2948,7 @@ test('item photos support batches, limits, reordering, preview and draft saves',
 });
 test('item photos open independently, swipe both ways and return to the list',async({page})=>{
  const photos=['darkroom-before.svg','darkroom-restored.svg','darkroom-lens.svg'].map(x=>origin+'/assets/'+x);
- const verify=await setup(page,{discoveryBusinesses:[{...business,design:{inside:'bloom'}}],discoveryItems:[{...item,image_url:photos[0],extra_images:photos.slice(1),description_ro:'Scurt'},{...item,id:'77000000-0000-4000-8000-000000000022',image_url:photos[0]}]});
+ const verify=await setup(page,{discoveryBusinesses:[{...business,design:{inside:'photo-journal'}}],discoveryItems:[{...item,image_url:photos[0],extra_images:photos.slice(1),description_ro:'Scurt'},{...item,id:'77000000-0000-4000-8000-000000000022',image_url:photos[0]}]});
  await page.setViewportSize({width:360,height:720});await page.goto(origin+'/architecture-fixture');
  const photo=page.locator('[data-photo-count]').first(),viewer=page.locator('.media-overlay'),stage=viewer.locator('.media-stage img');
  await photo.scrollIntoViewIfNeeded();const top=await page.evaluate(()=>scrollY);
