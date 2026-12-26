@@ -3334,6 +3334,10 @@ for(const width of [390,1440]){
   await expect(dialog).toHaveCount(0);
   await expect(video).toBeFocused();
   const rows=faq.locator('details');
+  await rows.last().locator('summary').click();
+  await expect(rows.last().locator('p')).toContainText('prețul valabil în momentul în care ai activat perioada de probă');
+  await expect(rows.last().locator('p')).not.toContainText(/99|169/);
+  await rows.last().locator('summary').click();
   await rows.nth(1).locator('summary').click();
   await expect(rows.nth(1)).toHaveAttribute('open','');
   await expect(rows.nth(1)).toContainText('Broșura completează site-ul tău');
@@ -3352,6 +3356,10 @@ for(const width of [390,1440]){
     await expect(faq.locator('h2')).toHaveText(faqHeading);
     await expect(retention.locator('.landing-retention-steps li')).toHaveCount(3);
     await expect(faq.locator('details')).toHaveCount(10);
+    const pricing=faq.locator('details').last();
+    await pricing.locator('summary').click();
+    await expect(pricing.locator('p')).toContainText(locale==='ru'?'цене, действовавшей на момент активации пробного периода':'price that was in effect when you activated your free trial');
+    await expect(pricing.locator('p')).not.toContainText(/99|169/);
     await video.click();
     await expect(page.locator('.landing-video-modal')).toBeVisible();
     await page.goBack();
