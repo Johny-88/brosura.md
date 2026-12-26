@@ -3377,9 +3377,10 @@ test('approved platform footer, favicon and motto on business and visitor pages'
   for(const path of ['/business','/']){
    await page.goto(origin+path+'?lang=ro');
    const logo=page.locator('#footer .platform-footer-brand img');
-   await expect(logo).toHaveAttribute('src','/assets/brand-lockup-v1.webp');
+   await expect(logo).toHaveAttribute('src','/assets/brand-footer-v2.webp');
    await logo.scrollIntoViewIfNeeded();
    await expect.poll(()=>logo.evaluate(el=>el.complete&&el.naturalWidth>0)).toBe(true);
+   expect(await logo.evaluate(el=>el.getBoundingClientRect().height)).toBeLessThanOrEqual(55);
    await expect(page.locator('#footer .platform-footer-brand span')).toHaveText('broșură digitală pentru afacerea ta');
    await expect(page.locator('body > header .brand')).toHaveText('broșura.md');
    await expect(page.locator('body > header .brand img')).toHaveCount(0);
