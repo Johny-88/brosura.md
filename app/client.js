@@ -1478,7 +1478,7 @@ function openLandingVideo(){
  lockPopup();
 }
 function landingRetentionSection(){
- const screens=[['/assets/landing-retention-subscribe-v1.webp',900,1284],['/assets/landing-retention-campaign-v1.webp',852,1846],['/assets/landing-retention-push-v1.webp',900,960]];
+ const screens=[['/assets/landing-retention-subscribe-v1.webp',900,1284],['/assets/landing-retention-campaign-v1.webp',900,1131],['/assets/landing-retention-push-v1.webp',900,960]];
  const steps=[
   [tr('Clientul activează alertele','Клиент включает уведомления','The customer enables alerts'),tr('Din broșură, alege afacerea, produsul sau serviciul care îl interesează.','В брошюре он выбирает интересующую компанию, товар или услугу.','In the brochure, they choose the business, product or service they are interested in.')],
   [tr('Tu trimiți o ofertă relevantă','Вы отправляете подходящее предложение','You send a relevant offer'),tr('De exemplu, o reducere la serviciul preferat. Cei care au activat notificările pot primi oferta direct pe telefon.','Например, скидку на любимую услугу. Те, кто включил уведомления, могут получить предложение прямо на телефон.','For example, a discount on a favourite service. Customers who enabled notifications can receive the offer directly on their phone.')],
