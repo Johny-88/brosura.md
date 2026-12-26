@@ -1922,14 +1922,14 @@ for(const width of [390,1440]){
   await expect(page.locator('.landing-plan-included li')).toHaveCount(7);
   await expect(page.locator('.landing-showcase-grid .landing-phone-window')).toHaveCount(3);
   const lowerPhones=page.locator('.landing-showcase-grid .landing-phone-interior');
-  expect(await lowerPhones.locator('.landing-phone-hit').evaluateAll(nodes=>nodes.map(n=>n.dataset.key))).toEqual(['inside:ticket','inside:darkroom','inside:pinboard']);
+  expect(await lowerPhones.locator('.landing-phone-hit').evaluateAll(nodes=>nodes.map(n=>n.dataset.key))).toEqual(['inside:ticket','inside:darkroom','inside:splitview']);
   const lowerDemos=await page.evaluate(()=>landingTemplateIds.map(id=>{
    const interior=templateExampleBusiness('inside',id),cover=templateExampleBusiness('cover',interiorCoverPairs[id]);
    const snapshot=b=>b.items.map(i=>[i[0],i[1],i[3],i[6],i[13],i[18]]);
    const photos=interior.items.map(i=>i[6]).filter(Boolean);
    return {id,name:interior.name,items:snapshot(interior),cover:snapshot(cover),photos,packages:interior.items.filter(i=>activePackages(i)).length,discounts:interior.items.filter(item=>itemHasOffer(item)).length,kinds:[...new Set(interior.items.map(i=>i[13]))]};
   }));
-  expect(lowerDemos.map(d=>[d.id,d.name,d.items.length,d.packages])).toEqual([['ticket','Roastery & Crumb',10,2],['darkroom','Cadru 36',9,2],['pinboard','Kiln & Linen',9,2]]);
+  expect(lowerDemos.map(d=>[d.id,d.name,d.items.length,d.packages])).toEqual([['ticket','Roastery & Crumb',10,2],['darkroom','Cadru 36',9,2],['splitview','Kiln & Linen',9,2]]);
   for(const [i,d] of lowerDemos.entries()){
    expect(d.items).toEqual(d.cover);
    expect(d.discounts).toBeGreaterThan(0);
@@ -1938,6 +1938,18 @@ for(const width of [390,1440]){
    for(const photo of d.photos){const image=assets[new URL(photo).pathname];expect(image?.contentType).toBe('image/webp');expect(image.body.length).toBeGreaterThan(1000);}
    await expect(lowerPhones.nth(i).locator('[data-offer-item]')).toHaveCount(d.items.length);
    await expect(lowerPhones.nth(i).locator('.pkg-badge')).toHaveCount(2);
+   await expect(lowerPhones.nth(i).locator('.brochure-announcement')).toHaveCount(1);
+   const sectionOrder=scope=>scope.locator('.sig-section').evaluateAll(nodes=>nodes.map(n=>[...n.classList].find(c=>c.startsWith('sig-section-'))));
+   const phoneOrder=await sectionOrder(lowerPhones.nth(i));
+   expect(phoneOrder.slice(0,2)).toEqual(['sig-section-profile','sig-section-announcement']);
+   await page.locator('.landing-showcase-grid .landing-example-open').nth(i).click();
+   const example=page.locator('.brochure-preview-overlay');
+   await expect(example.locator('.brochure-announcement')).toBeVisible();
+   expect(await sectionOrder(example)).toEqual(phoneOrder);
+   expect(await example.locator('[data-offer-item]').count()).toBe(d.items.length);
+   if(d.id==='splitview')await expect(example.locator('.duet-profile-v2')).toBeVisible();
+   await example.locator('.preview-close').click();
+   await expect(example).toHaveCount(0);
   }
 
   for(const viewportWidth of width===390?[320,390,560,760,768]:[width]){

@@ -739,7 +739,7 @@ function templateExampleBusiness(side,id){
  if(Object.hasOwn(premiumInteriorMap,matchingInside)){b.design.logo=source.photos.p1||source.photos.cover;b.logo=b.design.logo;b.contacts={...b.contacts,addressPublic:true,address:tr('Adresă demonstrativă · Chișinău, Moldova','Пример адреса · Кишинёв, Молдова','Sample address · Chișinău, Moldova'),socials:{Instagram:'https://www.instagram.com/',Facebook:'https://www.facebook.com/'}};}
  if(b.referenceAnnouncement||bespokeFourIds.has(matchingInside)||shapeFourIds.has(matchingInside)||sculpturalFourIds.has(matchingInside)){b.design.logo='';b.logo='';}
  if(matchingInside==='ticket')return roasteryLandingDemo(b);
- if(matchingInside==='pinboard')return kilnLandingDemo(b);
+ if(matchingInside==='pinboard'||matchingInside==='splitview')return kilnLandingDemo(b,matchingInside);
  if(matchingInside==='poster')return posterStudioDemo(b);
  if(matchingInside==='kinetic-studio')return kineticStudioDemo(b);
  if(matchingInside==='darkroom')return darkroomDemo(b);
@@ -766,9 +766,10 @@ function expandedLandingCatalogue(b,id,rows){
   return ['sample-'+id+'-'+key,title[0],title[1],price,b.cat,title[2],image(photo),offer,tr(...group),localized(desc),offer?old:price,true,false,kind,deadline?new Date(Math.floor(Date.now()/86400000)*86400000+7*86400000).toISOString():null,undefined,info,null,pack||null];
  });
  const sections=b.design.sections, catalog=sections.filter(k=>k==='products'||k==='services');
- // Put the catalogue immediately below the profile so the phone shows the actual offers.
- // Keep the remaining sections, including social links, announcements and gallery, in their existing relative order.
- b.design={...b.design,featuredIds:[],popularIds:[],sections:['profile',...catalog,...sections.filter(k=>k!=='profile'&&!catalog.includes(k))]};
+ // The three landing examples show announcements directly below the profile, then the catalogue.
+ // Preserve the section arrangement of the other template examples.
+ const leading=['profile',...(['ticket','darkroom','splitview'].includes(id)?['announcement']:[]),...catalog];
+ b.design={...b.design,featuredIds:[],popularIds:[],sections:[...leading,...sections.filter(k=>!leading.includes(k))]};
  b.contacts={...b.contacts,addressPublic:true,address:tr('Adresă demonstrativă · Chișinău, Moldova','Пример адреса · Кишинёв, Молдова','Sample address · Chișinău, Moldova'),socials:{Instagram:'https://www.instagram.com/',Facebook:'https://www.facebook.com/'}};
  b.content={...b.content,gallery:[...new Set([b.coverPhoto,...b.items.map(i=>i[6])].filter(Boolean))]};
  return b;
@@ -792,7 +793,7 @@ function roasteryLandingDemo(b){
  b.content={...b.content,comparisons:demoComparison({photos:{p1:b.coverPhoto}})};
  return expandedLandingCatalogue(b,'ticket',rows);
 }
-function kilnLandingDemo(b){
+function kilnLandingDemo(b,id){
  const ceramic=['Ceramică','Керамика','Ceramics'],decor=['Textile & decor','Текстиль и декор','Textiles & décor'],workshops=['Ateliere creative','Творческие мастер-классы','Creative workshops'];
  const rows=[
   ['cups','product',['Set 2 căni Espresso „Fika”','Набор 2 чашек эспрессо Fika','Fika espresso cup set (2)'],['Ceramică în tonuri naturale, interior glazurat; fiecare piesă are o textură unică.','Керамика в природных тонах, глазурь внутри; у каждой чашки своя фактура.','Natural-toned ceramics, glazed inside; each cup has its own texture.'],ceramic,540,540,'kiln-cups'],
@@ -809,7 +810,7 @@ function kilnLandingDemo(b){
  b.design={...b.design,logo:b.logo,banner:b.coverPhoto,coverImage:b.coverPhoto};
  b.design.templateText={...b.design.templateText,announcement:{ro:'Locuri disponibile la atelierele de ceramică. Rezervă o ședință.',ru:'Есть места на мастер-классы по керамике. Запишитесь на занятие.',en:'Places available at our ceramics workshops. Reserve a session.'}};
  b.content={...b.content,comparisons:demoComparison({photos:{p1:b.coverPhoto}})};
- return expandedLandingCatalogue(b,'pinboard',rows);
+ return expandedLandingCatalogue(b,id,rows);
 }
 function enrichDarkroomLandingDemo(b){
  const repair=['Restaurare','Восстановление','Restoration'],workshops=['Laborator & ateliere','Лаборатория и мастер-классы','Lab & workshops'],equipment=['Accesorii','Аксессуары','Accessories'];

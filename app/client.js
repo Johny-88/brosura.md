@@ -1416,7 +1416,7 @@ async function loadOAuthProviders(){if(oauthSettingsPending)return oauthSettings
 function socialLoginButtons(){return '<div class="social-divider">'+tr('sau','или','or')+'</div><div class="social-options">'+['google','facebook'].map(k=>{const disabled=oauthProviders?.[k]===false,name=k==='google'?'Google':'Facebook';return '<button type="button" data-action="oauth" data-key="'+k+'" '+(disabled?'disabled aria-disabled="true"':'')+'><span class="social-logo '+k+'" aria-hidden="true">'+(k==='google'?'G':'f')+'</span><span>'+tr('Continuă cu ','Продолжить с ','Continue with ')+name+(disabled?'<small class="oauth-unavailable">'+tr('Indisponibil momentan','Временно недоступно','Currently unavailable')+'</small>':'')+'</span></button>'}).join('')+'</div>'}
 async function startOAuth(k,button){if(!['google','facebook'].includes(k)||button.disabled)return;button.disabled=true;try{const settings=oauthProviders;if(settings?.[k]===false){authMessage=tr('Autentificarea prin această platformă nu este disponibilă momentan. Folosește emailul.','Вход через эту платформу сейчас недоступен. Используйте email.','Social sign-in is currently unavailable. Use email instead.');render();flushAuthFeedback('error');return}const redirect=location.origin+(path()==='/admin'?'/admin':businessHost?'/business/cabinet':'/login');location.assign(AUTH_URL+'/authorize?provider='+encodeURIComponent(k)+'&redirect_to='+encodeURIComponent(redirect))}finally{button.disabled=false}}
 
-const landingTemplateIds=['ticket','darkroom','pinboard'];
+const landingTemplateIds=['ticket','darkroom','splitview'];
 const landingHeroId='poster';
 function landingHeroBusiness(){
  const b=templateExampleBusiness('inside',landingHeroId);
