@@ -738,6 +738,8 @@ function templateExampleBusiness(side,id){
  b.design.templateText={announcement:Object.fromEntries(['ro','ru','en'].map((l,n)=>[l,(b.referenceAnnouncement||templateDemoAnnouncements[industry])[n]])),...(industry==='kinetic-studio'?{coverBadge:{ro:'6 REFORMERE MAX.',ru:'ДО 6 РЕФОРМЕРОВ',en:'6 REFORMERS MAX'}}:{}),...(industry==='espresso-crumb'?{stampTop:{ro:'PROASPĂT',ru:'СВЕЖИЙ',en:'FRESH'},stampMiddle:{ro:'100%',ru:'100%',en:'100%'},stampBottom:{ro:'ARABICA',ru:'АРАБИКА',en:'ARABICA'}}:{})};b.content={about:b.desc,comparisons:demoComparison(source),gallery:[...new Set(Object.values(source.photos))],hours:Array.from({length:7},(_,i)=>({open:i<6,from:'09:00',to:'18:00'}))};
  if(Object.hasOwn(premiumInteriorMap,matchingInside)){b.design.logo=source.photos.p1||source.photos.cover;b.logo=b.design.logo;b.contacts={...b.contacts,addressPublic:true,address:tr('Adresă demonstrativă · Chișinău, Moldova','Пример адреса · Кишинёв, Молдова','Sample address · Chișinău, Moldova'),socials:{Instagram:'https://www.instagram.com/',Facebook:'https://www.facebook.com/'}};}
  if(b.referenceAnnouncement||bespokeFourIds.has(matchingInside)||shapeFourIds.has(matchingInside)||sculpturalFourIds.has(matchingInside)){b.design.logo='';b.logo='';}
+ if(matchingInside==='ticket')return roasteryLandingDemo(b);
+ if(matchingInside==='pinboard')return kilnLandingDemo(b);
  if(matchingInside==='poster')return posterStudioDemo(b);
  if(matchingInside==='kinetic-studio')return kineticStudioDemo(b);
  if(matchingInside==='darkroom')return darkroomDemo(b);
@@ -749,6 +751,80 @@ function templateExampleBusiness(side,id){
  if(matchingInside==='kilometru')return kilometruDemo(b);
  if(matchingInside==='vitrine')return vitrineDemo(b);
  return applyDistinctTemplateDemo(b,matchingInside);
+}
+// The homepage phones and all normal previews use the same fictional catalogues.
+// Illustrative photography: Unsplash (1509042239860-f550ce710b93, 1495474472287-4d71bcdd2085,
+// 1511920170033-f8396924c348, 1555507036-ab1f4038808a, 1509440159596-0249088772ff,
+// 1484723091739-30a097e8f929, 1610701596007-11502861dcfa, 1578749556568-bc2c40e68b61,
+// 1603199506016-b9a594b593c0); Pexels (4042775, 19924906, 6611403, 8066078).
+function expandedLandingCatalogue(b,id,rows){
+ const localized=([ro,ru,en])=>({ro,ru,en}),image=key=>key?location.origin+'/assets/'+key+'.webp':'';
+ b.items=rows.map(([key,kind,title,desc,group,price,old,photo,pack,note],index)=>{
+  const info=note?cleanItemNote({label:tr('Ingrediente','Ингредиенты','Ingredients'),text:tr(...note)}):null;
+  const offer=Number.isFinite(old)&&price<old,deadline=offer&&rows.findIndex(r=>Number.isFinite(r[6])&&r[5]<r[6])===index;
+  // Demo discounts may have a deadline; packages never stack with discounts.
+  return ['sample-'+id+'-'+key,title[0],title[1],price,b.cat,title[2],image(photo),offer,tr(...group),localized(desc),offer?old:price,true,false,kind,deadline?new Date(Math.floor(Date.now()/86400000)*86400000+7*86400000).toISOString():null,undefined,info,null,pack||null];
+ });
+ const sections=b.design.sections, catalog=sections.filter(k=>k==='products'||k==='services');
+ // Put the catalogue immediately below the profile so the phone shows the actual offers.
+ // Keep the remaining sections, including social links, announcements and gallery, in their existing relative order.
+ b.design={...b.design,featuredIds:[],popularIds:[],sections:['profile',...catalog,...sections.filter(k=>k!=='profile'&&!catalog.includes(k))]};
+ b.contacts={...b.contacts,addressPublic:true,address:tr('Adresă demonstrativă · Chișinău, Moldova','Пример адреса · Кишинёв, Молдова','Sample address · Chișinău, Moldova'),socials:{Instagram:'https://www.instagram.com/',Facebook:'https://www.facebook.com/'}};
+ b.content={...b.content,gallery:[...new Set([b.coverPhoto,...b.items.map(i=>i[6])].filter(Boolean))]};
+ return b;
+}
+function roasteryLandingDemo(b){
+ const coffee=['Cafea','Кофе','Coffee'],pastries=['Patiserie & brunch','Выпечка и бранч','Pastries & brunch'],shop=['Pentru acasă','Для дома','For home'],workshops=['Ateliere & degustări','Мастер-классы и дегустации','Workshops & tastings'];
+ const rows=[
+  ['flat','product',['Flat White House Blend','Флэт уайт House Blend','Flat White House Blend'],['Espresso dublu, lapte texturat; note de caramel și ciocolată.','Двойной эспрессо, взбитое молоко; ноты карамели и шоколада.','Double espresso with textured milk; caramel and chocolate notes.'],coffee,55,55,'cafe-flat',null,['Cafea, lapte. Lapte vegetal disponibil la cerere.','Кофе, молоко. Растительное молоко по запросу.','Coffee, milk. Plant milk available on request.']],
+  ['espresso','product',['Espresso de origine','Эспрессо моносорт','Single-origin espresso'],['Boabe atent selectate, prăjire în loturi mici, extracție proaspătă.','Отборные зёрна, обжарка малыми партиями, свежая экстракция.','Carefully selected small-batch beans, freshly extracted.'],coffee,42,42,'cafe-filter'],
+  ['filter','product',['Cafea filtru de sezon','Сезонный фильтр-кофе','Seasonal filter coffee'],['Arome fructate și corp delicat; întreabă barista despre originea zilei.','Фруктовые ноты и мягкое тело; уточните сорт дня у бариста.','Fruity notes and a delicate body; ask the barista about today’s origin.'],coffee,65,65,''],
+  ['croissant','product',['Croissant cu unt','Круассан со сливочным маслом','Butter croissant'],['Foietaj auriu, copt în fiecare dimineață.','Золотистое слоёное тесто, свежая выпечка каждое утро.','Golden laminated pastry, baked every morning.'],pastries,48,60,'cafe-croissant',null,['Făină de grâu, unt, lapte.','Пшеничная мука, масло, молоко.','Wheat flour, butter, milk.']],
+  ['toast','product',['French toast cu fructe','Французский тост с фруктами','French toast with fruit'],['Pâine brioche, banane, afine și sirop.','Бриошь, бананы, черника и сироп.','Brioche, banana, blueberries and syrup.'],pastries,125,125,'cafe-toast',null,['Grâu, ouă, lapte, fructe.','Пшеница, яйца, молоко, фрукты.','Wheat, eggs, milk, fruit.']],
+  ['tart','product',['Tartă cu espresso','Тарт с эспрессо','Espresso tart'],['Cremă fină cu espresso și cacao; porție individuală.','Нежный крем с эспрессо и какао; индивидуальная порция.','Smooth espresso and cocoa cream; individual portion.'],pastries,78,78,''],
+  ['bread','product',['Pâine cu maia','Хлеб на закваске','Sourdough loaf'],['Crustă crocantă, fermentare lentă; aproximativ 500 g.','Хрустящая корочка, медленная ферментация; около 500 г.','Crisp crust, slow fermentation; approximately 500 g.'],shop,65,65,'cafe-bread',null,['Făină de grâu, apă, sare.','Пшеничная мука, вода, соль.','Wheat flour, water, salt.']],
+  ['beans','product',['Boabe House Blend · 250 g','Зёрна House Blend · 250 г','House Blend beans · 250 g'],['Cafea de specialitate pentru prepararea acasă; prăjire medie.','Спешелти-кофе для дома; средняя обжарка.','Specialty coffee for home brewing; medium roast.'],shop,220,220,''],
+  ['tasting','service',['Degustare de cafea','Дегустация кофе','Coffee tasting'],['60 min · degustare ghidată a trei origini și explicații despre aromă.','60 мин · дегустация трёх сортов с гидом и объяснение вкусов.','60 min · guided tasting of three origins and their flavour profiles.'],workshops,180,180,'cafe-v60',{unit:'session',rows:[{qty:3,total:490},{qty:5,total:750}]}],
+  ['barista','service',['Atelier Barista','Мастер-класс бариста','Barista workshop'],['90 min · tehnica espresso, texturarea laptelui și bazele preparării cafelei.','90 мин · техника эспрессо, текстура молока и основы приготовления кофе.','90 min · espresso technique, milk texturing and coffee basics.'],workshops,350,350,'',{unit:'lesson',rows:[{qty:3,total:950},{qty:5,total:1450}]}]
+ ];
+ b.coverPhoto=location.origin+'/assets/cafe-flat.webp';b.design={...b.design,banner:b.coverPhoto,coverImage:b.coverPhoto};
+ b.design.templateText={...b.design.templateText,announcement:{ro:'Atelierele de cafea sunt deschise pentru rezervări.',ru:'Открыта запись на кофейные мастер-классы.',en:'Coffee workshops are open for reservations.'}};
+ b.content={...b.content,comparisons:demoComparison({photos:{p1:b.coverPhoto}})};
+ return expandedLandingCatalogue(b,'ticket',rows);
+}
+function kilnLandingDemo(b){
+ const ceramic=['Ceramică','Керамика','Ceramics'],decor=['Textile & decor','Текстиль и декор','Textiles & décor'],workshops=['Ateliere creative','Творческие мастер-классы','Creative workshops'];
+ const rows=[
+  ['cups','product',['Set 2 căni Espresso „Fika”','Набор 2 чашек эспрессо Fika','Fika espresso cup set (2)'],['Ceramică în tonuri naturale, interior glazurat; fiecare piesă are o textură unică.','Керамика в природных тонах, глазурь внутри; у каждой чашки своя фактура.','Natural-toned ceramics, glazed inside; each cup has its own texture.'],ceramic,540,540,'kiln-cups'],
+  ['plates','product',['Set farfurii „Nord”','Набор тарелок Nord','Nord plate set'],['Glazură minerală albastră, margini finisate manual. Set de 4 piese.','Голубая минеральная глазурь, края ручной отделки. Набор из 4 предметов.','Blue mineral glaze, hand-finished edges. Set of four.'],ceramic,740,890,'kiln-plates'],
+  ['bowl','product',['Bol de servire „Sienna”','Сервировочная чаша Sienna','Sienna serving bowl'],['Exterior texturat și interior glazurat; fiecare bol este lucrat individual.','Фактурная внешняя поверхность и глазурь внутри; каждая чаша сделана вручную.','Textured exterior and glazed interior; each bowl is individually made.'],ceramic,890,890,'kiln-bowl'],
+  ['vase','product',['Vază amforă „Oslo”','Ваза-амфора Oslo','Oslo amphora vase'],['32 cm · gresie mată și nuanțe naturale. Produs la comandă.','32 см · матовая керамика в природных оттенках. Изготовление на заказ.','32 cm · matte stoneware in natural shades. Made to order.'],ceramic,1280,1280,''],
+  ['linen','product',['Față de masă din in','Льняная скатерть','Linen tablecloth'],['150 × 240 cm · in natural prespălat, nuanță ecru.','150 × 240 см · постиранный лён, оттенок экрю.','150 × 240 cm · prewashed natural linen in ecru.'],decor,1650,1650,''],
+  ['candle','product',['Suport lumânare „Monolith”','Подсвечник Monolith','Monolith candle holder'],['Formă sculpturală din lut ars, finisaj mat.','Скульптурная форма из обожжённой глины, матовая отделка.','Sculptural fired clay with a matte finish.'],decor,420,420,''],
+  ['pottery','service',['Modelare la roata olarului','Лепка на гончарном круге','Pottery wheel workshop'],['90 min · înveți să modelezi un vas. Lutul și instrumentele sunt incluse.','90 мин · научитесь формовать сосуд. Глина и инструменты включены.','90 min · learn to shape a vessel. Clay and tools included.'],workshops,450,450,'kiln-workshop',{unit:'session',rows:[{qty:3,total:1200},{qty:5,total:1850}]}],
+  ['glaze','service',['Decor și glazurare','Декор и глазурование','Decoration & glazing'],['60 min · personalizează piesa cu motive și glazuri alese.','60 мин · украсьте изделие выбранными узорами и глазурью.','60 min · personalise your piece with selected patterns and glazes.'],workshops,320,320,'kiln-glaze',{unit:'session',rows:[{qty:3,total:850},{qty:5,total:1350}]}],
+  ['bespoke','service',['Ceramică la comandă','Керамика на заказ','Bespoke ceramics'],['Consultație pentru o piesă personalizată; stabilim forma și finisajul împreună.','Консультация по индивидуальному изделию; согласуем форму и отделку.','Consultation for a bespoke piece; agree the shape and finish together.'],workshops,250,250,'']
+ ];
+ b.coverPhoto=location.origin+'/assets/kiln-cups.webp';b.logo=location.origin+'/assets/kiln-plates.webp';
+ b.design={...b.design,logo:b.logo,banner:b.coverPhoto,coverImage:b.coverPhoto};
+ b.design.templateText={...b.design.templateText,announcement:{ro:'Locuri disponibile la atelierele de ceramică. Rezervă o ședință.',ru:'Есть места на мастер-классы по керамике. Запишитесь на занятие.',en:'Places available at our ceramics workshops. Reserve a session.'}};
+ b.content={...b.content,comparisons:demoComparison({photos:{p1:b.coverPhoto}})};
+ return expandedLandingCatalogue(b,'pinboard',rows);
+}
+function enrichDarkroomLandingDemo(b){
+ const repair=['Restaurare','Восстановление','Restoration'],workshops=['Laborator & ateliere','Лаборатория и мастер-классы','Lab & workshops'],equipment=['Accesorii','Аксессуары','Accessories'];
+ const rows=[
+  ['0','service',['Revizie aparat de 35 mm','Обслуживание камеры 35 мм','35 mm camera service'],['Curățare, verificarea obturatorului și schimbarea garniturilor.','Чистка, проверка затвора и замена уплотнителей.','Cleaning, shutter testing and new light seals.'],repair,620,750,'darkroom-camera-v2'],
+  ['1','service',['Curățare obiectiv manual','Чистка ручного объектива','Manual lens cleaning'],['Curățare optică și verificarea mecanismului de focalizare.','Чистка оптики и проверка механизма фокусировки.','Optical cleaning and focus mechanism check.'],repair,420,420,''],
+  ['meter','service',['Verificare expunere','Проверка экспозиции','Exposure meter check'],['Verificarea fotometrului și a măsurării luminii.','Проверка экспонометра и замера света.','Light meter and exposure measurement check.'],repair,180,180,''],
+  ['film-lab','service',['Developare film alb-negru','Проявка чёрно-белой плёнки','Black-and-white film development'],['Developare manuală a unei role de 35 mm; scanare disponibilă separat.','Ручная проявка одной катушки 35 мм; сканирование отдельно.','Hand development of one 35 mm roll; scanning available separately.'],workshops,200,200,'',{unit:'session',rows:[{qty:3,total:540},{qty:5,total:850}]}],
+  ['class','service',['Atelier fotografie analog','Мастер-класс по аналоговой фотографии','Analogue photography workshop'],['90 min · alegerea filmului, expunere, focalizare și exerciții practice.','90 мин · выбор плёнки, экспозиция, фокусировка и практика.','90 min · film selection, exposure, focusing and practical exercises.'],workshops,350,350,'darkroom-workshop',{unit:'lesson',rows:[{qty:3,total:950},{qty:5,total:1450}]}],
+  ['scan','service',['Scanare negative 35 mm','Сканирование негативов 35 мм','35 mm negative scanning'],['Fișiere digitale de înaltă rezoluție; tarif per rolă.','Цифровые файлы высокого разрешения; цена за катушку.','High-resolution digital files; price per roll.'],workshops,150,150,''],
+  ['2','product',['Obiectiv 50 mm f/1.8','Объектив 50 мм f/1.8','50 mm f/1.8 lens'],['Obiectiv manual verificat și pregătit pentru un nou aparat.','Проверенный объектив с ручной фокусировкой.','A tested manual lens ready for another camera.'],equipment,950,950,'darkroom-lens-v2'],
+  ['roll','product',['Film foto 35 mm','Фотоплёнка 35 мм','35 mm film roll'],['O rolă de film pentru aparate analogice. Disponibilitatea depinde de stoc.','Одна катушка плёнки для аналоговых камер. Наличие зависит от запаса.','One film roll for analogue cameras. Availability depends on stock.'],equipment,180,210,'darkroom-film'],
+  ['strap','product',['Curea pentru aparat foto','Ремень для фотоаппарата','Camera strap'],['Curea reglabilă pentru transport confortabil.','Регулируемый ремень для удобной переноски.','Adjustable strap for comfortable carrying.'],equipment,220,220,'']
+ ];
+ return expandedLandingCatalogue(b,'darkroom',rows);
 }
 function posterStudioDemo(b){
  // Afiș uses this one catalogue in the landing phone, gallery, and owner template picker.
@@ -929,22 +1005,14 @@ function lightwellDemo(b){
 }
 function darkroomDemo(b){
  const locale=([ro,ru,en])=>({ro,ru,en}),image=k=>location.origin+'/assets/darkroom-'+k+'-v2.webp';
- const services=['Restaurare','Восстановление','Restoration'];
- const equipment=['Accesorii','Аксессуары','Accessories'];
- const rows=[
-  [['Revizie aparat de 35 mm','Обслуживание камеры 35 мм','35 mm camera service'],['Curățare, verificarea obturatorului și schimbarea garniturilor.','Чистка, проверка затвора и замена уплотнителей.','Cleaning, shutter testing and new light seals.'],620,750,'camera','service',services],
-  [['Curățare obiectiv manual','Чистка ручного объектива','Manual lens cleaning'],['Curățare optică și verificarea mecanismului de focalizare.','Чистка оптики и проверка механизма фокусировки.','Optical cleaning and a focus mechanism check.'],420,420,'lens','service',services],
-  [['Obiectiv 50 mm f/1.8','Объектив 50 мм f/1.8','50 mm f/1.8 lens'],['Obiectiv manual verificat și pregătit pentru un nou aparat.','Проверенный объектив с ручной фокусировкой.','A tested manual lens ready for another camera.'],950,950,'lens','product',equipment]
- ];
  b.name='Cadru 36';b.cat='photography';b.city='Chișinău';b.logo='';b.coverPhoto=image('portrait');
  b.headline=locale(['O a doua viață pentru aparatele pe film.','Вторая жизнь плёночных камер.','A second life for film cameras.']);
  b.desc=locale(['Atelier demonstrativ pentru aparate analogice și obiective manuale.','Демонстрационная мастерская плёночных камер и ручных объективов.','A demo workshop for analogue cameras and manual lenses.']);
  b.coverExampleCategory=locale(['Atelier foto analog','Мастерская плёночной техники','Analogue camera workshop']);
  b.contacts={...b.contacts,slogan:b.headline};
- b.items=rows.map(([title,desc,price,oldPrice,photo,kind,group],n)=>['sample-darkroom-'+n,title[0],title[1],price,b.cat,title[2],image(photo),price<oldPrice,tr(...group),locale(desc),oldPrice,true,false,kind,null,undefined,null]);
  b.design={...b.design,logo:'',banner:b.coverPhoto,coverImage:b.coverPhoto,showBanner:true,sections:['profile','social','announcement','services','products','comparison','about','gallery'],templateText:{announcement:locale(['Adu aparatul la o verificare înainte de următoarea rolă.','Проверьте камеру перед следующей плёнкой.','Get your camera checked before your next roll.'])}};
  b.content={...b.content,about:b.desc,gallery:[image('camera'),image('lens')],comparisons:[{before:image('mono'),after:image('color'),demo:true,demoMonochrome:true}]};
- return b;
+ return enrichDarkroomLandingDemo(b);
 }
 // Build a temporary brochure from form controls. Do not call any save or upload API.
 const previewFileUrls=new Map();
