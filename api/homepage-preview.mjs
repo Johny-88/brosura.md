@@ -37,7 +37,7 @@ export default async function handler(req,res){
    if(state.paused&&!state.allowed)return res.status(200).send(holding());
    let html=state.paused||host==='business.brosura.md'?buildApplication(preview).html:injectSeo(buildApplication(preview).html,homeSeo(preview?.origin||'https://brosura.md',locale));
    if(host==='business.brosura.md'){
-    const img='https://business.brosura.md/assets/brand-share-v1.jpg';
+    const img='https://business.brosura.md/assets/brand-share-v2.jpg';
     html=html.replace('</head>','<meta property="og:image" content="'+img+'"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="'+img+'"></head>');
    }
    if(host!=='business.brosura.md')try{

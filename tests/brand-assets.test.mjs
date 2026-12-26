@@ -20,6 +20,7 @@ test('approved platform artwork and exact-size versioned icon exports are availa
  assert.equal(assets['/assets/brand-footer-v2.webp'].body.subarray(8,12).toString(),'WEBP');
  for(const name of ['brand-footer-symbol-v3.webp','brand-footer-wordmark-v3.webp'])assert.equal(assets['/assets/'+name].body.subarray(8,12).toString(),'WEBP');
  assert.equal(assets['/assets/brand-share-v1.jpg'].body.subarray(0,2).toString('hex'),'ffd8');
+ assert.equal(assets['/assets/brand-share-v2.jpg'].body.subarray(0,2).toString('hex'),'ffd8');
  assert.equal(assets['/assets/brand-favicon-v1.ico'].body.subarray(0,4).toString('hex'),'00000100');
  const config=JSON.parse(read('vercel.json'));assert(config.rewrites.some(r=>r.source==='/favicon.ico'&&r.destination==='/assets/brand-favicon-v1.ico'));
  const total=Object.entries(assets).filter(([name])=>name.startsWith('/assets/brand-')).reduce((n,[,a])=>n+a.body.length,0);
@@ -38,7 +39,7 @@ test('existing push notification delivery and exact destination are preserved wi
  await wait;assert(closed);assert.equal(opened,'https://example.invalid/business/product?push_open='+campaign);
 });
 test('platform share metadata does not replace a business’s personalised image',()=>{
- const origin='https://example.invalid';assert.equal(homeSeo(origin).image,origin+'/assets/brand-share-v1.jpg');
+ const origin='https://example.invalid';assert.equal(homeSeo(origin).image,origin+'/assets/brand-share-v2.jpg');
  const b={id:'b',slug:'sample',name:'Example',published:true,access_status:'active',cover_url:'https://example.invalid/cover.png'};
  const seo=publicSeo({origin,path:'/sample',business:b,rendered:{found:true}});
  assert.equal(seo.image,b.cover_url);
