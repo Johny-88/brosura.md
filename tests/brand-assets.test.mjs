@@ -16,6 +16,7 @@ test('approved platform artwork and exact-size versioned icon exports are availa
  assert(html.includes('rel="apple-touch-icon" sizes="180x180" href="/assets/brand-icon-180-v1.png"'));
  png('brand-maskable-512-v1.png',512);
  const badge=png('brand-badge-96-v1.png',96);assert.equal(badge[25],6,'badge must use alpha');
+ const emailLogo=png('brand-email-transparent-v1.png',192);assert.equal(emailLogo[25],6,'email logo must use alpha');
  assert.equal(assets['/assets/brand-lockup-v1.webp'].body.subarray(8,12).toString(),'WEBP');
  assert.equal(assets['/assets/brand-footer-v2.webp'].body.subarray(8,12).toString(),'WEBP');
  for(const name of ['brand-footer-symbol-v3.webp','brand-footer-wordmark-v3.webp'])assert.equal(assets['/assets/'+name].body.subarray(8,12).toString(),'WEBP');

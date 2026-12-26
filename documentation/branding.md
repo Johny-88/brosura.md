@@ -1,7 +1,7 @@
 # Broșura.md platform branding
 The approved original is `app/branding/approved-master.webp`, SHA-256
 `9b13172c004754298da83df86b2eac96d013d192b1bf68a2a7f1faf9d50bc610`.
-Every derivative is cropped, resampled or padded from this artwork; the Android badge uses its monochrome silhouette. Do not redraw the original lowercase letter or change its rectangular gold frame. The motto is “broșura ta digitală”.
+Platform icon derivatives are cropped, resampled or padded from this artwork; the Android badge uses its monochrome silhouette. The email-only PNG is a transparent cutout version of the approved emblem, prepared separately from the notification icons. Do not redraw the original lowercase letter or change its rectangular gold frame. The motto is “broșura ta digitală”.
 The existing compact text headers and every business's personalised logo remain unchanged.
 
 | Surface | Published asset |
@@ -14,6 +14,7 @@ The existing compact text headers and every business's personalised logo remain 
 | PWA maskable icon (purpose maskable) | `/assets/brand-maskable-512-v1.png` |
 | Push notification icon / on-site fallback | `/assets/brand-icon-192-v1.png` |
 | Android monochrome status badge | `/assets/brand-badge-96-v1.png` |
+| Email template-only transparent symbol | `/assets/brand-email-transparent-v1.png` |
 | Social profile image | `/assets/brand-icon-512-v1.png` |
 | Platform share thumbnail | `/assets/brand-share-v2.jpg` |
 
