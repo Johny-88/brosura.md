@@ -18,6 +18,7 @@ test('approved platform artwork and exact-size versioned icon exports are availa
  const badge=png('brand-badge-96-v1.png',96);assert.equal(badge[25],6,'badge must use alpha');
  assert.equal(assets['/assets/brand-lockup-v1.webp'].body.subarray(8,12).toString(),'WEBP');
  assert.equal(assets['/assets/brand-footer-v2.webp'].body.subarray(8,12).toString(),'WEBP');
+ for(const name of ['brand-footer-symbol-v3.webp','brand-footer-wordmark-v3.webp'])assert.equal(assets['/assets/'+name].body.subarray(8,12).toString(),'WEBP');
  assert.equal(assets['/assets/brand-share-v1.jpg'].body.subarray(0,2).toString('hex'),'ffd8');
  assert.equal(assets['/assets/brand-favicon-v1.ico'].body.subarray(0,4).toString('hex'),'00000100');
  const config=JSON.parse(read('vercel.json'));assert(config.rewrites.some(r=>r.source==='/favicon.ico'&&r.destination==='/assets/brand-favicon-v1.ico'));

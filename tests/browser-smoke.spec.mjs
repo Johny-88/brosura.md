@@ -3376,12 +3376,19 @@ test('approved platform footer, favicon and motto on business and visitor pages'
   await page.setViewportSize({width,height:880});
   for(const path of ['/business','/']){
    await page.goto(origin+path+'?lang=ro');
-   const logo=page.locator('#footer .platform-footer-brand img');
-   await expect(logo).toHaveAttribute('src','/assets/brand-footer-v2.webp');
+   const logo=page.locator('#footer .platform-footer-symbol'),wordmark=page.locator('#footer .platform-footer-wordmark'),motto=page.locator('#footer .platform-footer-motto');
+   await expect(logo).toHaveAttribute('src','/assets/brand-footer-symbol-v3.webp');
+   await expect(wordmark).toHaveAttribute('src','/assets/brand-footer-wordmark-v3.webp');
    await logo.scrollIntoViewIfNeeded();
    await expect.poll(()=>logo.evaluate(el=>el.complete&&el.naturalWidth>0)).toBe(true);
+   await expect.poll(()=>wordmark.evaluate(el=>el.complete&&el.naturalWidth>0)).toBe(true);
    expect(await logo.evaluate(el=>el.getBoundingClientRect().height)).toBeLessThanOrEqual(55);
-   await expect(page.locator('#footer .platform-footer-brand span')).toHaveText('broșură digitală pentru afacerea ta');
+   expect(await motto.innerText()).toBe('broșură digitală\npentru afacerea ta');
+   const alignment=await page.locator('#footer .platform-footer-brand').evaluate(el=>{
+    const r=s=>el.querySelector(s).getBoundingClientRect(),mark=r('.platform-footer-symbol'),name=r('.platform-footer-wordmark'),motto=r('.platform-footer-motto'),copy=r('.platform-footer-copy');
+    return {centered:Math.abs((name.left+name.right)/2-(motto.left+motto.right)/2)<1,beside:mark.right<=copy.left,aligned:Math.abs((mark.top+mark.bottom)/2-(copy.top+copy.bottom)/2)<1};
+   });
+   expect(alignment).toEqual({centered:true,beside:true,aligned:true});
    await expect(page.locator('body > header .brand')).toHaveText('broșura.md');
    await expect(page.locator('body > header .brand img')).toHaveCount(0);
    await expect(page.locator('link[rel=icon][sizes="32x32"]')).toHaveAttribute('href','/assets/brand-favicon-32-v1.png');
