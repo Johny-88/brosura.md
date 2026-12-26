@@ -6,7 +6,8 @@ The existing compact text headers and every business's personalised logo remain 
 
 | Surface | Published asset |
 |---|---|
-| Footer (render motto as text) | `/assets/brand-lockup-v1.webp` |
+| Business and visitor footer (compact horizontal; motto as text) | `/assets/brand-footer-v2.webp` |
+| Affiliate footer | `/assets/brand-lockup-v1.webp` |
 | Browser favicon | `/assets/brand-favicon-{16,32,48}-v1.png`, `/favicon.ico` fallback |
 | Apple touch icon | `/assets/brand-icon-180-v1.png` |
 | PWA standard icons (both applications) | `/assets/brand-icon-192-v1.png`, `/assets/brand-icon-512-v1.png` |
