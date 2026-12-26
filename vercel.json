@@ -25,6 +25,10 @@
       "destination": "/api/affiliate-portal?mode=admin"
     },
     {
+      "source": "/favicon.ico",
+      "destination": "/assets/brand-favicon-v1.ico"
+    },
+    {
       "source": "/robots.txt",
       "destination": "/api/sitemap?part=robots"
     },
