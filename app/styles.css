@@ -2672,21 +2672,32 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .landing-video-steps{list-style:none;counter-reset:landing-video;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0;margin:16px 0 0}
 .landing-video-steps li{counter-increment:landing-video;display:flex;align-items:center;gap:7px;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px;font:550 12px/1.4 Inter,Arial,sans-serif;min-width:0;overflow-wrap:anywhere}
 .landing-video-steps li:before{content:counter(landing-video,decimal-leading-zero);color:var(--muted);font:500 16px/1 Georgia,serif;flex:none}
-.business-landing .landing-retention{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);align-items:center;gap:clamp(20px,4vw,48px);margin-top:32px;padding:clamp(20px,3.5vw,38px);background:var(--land-panel,var(--land-paper));border:1px solid var(--land-line);border-radius:19px}
-.business-landing .landing-retention-copy{min-width:0}
+/* Real retention journey: three cards on desktop, a native swipe rail on handsets. */
+.business-landing .landing-retention{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;margin-top:32px;padding:clamp(16px,3.5vw,38px);background:var(--land-panel,var(--land-paper));border:1px solid var(--land-line);border-radius:19px;min-width:0}
+.business-landing .landing-retention-copy{min-width:0;max-width:740px}
 .business-landing .landing-retention .landing-kicker{margin-bottom:8px}
 .business-landing .landing-retention h3{font:500 clamp(27px,3.3vw,39px)/1.12 Georgia,serif;letter-spacing:-.035em;margin:0 0 12px;color:var(--land-ink)}
-.business-landing .landing-retention-copy>p{font:400 14px/1.65 Inter,Arial,sans-serif;color:var(--land-muted);margin:0 0 18px}
-.business-landing .landing-retention-steps{display:grid;gap:12px;list-style:none;padding:0;margin:0}
-.business-landing .landing-retention-steps li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;padding:12px 0 0;border-top:1px solid var(--land-line)}
-.business-landing .landing-retention-steps li>span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--land-card);border:1px solid var(--land-line);color:var(--land-gold);font:600 15px/1 Georgia,serif}
-.business-landing .landing-retention-steps h4{color:var(--land-ink);font:650 14px/1.4 Inter,Arial,sans-serif;margin:0 0 4px}
-.business-landing .landing-retention-steps p{color:var(--land-muted);font:400 13px/1.55 Inter,Arial,sans-serif;margin:0}
-.business-landing .landing-retention-visual{min-width:0;margin:0;padding:12px;border:1px solid var(--land-line);background:var(--land-card);border-radius:15px}
-.business-landing .landing-retention-placeholder{min-height:260px;aspect-ratio:4/3;border:1px dashed var(--land-line);border-radius:9px;background:var(--land-panel,var(--land-paper));color:var(--land-muted)}
-.business-landing .landing-retention-placeholder .landing-media-symbol{color:var(--land-gold)}
-.business-landing .landing-retention-image{width:100%;height:auto;max-height:480px;object-fit:contain;display:block;border-radius:9px}
-.business-landing .landing-retention-visual figcaption{font:400 12px/1.5 Inter,Arial,sans-serif;color:var(--land-muted);text-align:center;margin:10px 4px 0}
+.business-landing .landing-retention-copy>p{font:400 14px/1.65 Inter,Arial,sans-serif;color:var(--land-muted);margin:0}
+.business-landing .landing-retention-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;list-style:none;padding:0;margin:0;min-width:0}
+.business-landing .landing-retention-steps li{display:grid;grid-template-rows:minmax(48px,auto) auto 1fr;align-content:start;gap:12px;min-width:0;padding:12px;border:1px solid var(--land-line);background:var(--land-card);border-radius:14px}
+.business-landing .landing-retention-card-heading{display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px;align-items:center}
+.business-landing .landing-retention-card-heading>span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--land-paper);border:1px solid var(--land-line);color:var(--land-gold);font:600 15px/1 Georgia,serif}
+.business-landing .landing-retention-steps h4{color:var(--land-ink);font:650 14px/1.4 Inter,Arial,sans-serif;margin:0}
+.business-landing .landing-retention-steps li>p{color:var(--land-muted);font:400 13px/1.55 Inter,Arial,sans-serif;margin:0}
+.business-landing .landing-retention-shot{display:block;aspect-ratio:7/10;position:relative;overflow:hidden;border-radius:9px;background:#f5f3ef;outline-offset:3px}
+.business-landing .landing-retention-shot img{width:100%;height:100%;object-fit:cover;display:block}
+.business-landing .landing-retention-shot.shot-2 img{object-position:center 54%}
+.business-landing .landing-retention-shot.shot-3{display:grid;align-items:center;background:var(--land-paper);border:1px solid var(--land-line)}
+.business-landing .landing-retention-shot.shot-3 img{height:auto;aspect-ratio:1.65;object-fit:cover;object-position:top;border-radius:7px}
+.business-landing .landing-retention-caption{font:400 12px/1.5 Inter,Arial,sans-serif;color:var(--land-muted);margin:0;text-align:center}
+.business-landing .landing-retention-hint{display:none}
+@media(max-width:720px){
+ .business-landing .landing-retention{gap:14px}
+ .business-landing .landing-retention-hint{display:block;margin:0;color:var(--land-muted);font:600 12px/1.4 Inter,Arial,sans-serif;text-align:right}
+ .business-landing .landing-retention-steps{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(88%,320px);gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain;padding:2px 2px 9px;scrollbar-width:thin}
+ .business-landing .landing-retention-steps li{scroll-snap-align:start}
+}
+
 .business-landing .landing-faq-list{max-width:800px;margin:auto;border:1px solid var(--land-line);border-radius:15px;overflow:hidden;background:var(--land-card)}
 .business-landing .landing-faq details+details{border-top:1px solid var(--land-line)}
 .business-landing .landing-faq summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 20px;cursor:pointer;color:var(--land-ink);font:600 14px/1.5 Inter,Arial,sans-serif}
@@ -2696,7 +2707,7 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .business-landing .landing-faq-chevron svg{width:14px;height:14px}
 .business-landing .landing-faq details[open] .landing-faq-chevron svg{transform:rotate(180deg)}
 .business-landing .landing-faq details>p{margin:0;padding:0 52px 18px 20px;color:var(--land-muted);font:400 14px/1.65 Inter,Arial,sans-serif;overflow-wrap:break-word}
-@media(max-width:720px){.business-landing .landing-retention{grid-template-columns:1fr;gap:20px}.business-landing .landing-retention-placeholder{width:100%;min-height:180px;aspect-ratio:auto}.business-landing .landing-faq summary{padding:13px 14px}.business-landing .landing-faq details>p{padding:0 14px 15px}.landing-video-modal{max-height:calc(100dvh - 24px)}.landing-video-steps{gap:5px}.landing-video-steps li{flex-direction:column;align-items:flex-start;padding:7px;font-size:11px}}
+@media(max-width:720px){.business-landing .landing-faq summary{padding:13px 14px}.business-landing .landing-faq details>p{padding:0 14px 15px}.landing-video-modal{max-height:calc(100dvh - 24px)}.landing-video-steps{gap:5px}.landing-video-steps li{flex-direction:column;align-items:flex-start;padding:7px;font-size:11px}}
 
 /* The approved platform mark is shared by both sites; the compact text headers stay unchanged. */
 #footer:has(.platform-footer-brand){padding-top:18px;gap:16px}
