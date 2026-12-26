@@ -1939,7 +1939,7 @@ for(const width of [390,1440]){
    await expect(lowerPhones.nth(i).locator('[data-offer-item]')).toHaveCount(d.items.length);
    await expect(lowerPhones.nth(i).locator('.pkg-badge')).toHaveCount(2);
    await expect(lowerPhones.nth(i).locator('.brochure-announcement')).toHaveCount(1);
-   const sectionOrder=scope=>scope.locator('.sig-section').evaluateAll(nodes=>nodes.map(n=>[...n.classList].find(c=>c.startsWith('sig-section-'))));
+   const sectionOrder=scope=>scope.locator('.sig-section').evaluateAll(nodes=>nodes.map(n=>[...n.classList].find(c=>c.startsWith('sig-section-'))).filter(Boolean));
    const phoneOrder=await sectionOrder(lowerPhones.nth(i));
    expect(phoneOrder.slice(0,2)).toEqual(['sig-section-profile','sig-section-announcement']);
    await page.locator('.landing-showcase-grid .landing-example-open').nth(i).click();
@@ -1951,6 +1951,11 @@ for(const width of [390,1440]){
    await example.locator('.preview-close').click();
    await expect(example).toHaveCount(0);
   }
+
+  // A live timer tick must not strip the promotional badges from the inert demo phones.
+  await page.evaluate(()=>tickOffers());
+  await expect(heroPhone.locator('.sig-section-products .discount-label')).toHaveCount(1);
+  for(const [i,d] of lowerDemos.entries())await expect(lowerPhones.nth(i).locator('.discount-label')).toHaveCount(d.discounts);
 
   for(const viewportWidth of width===390?[320,390,560,760,768]:[width]){
    await page.setViewportSize({width:viewportWidth,height:880});
