@@ -6,7 +6,7 @@ The existing compact text headers and every business's personalised logo remain 
 
 | Surface | Published asset |
 |---|---|
-| Business and visitor footer (compact horizontal; motto as text) | `/assets/brand-footer-v2.webp` |
+| Business and visitor footer (symbol beside centred wordmark and two-line motto) | `/assets/brand-footer-symbol-v3.webp`, `/assets/brand-footer-wordmark-v3.webp` |
 | Affiliate footer | `/assets/brand-lockup-v1.webp` |
 | Browser favicon | `/assets/brand-favicon-{16,32,48}-v1.png`, `/favicon.ico` fallback |
 | Apple touch icon | `/assets/brand-icon-180-v1.png` |
