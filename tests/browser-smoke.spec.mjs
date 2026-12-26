@@ -3369,3 +3369,23 @@ for(const width of [390,1440]){
   verify();
  });
 }
+
+test('approved platform footer, favicon and motto on business and visitor pages',async({page})=>{
+ const verify=await setup(page);
+ for(const width of [390,1440]){
+  await page.setViewportSize({width,height:880});
+  for(const path of ['/business','/']){
+   await page.goto(origin+path+'?lang=ro');
+   const logo=page.locator('#footer .platform-footer-brand img');
+   await expect(logo).toHaveAttribute('src','/assets/brand-lockup-v1.webp');
+   await logo.scrollIntoViewIfNeeded();
+   await expect.poll(()=>logo.evaluate(el=>el.complete&&el.naturalWidth>0)).toBe(true);
+   await expect(page.locator('#footer .platform-footer-brand span')).toHaveText('broșură digitală pentru afacerea ta');
+   await expect(page.locator('body > header .brand')).toHaveText('broșura.md');
+   await expect(page.locator('body > header .brand img')).toHaveCount(0);
+   await expect(page.locator('link[rel=icon][sizes="32x32"]')).toHaveAttribute('href','/assets/brand-favicon-32-v1.png');
+   expect(await page.locator('#footer').evaluate(el=>el.scrollWidth<=el.clientWidth+2)).toBe(true);
+  }
+ }
+ verify();
+});

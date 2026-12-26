@@ -1,0 +1,20 @@
+# Broșura.md platform branding
+The approved original is `app/branding/approved-master.webp`, SHA-256
+`9b13172c004754298da83df86b2eac96d013d192b1bf68a2a7f1faf9d50bc610`.
+Every derivative is cropped, resampled or padded from this artwork; the Android badge uses its monochrome silhouette. Do not redraw the original lowercase letter or change its rectangular gold frame. The motto is “broșură digitală pentru afacerea ta”.
+The existing compact text headers and every business's personalised logo remain unchanged.
+
+| Surface | Published asset |
+|---|---|
+| Footer (render motto as text) | `/assets/brand-lockup-v1.webp` |
+| Browser favicon | `/assets/brand-favicon-{16,32,48}-v1.png`, `/favicon.ico` fallback |
+| Apple touch icon | `/assets/brand-icon-180-v1.png` |
+| PWA standard icons (both applications) | `/assets/brand-icon-192-v1.png`, `/assets/brand-icon-512-v1.png` |
+| PWA maskable icon (purpose maskable) | `/assets/brand-maskable-512-v1.png` |
+| Push notification icon / on-site fallback | `/assets/brand-icon-192-v1.png` |
+| Android monochrome status badge | `/assets/brand-badge-96-v1.png` |
+| Social profile image | `/assets/brand-icon-512-v1.png` |
+| Platform share thumbnail | `/assets/brand-share-v1.jpg` |
+
+The PWA images are ready for the future separate owner and visitor manifests. This branding release does not activate installation prompts or alter the service worker's existing push delivery/click routing. Android and other platforms may choose how to render notification identity. Existing item/business photos are preserved in visitor notifications and business-specific share metadata.
+Assets are served from immutable versioned paths; a redesign must use new filenames rather than overwrite these bytes.

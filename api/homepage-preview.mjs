@@ -16,7 +16,7 @@ function token(req){
  const value=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(COOKIE+'='))?.slice(COOKIE.length+1);
  return /^[a-f0-9]{64}$/.test(value||'')?value:null;
 }
-function holding(){return '<!doctype html><html lang="ro"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="canonical" href="https://brosura.md/"><title>Broșura.md — În curând</title><style>*{box-sizing:border-box}body{margin:0;background:#faf8f4;color:#27261f;display:grid;place-items:center;min-height:100vh;font-family:Arial,sans-serif;text-align:center;padding:24px}main{max-width:640px}strong{font: bold 42px Georgia;letter-spacing:-2px}i{color:#a64632;font-style:normal}h1{font:normal clamp(42px,8vw,80px) Georgia;margin:45px 0 14px;letter-spacing:-2px}p{color:#77736a;line-height:1.6;font-size:17px}</style><main><strong>broșura<i>.md</i></strong><h1>În curând</h1><p>Pregătim ceva special pentru tine. Ne vedem în curând!</p></main></html>'}
+function holding(){return '<!doctype html><html lang="ro"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="canonical" href="https://brosura.md/"><title>Broșura.md — În curând</title><link rel="icon" type="image/png" sizes="16x16" href="/assets/brand-favicon-16-v1.png"><link rel="icon" type="image/png" sizes="32x32" href="/assets/brand-favicon-32-v1.png"><link rel="icon" type="image/png" sizes="48x48" href="/assets/brand-favicon-48-v1.png"><link rel="apple-touch-icon" sizes="180x180" href="/assets/brand-icon-180-v1.png"><style>*{box-sizing:border-box}body{margin:0;background:#faf8f4;color:#27261f;display:grid;place-items:center;min-height:100vh;font-family:Arial,sans-serif;text-align:center;padding:24px}main{max-width:640px}strong{font: bold 42px Georgia;letter-spacing:-2px}i{color:#a64632;font-style:normal}h1{font:normal clamp(42px,8vw,80px) Georgia;margin:45px 0 14px;letter-spacing:-2px}p{color:#77736a;line-height:1.6;font-size:17px}</style><main><strong>broșura<i>.md</i></strong><h1>În curând</h1><p>Pregătim ceva special pentru tine. Ne vedem în curând!</p></main></html>'}
 export default async function handler(req,res){
  res.setHeader('Cache-Control','private, no-store, max-age=0');res.setHeader('X-Robots-Tag','noindex, nofollow');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Content-Type-Options','nosniff');
  if(!['GET','HEAD'].includes(req.method)){res.setHeader('Allow','GET, HEAD');return res.status(405).end();}
@@ -36,6 +36,10 @@ export default async function handler(req,res){
    res.setHeader('Content-Type','text/html; charset=utf-8');
    if(state.paused&&!state.allowed)return res.status(200).send(holding());
    let html=state.paused||host==='business.brosura.md'?buildApplication(preview).html:injectSeo(buildApplication(preview).html,homeSeo(preview?.origin||'https://brosura.md',locale));
+   if(host==='business.brosura.md'){
+    const img='https://business.brosura.md/assets/brand-share-v1.jpg';
+    html=html.replace('</head>','<meta property="og:image" content="'+img+'"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="'+img+'"></head>');
+   }
    if(host!=='business.brosura.md')try{
     const data=await loadFirstDiscovery({url:preview?.url||'https://eyzcrtrnpngixcpdvzlg.supabase.co',key:KEY,labels:discoveryLabels(preview)});
     html=injectDiscoveryPage(html,renderDiscoveryPage(data,preview,locale),data);
