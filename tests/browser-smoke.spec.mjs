@@ -3382,8 +3382,8 @@ test('approved platform footer, favicon and motto on business and visitor pages'
    await logo.scrollIntoViewIfNeeded();
    await expect.poll(()=>logo.evaluate(el=>el.complete&&el.naturalWidth>0)).toBe(true);
    await expect.poll(()=>wordmark.evaluate(el=>el.complete&&el.naturalWidth>0)).toBe(true);
-   expect(await logo.evaluate(el=>el.getBoundingClientRect().height)).toBeLessThanOrEqual(55);
-   expect(await motto.innerText()).toBe('broșură digitală\npentru afacerea ta');
+   expect(await logo.evaluate(el=>el.getBoundingClientRect().height)).toBeLessThanOrEqual(45);
+   expect(await motto.innerText()).toBe('broșura ta digitală');
    const alignment=await page.locator('#footer .platform-footer-brand').evaluate(el=>{
     const r=s=>el.querySelector(s).getBoundingClientRect(),mark=r('.platform-footer-symbol'),name=r('.platform-footer-wordmark'),motto=r('.platform-footer-motto'),copy=r('.platform-footer-copy');
     return {centered:Math.abs((name.left+name.right)/2-(motto.left+motto.right)/2)<1,beside:mark.right<=copy.left,aligned:Math.abs((mark.top+mark.bottom)/2-(copy.top+copy.bottom)/2)<1};
