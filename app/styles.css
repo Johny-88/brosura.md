@@ -2433,7 +2433,19 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .legacy-preview-stage .brochure-header-tools > [data-legacy-control] > .icon{display:block;width:18px!important;height:18px!important;min-width:18px;min-height:18px;max-width:none!important;max-height:none!important;flex:none}
 
 .recommendation-badges > .recommendation-badge{white-space:nowrap;overflow-wrap:normal;word-break:normal;flex:0 0 auto}
-.business-landing .landing-plan-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:800px;margin:auto}.business-landing .landing-plan-grid article{display:grid;gap:12px;align-content:start}.business-landing .landing-plan-price strong{font-size:30px;color:var(--land-ink)}.business-landing .landing-plan-price s{opacity:.7}@media(max-width:600px){.business-landing .landing-plan-grid{grid-template-columns:1fr}}
+.business-landing .landing-plan-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;max-width:900px;margin:auto}
+.business-landing .landing-plan-primary{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);grid-template-areas:"summary features" "action features";align-items:start;gap:18px clamp(20px,4vw,40px);padding:clamp(20px,3vw,34px)}
+.business-landing .landing-plan-summary{grid-area:summary;display:grid;gap:12px;min-width:0}
+.business-landing .landing-plan-summary h3{font-family:Georgia,serif;font-size:25px;font-weight:500;margin:0}
+.business-landing .landing-plan-features{grid-area:features;align-self:stretch;border-inline-start:1px solid var(--land-line);padding-inline-start:clamp(20px,4vw,36px);min-width:0}
+.business-landing .landing-plan-features h4{margin:0 0 10px}
+.business-landing .landing-plan-action{grid-area:action;align-self:end;min-width:0}
+.business-landing .landing-plan-price strong{font-size:34px;color:var(--land-ink)}.business-landing .landing-plan-price s{opacity:.7}
+.business-landing .landing-plan-soon{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;background:transparent;box-shadow:none;padding:16px 22px}
+.business-landing .landing-plan-soon-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.business-landing .landing-plan-soon-heading h3{margin:0}
+.business-landing .landing-plan-soon-label{color:var(--land-gold);border:1px solid var(--land-line);border-radius:999px;padding:4px 9px;font:650 11px/1.3 Inter,Arial,sans-serif;white-space:nowrap}
+@media(max-width:700px){.business-landing .landing-plan-primary{grid-template-columns:minmax(0,1fr);grid-template-areas:"summary" "features" "action";gap:16px}.business-landing .landing-plan-features{border-inline-start:0;border-block-start:1px solid var(--land-line);padding:16px 0 0}.business-landing .landing-plan-action .landing-cta{width:100%}.business-landing .landing-plan-soon{align-items:flex-start;gap:8px}}
 
 #biz-details :is(.details-profile-group,.details-contacts-group){display:contents}
 #biz-details .details-desktop-heading{display:none}
@@ -2729,3 +2741,13 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .business-landing .landing-directory-shot{display:block;overflow:hidden;border:1px solid #e4c7a6;border-radius:12px;background:#f5eadc;box-shadow:0 8px 24px #21150e26}
 .business-landing .landing-directory-shot img{display:block;width:100%;height:auto}
 @media(max-width:720px){.business-landing .landing-directory{grid-template-columns:minmax(0,1fr);gap:20px;margin-top:30px}.business-landing .landing-directory-placeholder{aspect-ratio:16/10}}
+
+.business-landing .landing-hero-video{grid-column:1/-1;display:flex;justify-content:center;min-width:0;margin-top:-6px}
+.business-landing .landing-hero-video .landing-video-trigger{max-width:510px;text-align:left}
+.business-landing .landing-hero-actions{justify-content:center;margin:22px 0 0}
+.business-landing .landing-hero-actions .landing-cta{min-width:min(100%,230px)}
+.business-landing .landing-showcase-grid .landing-example-open{margin-top:14px}
+.business-landing .landing-gallery-action{display:flex;justify-content:center;margin-top:8px}
+.business-landing .landing-gallery-action .landing-gallery-trigger{margin:8px 0 0;max-width:100%;white-space:normal;text-align:center}
+.template-preview-apply.landing-preview-cta>.btn{width:min(100%,420px);white-space:normal;text-align:center}
+@media(max-width:560px){.business-landing .landing-hero-video{margin-top:0}.business-landing .landing-hero-actions{margin-top:16px}.business-landing .landing-showcase-grid .landing-example-open{margin-top:10px}}
