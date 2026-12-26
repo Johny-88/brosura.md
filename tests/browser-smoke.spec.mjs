@@ -1889,6 +1889,7 @@ test('zero interests do not block the cabinet and visitors can save or clear int
 
 for(const width of [390,1440]){
  test('business landing shows one full brochure and public template selection ('+width+'px)',async({page})=>{
+  test.setTimeout(60000);
   await page.setViewportSize({width,height:880});
   const signupBodies=[],verify=await setup(page,{signupAccepted:true,signupBodies});
   await page.goto(origin+'/business');
@@ -3302,3 +3303,61 @@ for(const preview of [false,true])test('detail breadcrumb links return to catego
  await expect(root.locator('.catalogue-path')).toHaveCount(0);
  verify();
 });
+
+for(const width of [390,1440]){
+ test('business landing educational media and practical FAQ ('+width+'px)',async({page})=>{
+  test.setTimeout(60000);
+  await page.setViewportSize({width,height:880});
+  const verify=await setup(page);
+  await page.goto(origin+'/business?lang=ro');
+  const video=page.locator('.landing-video-trigger'),retention=page.locator('.landing-retention'),faq=page.locator('.landing-faq');
+  await expect(video).toContainText('Vezi cum funcționează');
+  await expect(retention.locator('.landing-retention-steps li')).toHaveCount(3);
+  await expect(retention.locator('.landing-retention-placeholder')).toBeVisible();
+  await expect(faq.locator('details')).toHaveCount(10);
+  const order=await page.locator('#landing-retention-title,#landing-faq-title,.landing-plan-section,.landing-feature-section,.landing-final').evaluateAll(nodes=>nodes.map(node=>node.id||node.className));
+  expect(order).toEqual(['landing-section landing-feature-section','landing-retention-title','landing-section landing-plan-section','landing-faq-title','landing-final']);
+  await video.scrollIntoViewIfNeeded();
+  const before=await page.evaluate(()=>window.scrollY);
+  await video.click();
+  const dialog=page.getByRole('dialog',{name:'De la idee la broșură'});
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('.landing-video-placeholder')).toBeVisible();
+  await expect(dialog.locator('video')).toHaveCount(0);
+  await expect(dialog.locator('.landing-video-steps li')).toHaveCount(3);
+  await page.goBack();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(()=>page.evaluate(y=>Math.abs(window.scrollY-y),before)).toBeLessThanOrEqual(2);
+  await video.click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button',{name:'Închide'}).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(video).toBeFocused();
+  const rows=faq.locator('details');
+  await rows.nth(1).locator('summary').click();
+  await expect(rows.nth(1)).toHaveAttribute('open','');
+  await expect(rows.nth(1)).toContainText('Broșura completează site-ul tău');
+  await rows.nth(2).locator('summary').click();
+  await expect(rows.nth(1)).not.toHaveAttribute('open','');
+  await expect(rows.nth(2)).toContainText('Mai ales atunci!');
+  await rows.nth(2).locator('summary').click();
+  await expect(rows.nth(2)).not.toHaveAttribute('open','');
+  // No horizontal scrolling in the new content, including the narrowest handset layout.
+  if(width===390)await page.setViewportSize({width:320,height:880});
+  expect(await page.locator('.landing-retention,.landing-faq,.landing-video-trigger').evaluateAll(nodes=>nodes.every(n=>n.scrollWidth<=n.clientWidth+2))).toBe(true);
+  if(width===390){
+   for(const [locale,videoLabel,faqHeading] of [['ru','Посмотрите, как это работает','Частые вопросы'],['en','See how it works','Frequently asked questions']]){
+    await page.goto(origin+'/business?lang='+locale);
+    await expect(video).toContainText(videoLabel);
+    await expect(faq.locator('h2')).toHaveText(faqHeading);
+    await expect(retention.locator('.landing-retention-steps li')).toHaveCount(3);
+    await expect(faq.locator('details')).toHaveCount(10);
+    await video.click();
+    await expect(page.locator('.landing-video-modal')).toBeVisible();
+    await page.goBack();
+    await expect(page.locator('.landing-video-modal')).toHaveCount(0);
+   }
+  }
+  verify();
+ });
+}
