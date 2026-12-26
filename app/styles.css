@@ -2689,11 +2689,8 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .business-landing .landing-retention-shot.shot-2 img{object-fit:contain;object-position:center}
 .business-landing .landing-retention-shot.shot-3{display:grid;align-items:center;background:var(--land-paper);border:1px solid var(--land-line)}
 .business-landing .landing-retention-shot.shot-3 img{height:auto;aspect-ratio:1.65;object-fit:cover;object-position:top;border-radius:7px}
-.business-landing .landing-retention-caption{font:400 12px/1.5 Inter,Arial,sans-serif;color:var(--land-muted);margin:0;text-align:center}
-.business-landing .landing-retention-hint{display:none}
 @media(max-width:720px){
  .business-landing .landing-retention{gap:14px}
- .business-landing .landing-retention-hint{display:block;margin:0;color:var(--land-muted);font:600 12px/1.4 Inter,Arial,sans-serif;text-align:right}
  .business-landing .landing-retention-steps{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(88%,320px);gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain;padding:2px 2px 9px;scrollbar-width:thin}
  .business-landing .landing-retention-steps li{scroll-snap-align:start}
 }

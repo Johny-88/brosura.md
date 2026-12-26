@@ -3318,7 +3318,7 @@ for(const width of [390,1440]){
   const screenshots=retention.locator('.landing-retention-shot img');
   for(let i=0;i<3;i++){await screenshots.nth(i).scrollIntoViewIfNeeded();await expect.poll(()=>screenshots.nth(i).evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);}
   expect(await screenshots.evaluateAll(nodes=>nodes.map(n=>new URL(n.src).pathname))).toEqual(['/assets/landing-retention-subscribe-v1.webp','/assets/landing-retention-campaign-v1.webp','/assets/landing-retention-push-v1.webp']);
-  await expect(retention.locator('.landing-retention-hint'))[width===390?'toBeVisible':'toBeHidden']();
+  await expect(retention.locator('.landing-retention-hint,.landing-retention-caption')).toHaveCount(0);
   await expect(faq.locator('details')).toHaveCount(10);
   const order=await page.locator('#landing-retention-title,#landing-faq-title,.landing-plan-section,.landing-feature-section,.landing-final').evaluateAll(nodes=>nodes.map(node=>node.id||node.className));
   expect(order).toEqual(['landing-section landing-feature-section','landing-retention-title','landing-section landing-plan-section','landing-faq-title','landing-final']);
