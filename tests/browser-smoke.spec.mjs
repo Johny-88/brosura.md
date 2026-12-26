@@ -1672,7 +1672,7 @@ test('Darkroom uses its matched cover, working restoration slider and an aligned
    return {actions:bs.map(b=>b.dataset.kind||b.dataset.action),aligned:r.every(b=>Math.abs(b.y-r[0].y)<1&&b.width>=26),split:d.left-r[2].right>=6&&r[3].left-d.right>=6,overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth};
   });
   expect(layout).toEqual({actions:['contacts','hours','address','favorites','webFollows','alerts','share'],aligned:true,split:true,overflow:false});
-  await expect(page.locator('.signature-darkroom .premium-item-darkroom')).toHaveCount(3);
+  await expect(page.locator('.signature-darkroom .premium-item-darkroom')).toHaveCount(9);
   const aboutContrast=await page.locator('.signature-darkroom .sig-about').evaluate(card=>{
    const text=card.querySelector('p');
    const luminance=rgb=>rgb.match(/[\d.]+/g).slice(0,3).map(v=>Number(v)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
@@ -1921,6 +1921,25 @@ for(const width of [390,1440]){
   await expect(page.locator('.landing-plan-section')).not.toContainText('72 de ore');
   await expect(page.locator('.landing-plan-included li')).toHaveCount(7);
   await expect(page.locator('.landing-showcase-grid .landing-phone-window')).toHaveCount(3);
+  const lowerPhones=page.locator('.landing-showcase-grid .landing-phone-interior');
+  expect(await lowerPhones.locator('.landing-phone-hit').evaluateAll(nodes=>nodes.map(n=>n.dataset.key))).toEqual(['inside:ticket','inside:darkroom','inside:pinboard']);
+  const lowerDemos=await page.evaluate(()=>landingTemplateIds.map(id=>{
+   const interior=templateExampleBusiness('inside',id),cover=templateExampleBusiness('cover',interiorCoverPairs[id]);
+   const snapshot=b=>b.items.map(i=>[i[0],i[1],i[3],i[6],i[13],i[18]]);
+   const photos=interior.items.map(i=>i[6]).filter(Boolean);
+   return {id,name:interior.name,items:snapshot(interior),cover:snapshot(cover),photos,packages:interior.items.filter(i=>activePackages(i)).length,discounts:interior.items.filter(item=>itemHasOffer(item)).length,kinds:[...new Set(interior.items.map(i=>i[13]))]};
+  }));
+  expect(lowerDemos.map(d=>[d.id,d.name,d.items.length,d.packages])).toEqual([['ticket','Roastery & Crumb',10,2],['darkroom','Cadru 36',9,2],['pinboard','Kiln & Linen',9,2]]);
+  for(const [i,d] of lowerDemos.entries()){
+   expect(d.items).toEqual(d.cover);
+   expect(d.discounts).toBeGreaterThan(0);
+   expect(d.kinds.sort()).toEqual(['product','service']);
+   expect(new Set(d.photos).size).toEqual(d.photos.length);
+   for(const photo of d.photos){const image=assets[new URL(photo).pathname];expect(image?.contentType).toBe('image/webp');expect(image.body.length).toBeGreaterThan(1000);}
+   await expect(lowerPhones.nth(i).locator('[data-offer-item]')).toHaveCount(d.items.length);
+   await expect(lowerPhones.nth(i).locator('.pkg-badge')).toHaveCount(2);
+  }
+
   for(const viewportWidth of width===390?[320,390,560,760,768]:[width]){
    await page.setViewportSize({width:viewportWidth,height:880});
    const shells=await page.locator('.landing-phone').evaluateAll(nodes=>nodes.map(el=>{
