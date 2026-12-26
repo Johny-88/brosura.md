@@ -3375,7 +3375,7 @@ for(const width of [390,1440]){
   if(width===390)await page.setViewportSize({width:320,height:880});
   expect(await page.locator('.landing-retention,.landing-faq,.landing-video-trigger').evaluateAll(nodes=>nodes.every(n=>n.scrollWidth<=n.clientWidth+2))).toBe(true);
   if(width===390){
-   for(const [locale,videoLabel,faqHeading] of [['ru','Посмотрите, как это работает','Частые вопросы'],['en','See how it works','Frequently asked questions']]){
+   for(const [locale,videoLabel,faqHeading] of [['ru','Ваша брошюра онлайн за 5 минут с телефона. Без технических навыков.','Частые вопросы'],['en','Your brochure live in 5 minutes, from your phone. No technical skills needed.','Frequently asked questions']]){
     await page.goto(origin+'/business?lang='+locale);
     await expect(video).toContainText(videoLabel);
     await expect(faq.locator('h2')).toHaveText(faqHeading);
