@@ -975,7 +975,8 @@ function classicPriceDemo(b){
  b.headline=L(['Croitorie și retușuri','Ателье и ремонт одежды','Tailoring & alterations']);
  b.desc=L(['Ajustări și reparații pentru hainele pe care le iubești. Tarifele sunt demonstrative.','Подгонка и ремонт любимой одежды. Цены приведены для примера.','Alterations and repairs for the clothes you love. Example prices.']);
  b.coverExampleCategory=b.headline;b.contacts={...b.contacts,slogan:L(['Detalii mici. Diferențe mari.','Маленькие детали. Большая разница.','Small details. A big difference.'])};
- b.design={...b.design,logo:'',banner:'',coverImage:'',showBanner:false,customTextBlocks:{},sections:['profile','services','products','about','social']};
+ // Cover-only illustrative photograph: Pavel Danilyuk, Pexels 6461151. The price list and gallery stay photo-free.
+ b.design={...b.design,logo:'',banner:'',coverImage:location.origin+'/assets/classic-tailoring-cover.webp',showBanner:false,templateText:{...b.design.templateText,coverSubtitle:b.contacts.slogan},customTextBlocks:{},sections:['profile','services','products','about','social']};
  b.content={...b.content,about:b.desc,comparisons:[],gallery:[]};
  const result=expandedLandingCatalogue(b,'classic-pricelist',rows);
  result.design.sections=['profile','services','products','about','social'];return result;

@@ -2790,9 +2790,9 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .signature-classic-pricelist .classic-line-tools{min-width:0}
 .signature-classic-pricelist .classic-line-tools .catalogue-tools{gap:5px;justify-content:space-between}
 .signature-classic-pricelist .classic-line-tools .sig-visit{font:500 11px/1.2 Inter,Arial,sans-serif}
-.mc-cv-classic-pricelist{display:grid;gap:0;padding:0!important;background:var(--design-ink);color:var(--design-bg);border:1px solid var(--design-accent);border-radius:4px!important;min-height:0}
-.mc-cv-classic-pricelist .mc-photo{aspect-ratio:3/1;min-height:0}
-.classic-cover-letterhead{display:block;border:1px solid var(--design-accent);margin:5cqw;padding:3cqw;color:var(--design-bg)}
-.mc-cv-classic-pricelist .mc-copy{display:grid;gap:2cqw;background:transparent;color:inherit;padding:3cqw}
-.mc-cv-classic-pricelist .mc-title{font-weight:600;letter-spacing:.025em;font-size:10cqw;line-height:1}
-.mc-cv-classic-pricelist .mc-category,.mc-cv-classic-pricelist .mc-city,.mc-cv-classic-pricelist .mc-sub{color:inherit}
+.cover-v3.matched-cover.mc-cv-classic-pricelist{display:grid;gap:0;padding:0!important;background:var(--design-paper);color:var(--design-paper-ink);border:1px solid var(--design-accent);border-radius:4px!important;min-height:0}
+.mc-cv-classic-pricelist .mc-photo{aspect-ratio:1.8;min-height:0;border-bottom:3px solid var(--design-accent)}
+.classic-cover-letterhead{display:block;border:1px solid var(--design-accent);margin:3cqw;padding:1.5cqw;background:var(--design-paper);color:var(--design-paper-ink)}
+.cover-v3.matched-cover.mc-cv-classic-pricelist .mc-copy{display:grid;gap:1.5cqw;background:var(--design-paper);color:var(--design-paper-ink);padding:2cqw;text-align:center;justify-items:center}
+.cover-v3.matched-cover.mc-cv-classic-pricelist .mc-title{font-weight:600;letter-spacing:.025em;font-size:9cqw;line-height:1.08;color:var(--design-paper-ink)}
+.mc-cv-classic-pricelist .mc-category,.mc-cv-classic-pricelist .mc-city,.mc-cv-classic-pricelist .mc-sub{color:var(--design-paper-ink)}
