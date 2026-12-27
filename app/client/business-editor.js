@@ -799,8 +799,8 @@ function pearlLandingDemo(b){
  b.contacts={...b.contacts,slogan:b.headline};
  b.design={...b.design,logo:'',banner:b.coverPhoto,coverImage:b.coverPhoto,sections:['profile','social','announcement','services','products',...b.design.sections.filter(k=>!['profile','social','announcement','services','products'].includes(k))]};
  b.design.templateText={...b.design.templateText,announcement:{ro:'Programări deschise pentru ritualurile faciale și pachetele de masaj.',ru:'Открыта запись на уход за лицом и пакеты массажа.',en:'Bookings open for facial rituals and massage packages.'}};
- // Do not imply cosmetic results with unmatched before/after stock photos.
- b.content={...b.content,about:b.desc,comparisons:[]};
+ // Keep the explicitly labelled slider demonstration without inventing a cosmetic result.
+ b.content={...b.content,about:b.desc,comparisons:demoComparison({photos:{p1:location.origin+'/assets/pearl-hydration.webp'}})};
  return expandedLandingCatalogue(b,'pearl-studio',rows);
 }
 function roasteryLandingDemo(b){
