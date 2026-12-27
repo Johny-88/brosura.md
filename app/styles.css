@@ -2441,6 +2441,10 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .business-landing .landing-plan-features h4{margin:0 0 10px}
 .business-landing .landing-plan-action{grid-area:action;align-self:end;min-width:0}
 .business-landing .landing-plan-price strong{font-size:34px;color:var(--land-ink)}.business-landing .landing-plan-price s{opacity:.7}
+.business-landing .landing-plan-price-group{display:grid;grid-template-columns:minmax(0,1fr) clamp(76px,29%,112px);align-items:end;gap:5px 10px}
+.business-landing .landing-trial-no-card{display:block;margin-top:4px;font-weight:700;color:var(--land-ink)}
+.business-landing .landing-plan-coffee-art{display:block;width:100%;height:auto;color:var(--land-gold);margin-block-end:4px}
+.business-landing .landing-plan-price-group .landing-plan-value{grid-column:1/-1;color:var(--land-gold);font-size:13px;font-weight:600;line-height:1.45}
 .business-landing .landing-plan-soon{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;background:transparent;box-shadow:none;padding:16px 22px}
 .business-landing .landing-plan-soon-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .business-landing .landing-plan-soon-heading h3{margin:0}

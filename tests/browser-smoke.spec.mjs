@@ -1902,9 +1902,17 @@ for(const width of [390,1440]){
   await expect(page.locator('.landing-hero-copy')).not.toContainText(/\d+ lei/);
   await expect(page.locator('.landing-plan-price strong')).toHaveText('99 lei');
   await expect(page.locator('.landing-plan-price s')).toHaveText('169 lei');
+  await expect(page.locator('.landing-plan-value')).toHaveText('O cafea + un croissant pe lună pentru afacerea ta.');
+  await expect(page.locator('.landing-plan-coffee-art')).toBeVisible();
+  const priceComposition=await page.locator('.landing-plan-price-group').evaluate(group=>{
+   const bounds=group.getBoundingClientRect(),price=group.querySelector('.landing-plan-price').getBoundingClientRect(),art=group.querySelector('.landing-plan-coffee-art').getBoundingClientRect(),caption=group.querySelector('.landing-plan-value').getBoundingClientRect();
+   return art.left>=price.right-1&&art.right<=bounds.right+1&&caption.top>=Math.max(price.bottom,art.bottom)-1;
+  });
+  expect(priceComposition).toBe(true);
   await expect(page.locator('.landing-plan-section')).toContainText('Ofertă pe timp limitat');
   await expect(page.locator('.landing-plan-section')).toContainText('pentru totdeauna');
   await expect(page.locator('.landing-plan-section')).toContainText('40 de zile gratuite');
+  await expect(page.locator('.landing-trial-no-card')).toHaveText('Fără card bancar. Fără obligații.');
   await expect(page.getByRole('heading',{name:'De ce ai nevoie de Broșura.md?'})).toBeVisible();
   const why=page.locator('.landing-feature-section .landing-tool-grid');
   await expect(why.locator('article')).toHaveCount(6);
