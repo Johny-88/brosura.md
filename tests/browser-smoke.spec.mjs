@@ -1900,7 +1900,10 @@ for(const width of [390,1440]){
   await expect(intro.getByRole('heading',{name:'Ce este Broșura.md?'})).toHaveCount(1);
   await expect(intro).toContainText('Un mini-site complet personalizabil');
   await expect(intro).toContainText('produsele, serviciile, prețurile, ofertele, galeria foto și datele de contact');
-  expect(await intro.evaluate(el=>el.previousElementSibling.classList.contains('landing-hero')&&el.nextElementSibling.classList.contains('landing-hero-actions')&&el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await expect(intro).toContainText('fără să îți scrie pentru fiecare detaliu');
+  await expect(intro).toContainText('un design care te reprezintă');
+  await expect(intro).toContainText('editezi și actualizezi broșura ușor');
+  expect(await intro.evaluate(el=>el.previousElementSibling.classList.contains('landing-hero')&&el.nextElementSibling.classList.contains('landing-hero-video')&&el.nextElementSibling.nextElementSibling.classList.contains('landing-hero-actions')&&el.scrollWidth<=el.clientWidth+1)).toBe(true);
   expect(await page.locator('.landing-hero-copy').evaluate(el=>{const [h1,h2]=[el.querySelector('h1'),el.querySelector('h2')];return h1.scrollWidth<=h1.clientWidth+1&&h2.scrollWidth<=h2.clientWidth+1&&parseFloat(getComputedStyle(h2).fontSize)<parseFloat(getComputedStyle(h1).fontSize)})).toBe(true);
   const heroPhone=page.locator('.landing-hero .landing-phone-interior');
   await expect(heroPhone).toHaveCount(1);
@@ -3334,7 +3337,7 @@ for(const width of [390,1440]){
   await expect(video).toContainText('Broșura ta online în 5 minute, de pe telefon. Fără cunoștințe tehnice.');
   await expect(video.locator('small')).toHaveCount(0);
   const hero=page.locator('.landing-hero'),heroCTA=page.locator('.landing-hero-actions'),showcase=page.locator('.landing-showcase');
-  await expect(hero.locator('.landing-cta,.landing-secondary')).toHaveCount(0);
+  await expect(hero.locator('.landing-cta,.landing-secondary,.landing-video-trigger')).toHaveCount(0);
   await expect(heroCTA.locator('.landing-cta')).toHaveCount(1);
   await expect(heroCTA).toContainText('Creează broșura ta');
   await expect(showcase.locator('.landing-example>h3')).toHaveCount(0);
