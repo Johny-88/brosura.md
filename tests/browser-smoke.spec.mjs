@@ -859,9 +859,14 @@ test('profile and contacts use desktop cards and retain the mobile form flow',as
  const form=page.locator('#biz-details');await expect(form).toBeVisible();
  const geometry=await form.evaluate(f=>{const p=f.querySelector('.details-profile-group').getBoundingClientRect(),c=f.querySelector('.details-contacts-group').getBoundingClientRect();return {aligned:Math.abs(p.top-c.top)<2,sideBySide:c.left>=p.right+12,overflow:f.scrollWidth>f.clientWidth+1}});
  expect(geometry).toEqual({aligned:true,sideBySide:true,overflow:false});
+ const matchedContactButtons=()=>form.locator('.details-contacts-group .biz-phone-row').evaluateAll(rows=>rows.map(row=>{const input=row.querySelector('input'),button=row.querySelector('[data-action="biz-phone-remove"]'),a=input.getBoundingClientRect(),b=button.getBoundingClientRect();return {radius:getComputedStyle(button).borderTopLeftRadius===getComputedStyle(input).borderTopLeftRadius,sameHeight:Math.abs(a.height-b.height)<1&&Math.abs(a.top-b.top)<1,usable:b.width>=44&&b.height>=44,contained:b.right<=row.getBoundingClientRect().right+1}}));
+ const assertContactButtons=async()=>expect(await matchedContactButtons()).toEqual(Array(3).fill({radius:true,sameHeight:true,usable:true,contained:true}));
+ await assertContactButtons();
  await form.locator('[data-action="biz-phone-add"]').click();await expect(form.locator('#biz-phone-list input')).toHaveCount(2);
  await form.locator('#biz-phone-list [data-action="biz-phone-remove"]').last().click();await expect(form.locator('#biz-phone-list input')).toHaveCount(1);
+ for(const kind of ['whatsapp','viber']){const list=form.locator('#biz-'+kind+'-list');await form.locator('[data-action="biz-messaging-add"][data-key="'+kind+'"]').click();await expect(list.locator('input')).toHaveCount(2);await list.locator('[data-action="biz-phone-remove"]').last().click();await expect(list.locator('input')).toHaveCount(1);}
  await page.setViewportSize({width:390,height:844});
+ await assertContactButtons();
  await expect(form.locator('.details-desktop-heading')).toBeHidden();
  expect(await form.locator('.details-profile-group').evaluate(e=>getComputedStyle(e).display)).toBe('contents');
  expect(await form.locator('.details-contacts-group').evaluate(e=>getComputedStyle(e).display)).toBe('contents');
