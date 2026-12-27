@@ -51,16 +51,22 @@ test('homepage responses use separate approved share images without opening the 
  process.env.VERCEL_ENV='production';process.env.VERCEL_GIT_COMMIT_REF='main';
  t.after(()=>{for(const [k,v] of Object.entries(prior))v===undefined?delete process.env[k]:process.env[k]=v});
  const {default:handler}=await import('../api/homepage-preview.mjs');
- let state={paused:true,allowed:false},requests=0;
+ let state={paused:true,allowed:false},requests=0,discoveryAvailable=false;
  t.mock.method(globalThis,'fetch',async input=>{
   const url=String(input);
   requests++;
-  return url.endsWith('/homepage_preview_status')?Response.json(state):new Response('',{status:503});
+  if(url.endsWith('/homepage_preview_status'))return Response.json(state);
+  if(!discoveryAvailable)return new Response('',{status:503});
+  if(url.endsWith('/brosura_discovery_page_v2'))return Response.json({
+   businesses:[{id:'77000000-0000-4000-8000-000000000011',slug:'fixture',name:'Fixture shop',published:true,access_status:'active',city:'Chișinău',category_key:'other',design:{}}],
+   categories:['other'],total:1,has_more:false
+  });
+  return Response.json({code:'42703'},{status:400});
  });
- async function response(host,lang='ro'){
+ async function response(host,lang='ro',path='/'){
   let status,body;const headers={};
   const res={setHeader:(key,value)=>{headers[key]=value},status(code){status=code;return this},send(value){body=value;return this},json(value){body=value;return this}};
-  await handler({method:'GET',url:'/?mode=home&lang='+lang,headers:{host},query:{mode:'home',lang}},res);
+  await handler({method:'GET',url:path+'?mode=home&lang='+lang,headers:{host},query:{mode:'home',lang}},res);
   assert.equal(status,200);assert.equal(headers['X-Robots-Tag'],'noindex, nofollow');
   assert(body.includes('noindex,nofollow')||body.includes('noindex, nofollow'));
   const images=[...body.matchAll(/property="og:image" content="([^"]+)"/g)].map(x=>x[1]);
@@ -91,5 +97,32 @@ test('homepage responses use separate approved share images without opening the 
  assert.ok(!privatePreview.includes('rel="canonical"'));
  assert.ok(!privatePreview.includes('hreflang='));
  assert.ok(!privatePreview.includes('application/ld+json'));
- state={paused:false,allowed:false};for(const lang of ['ro','ru','en'])assert((await response('brosura.md',lang)).includes('content="live"'));
+ state={paused:false,allowed:false};
+ const fallback=await response('brosura.md','ro');
+ assert.match(fallback,/<h1>Descoperă afaceri din Moldova<\/h1>/);
+ assert.ok(!fallback.includes('id="brosura-home-seed"'));
+ discoveryAvailable=true;
+ const locales={ro:'Descoperă afaceri din Moldova',ru:'Откройте для себя компании Молдовы',en:'Discover businesses in Moldova'};
+ for(const [lang,heading] of Object.entries(locales)){
+  const html=await response('brosura.md',lang,'/index.html');
+  const suffix=lang==='ro'?'':'?lang='+lang;
+  const canonical='https://brosura.md/'+suffix;
+  assert.ok(html.includes('content="live"'));
+  assert.ok(html.includes('<h1>'+heading+'</h1>'));
+  assert.ok(html.includes('href="/fixture'+suffix+'"'));
+  assert.ok(html.includes('href="/assets/brand-favicon-48-v1.png"'));
+  assert.ok(html.includes('<link rel="canonical" href="'+canonical+'"'));
+  assert.ok(html.includes('<meta property="og:url" content="'+canonical+'"'));
+  assert.ok(html.includes('<meta property="og:image:type" content="image/jpeg"'));
+  assert.ok(html.includes('<meta property="og:image:alt" content="'));
+  assert.ok(html.includes('<meta name="twitter:image:alt" content="'));
+  assert.equal([...html.matchAll(/property="og:locale:alternate"/g)].length,2);
+  const schema=JSON.parse(html.match(/<script type="application\/ld\+json" data-brosura-seo>([^<]+)/)[1])['@graph'];
+  const site=schema.find(entry=>entry['@type']==='WebSite');
+  const organization=schema.find(entry=>entry['@type']==='Organization');
+  assert.equal(site.url,'https://brosura.md/');
+  assert.equal(site.name,'Broșura.md');
+  assert.equal(site.publisher['@id'],organization['@id']);
+  assert.match(html,/<script type="application\/json" id="brosura-home-seed">/);
+ }
 });

@@ -45,11 +45,14 @@ export default async function handler(req,res){
     ?homeSeo(businessOrigin,locale,{kind:'marketing'})
     :homeSeo(directoryOrigin,locale,{restricted:state.paused});
    let html=injectSeo(shell??=buildApplication(preview).html,seo);
-   if(!isBusiness)try{
-    const data=await loadFirstDiscovery({url:preview?.url||'https://eyzcrtrnpngixcpdvzlg.supabase.co',key:KEY,labels:discoveryLabels(preview)});
+   if(!isBusiness){
+    let data=null;
+    try{
+     data=await loadFirstDiscovery({url:preview?.url||'https://eyzcrtrnpngixcpdvzlg.supabase.co',key:KEY,labels:discoveryLabels(preview)});
+    }catch{}
     html=injectDiscoveryPage(html,renderDiscoveryPage(data,preview,locale),data);
-    res.setHeader('X-Brosura-Render','server-discovery');
-   }catch{res.setHeader('X-Brosura-Render','client-fallback')}
+    res.setHeader('X-Brosura-Render',data?'server-discovery':'client-fallback');
+   }
    const initial=state.paused?'preview':'live';
    return res.status(200).send(html.replace('<head>','<head><meta name="brosura-homepage-gate" content="'+initial+'">'));
   }

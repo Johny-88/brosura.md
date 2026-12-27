@@ -718,6 +718,28 @@ test('anonymous discovery and brochure do not load management bundles',async({pa
  verify();
 });
 
+test('directory search and brochure links stay usable when offer enrichment fails',async({page})=>{
+ const verify=await setup(page);
+ let failures=0;
+ await page.route('**/rest/v1/items?**',async route=>{
+  const url=new URL(route.request().url());
+  if(url.origin!==backend||!url.searchParams.get('or')?.includes('packages'))return route.fallback();
+  failures++;
+  await route.fulfill({status:400,headers:{'Access-Control-Allow-Origin':origin},json:{code:'42703'}});
+ });
+ await page.setViewportSize({width:390,height:844});
+ await page.goto(origin+'/?lang=ro');
+ await expect(page.getByRole('heading',{level:1})).toHaveText('Descoperă afaceri din Moldova');
+ await expect(page.locator('#gallery a[href="/architecture-fixture"]').first()).toBeVisible();
+ const initial=failures;
+ await page.getByRole('searchbox',{name:'Caută'}).fill('Architecture');
+ await expect.poll(()=>failures).toBeGreaterThan(initial);
+ await expect(page.locator('#gallery a[href="/architecture-fixture"]').first()).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
+ verify();
+});
+
+
 test('localized public navigation synchronizes canonical and clears SEO on private routes',async({page})=>{
  const verify=await setup(page);
  await page.goto(origin+'/');
