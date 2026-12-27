@@ -1672,7 +1672,7 @@ html.has-workspace-action-bar .workspace-action-bar{background:var(--paper)}
 @media(max-width:640px){.business-landing .landing-dual-value{grid-template-columns:1fr;gap:10px}.business-landing .landing-dual-value p{font-size:14px}}
 
 .business-landing .landing-hero{gap:clamp(20px,3vw,40px)}
-.business-landing .landing-hero-copy>h1{font-size:clamp(32px,3.6vw,50px);text-wrap:balance}.business-landing .landing-hero-copy>h2{font-family:Georgia,'Times New Roman',serif;font-size:clamp(26px,2.7vw,38px);font-style:italic;font-weight:400;letter-spacing:-.035em;line-height:1.12;color:var(--land-gold);margin:10px 0 0;text-wrap:balance}
+.business-landing .landing-hero-copy{width:100%;justify-self:center;text-align:center}.business-landing .landing-hero-copy>h1{font-size:clamp(32px,3.6vw,50px);text-wrap:balance}.business-landing .landing-hero-copy>h2{font-family:Georgia,'Times New Roman',serif;font-size:clamp(26px,2.7vw,38px);font-style:italic;font-weight:400;letter-spacing:-.035em;line-height:1.12;color:var(--land-gold);margin:10px 0 0;text-wrap:balance}
 .business-landing .landing-hero-devices{padding:22px 8px 34px;min-height:0}
 .business-landing .landing-phone{border:0;background:linear-gradient(120deg,#bba886,#675746 28%,#171616 50%,#b4a58f 85%,#55493d);padding:2px;border-radius:27px;box-shadow:0 16px 35px #2e211b30,0 3px 8px #231b1320}
 .business-landing .landing-cover-render>.cover,.business-landing .landing-cover-render>.cover-v3{height:566px!important;aspect-ratio:210/297!important}

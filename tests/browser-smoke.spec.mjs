@@ -1895,6 +1895,7 @@ for(const width of [390,1440]){
   await page.goto(origin+'/business');
   await expect(page.locator('.landing-hero-copy > h1')).toHaveText('Prezintă-ți afacerea în propriul stil.');
   await expect(page.locator('.landing-hero-copy > h2')).toHaveText('Atrage clienți noi și dă-le un motiv să revină.');
+  for(const heading of ['h1','h2','.landing-kicker'])await expect(page.locator('.landing-hero-copy '+heading)).toHaveCSS('text-align','center');
   await expect(page.locator('.landing-hero-copy > p')).toHaveCount(0);
   const intro=page.locator('.landing-intro-explainer');
   await expect(intro.getByRole('heading',{name:'Ce este Broșura.md?'})).toHaveCount(1);
@@ -1923,7 +1924,7 @@ for(const width of [390,1440]){
   await expect(page.locator('.landing-plan-section')).toContainText('Ofertă pe timp limitat');
   await expect(page.locator('.landing-plan-section')).toContainText('pentru totdeauna');
   await expect(page.locator('.landing-plan-section')).toContainText('40 de zile gratuite');
-  await expect(page.locator('.landing-trial-no-card')).toHaveText('Fără card bancar. Fără obligații.');
+  await expect(page.locator('.landing-trial-no-card')).toHaveText('Începe gratis. Fără card bancar. Fără obligații.');
   await expect(page.getByRole('heading',{name:'De ce ai nevoie de Broșura.md?'})).toBeVisible();
   const why=page.locator('.landing-feature-section .landing-tool-grid');
   await expect(why.locator('article')).toHaveCount(6);
