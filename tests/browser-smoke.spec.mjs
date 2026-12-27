@@ -812,12 +812,24 @@ test('signed-in discovery and cabinet do not download the entire public catalogu
  verify();
 });
 
-test('client retains truthful LocalBusiness structured data after hydration',async({page})=>{
- const local={...business,category_key:'restaurants',contact_details:{addressPublic:true,address:'12 Example Street, Chișinău, Moldova'},brochure_content:{hours:[{open:true,from:'09:00',to:'18:00'}]}};
+test('client retains localized business metadata and truthful LocalBusiness structured data after hydration',async({page})=>{
+ const local={
+  ...business,category_key:'restaurants',city:'Chișinău',design:{sections:['profile','about','products']},
+  contact_details:{addressPublic:true,address:'12 Example Street, Chișinău, Moldova'},
+  brochure_content:{about:{ro:'Servim preparate de sezon, cu ingrediente locale.',en:'We serve seasonal dishes made with local ingredients.'},hours:[{open:true,from:'09:00',to:'18:00'}]}
+ };
  const verify=await setup(page,{discoveryBusinesses:[local]});
- await page.goto(origin+'/architecture-fixture');
+ await page.goto(origin+'/architecture-fixture?lang=ro');
  await expect(page.locator('#app')).toContainText(business.name);
+ await expect(page).toHaveTitle('Architecture Fixture Shop · Restaurante · Chișinău | Broșura.md');
+ await expect(page.locator('head meta[name="description"]')).toHaveAttribute('content',/Servim preparate de sezon/);
+ await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href',origin+'/architecture-fixture');
  await expect.poll(async()=>page.locator('script[type="application/ld+json"][data-brosura-seo]').evaluateAll((nodes,address)=>nodes.some(n=>JSON.parse(n.textContent)['@graph'].some(e=>e['@type']==='Restaurant'&&e.address?.streetAddress===address&&e.openingHoursSpecification?.length===1)),local.contact_details.address)).toBe(true);
+ await page.locator('#language').click();
+ await page.locator('[data-language="en"]').click();
+ await expect(page).toHaveTitle('Architecture Fixture Shop · Restaurants · Chișinău | Broșura.md');
+ await expect(page.locator('head meta[property="og:description"]')).toHaveAttribute('content',/We serve seasonal dishes/);
+ await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href',origin+'/architecture-fixture?lang=en');
  verify();
 });
 

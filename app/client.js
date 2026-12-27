@@ -1662,7 +1662,19 @@ function syncWorkspaceFooter(){const root=document.documentElement,bar=$('.works
 window.addEventListener('resize',()=>{const bar=$('.workspace-action-bar');if(bar){const h=Math.ceil(bar.getBoundingClientRect().height);if(h>0)document.documentElement.style.setProperty('--workspace-bar-height',h+'px')}});
 function homepageGateOnly(p,host,state){return p==='/'&&!host&&(!state||state.paused&&!state.allowed)}
 // Shared public template renderer: used by browser and server with the same route rules.
-function renderPublicBrochureRoute(p){const s=p.split('/').filter(Boolean),{b,i}=get(s.join('/')),valid=!!b&&s[0]===(b.customSlug||b.slug)&&available(b),g=s[1]==='category'&&s.length===3?brochureCategoryGroup(b,s[2]):null;const found=valid&&(s.length===1||s.length===2&&(i||s[1]==='profile')||!!g);const html=found?g?categoryPage(b,g):s[1]==='profile'?brochure(b):i?detail(b,i):brochure(b):'<h2>'+tr("Broșura nu este disponibilă.","Брошюра недоступна.","This brochure is unavailable.")+'</h2><p class="section">'+route('/',tr("Înapoi acasă","На главную","Back to homepage"),'btn secondary')+'</p>';const categoryItems=found&&g?brochureCategoryItems(b,g):[];return {found:!!found,html,pageName:found?(i?itemName(i):g?groupLabel(g):b.name):'',categoryItemIds:categoryItems.map(i=>i[0]),categoryItemNames:Object.fromEntries(categoryItems.map(i=>[i[0],itemName(i)])),title:found?(i?itemName(i):g?groupLabel(g):b.name)+' · Broșura.md':'Broșura.md'}}
+function brochureSearchFields(b){
+ const design=normalizedDesign(b.design);
+ return {
+  category:b.cat==='other'?null:categories[b.cat],
+  about:design.sections.includes('about')?businessAbout(b):null,
+  customText:design.sections.filter(isCustomTextKey).map(k=>{
+   const {text,title}=design.customTextBlocks[k];
+   return text||title;
+  }),
+  motto:Object.fromEntries(['ro','ru','en'].map(locale=>[locale,cleanBusinessSlogan(b.contacts?.slogan?.[locale])]))
+ };
+}
+function renderPublicBrochureRoute(p){const s=p.split('/').filter(Boolean),{b,i}=get(s.join('/')),valid=!!b&&s[0]===(b.customSlug||b.slug)&&available(b),g=s[1]==='category'&&s.length===3?brochureCategoryGroup(b,s[2]):null;const found=valid&&(s.length===1||s.length===2&&(i||s[1]==='profile')||!!g);const html=found?g?categoryPage(b,g):s[1]==='profile'?brochure(b):i?detail(b,i):brochure(b):'<h2>'+tr("Broșura nu este disponibilă.","Брошюра недоступна.","This brochure is unavailable.")+'</h2><p class="section">'+route('/',tr("Înapoi acasă","На главную","Back to homepage"),'btn secondary')+'</p>';const categoryItems=found&&g?brochureCategoryItems(b,g):[];return {found:!!found,html,brochureCopy:found?brochureSearchFields(b):null,pageName:found?(i?itemName(i):g?groupLabel(g):b.name):'',categoryItemIds:categoryItems.map(i=>i[0]),categoryItemNames:Object.fromEntries(categoryItems.map(i=>[i[0],itemName(i)])),title:found?(i?itemName(i):g?groupLabel(g):b.name)+' · Broșura.md':'Broșura.md'}}
 
 // Route-specific classic-script bundles; common auth, public templates and state stay in core.
 const deferredChunks=/* BROSURA_CHUNK_MANIFEST */{};

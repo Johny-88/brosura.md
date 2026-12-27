@@ -97,6 +97,46 @@ test('blank or malformed fields fall back to published text and media',()=>{
  assert.equal(make('/fixture/'+item.id,{items:[{...item,moderation_hidden:true}]}),null);
 });
 
+test('brochure metadata uses public local context and deduplicates nearby wording',()=>{
+ const profile={category:{ro:'Cafenele',ru:'Кафе',en:'Coffee shops'},about:{ro:'Prăjim cafea de origine și pregătim deserturi de casă.',en:'We roast single-origin coffee and make desserts in house.'},customText:[],motto:{}};
+ const named={...business,name:'Café & Co Chișinău',city:'Chișinău'};
+ const render={found:true,brochureCopy:profile};
+ const ro=make('/fixture',{business:named,rendered:render});
+ assert.equal(ro.title,'Café & Co Chișinău · Cafenele | Broșura.md');
+ assert.equal(ro.description,'Café & Co Chișinău — Prăjim cafea de origine și pregătim deserturi de casă.');
+ const en=make('/fixture',{business:named,rendered:render,locale:'en'});
+ assert.equal(en.canonical,origin+'/fixture?lang=en');
+ assert.equal(en.title,'Café & Co Chișinău · Coffee shops | Broșura.md');
+ assert.match(en.description,/We roast single-origin coffee/);
+ assert.deepEqual(en.alternates,ro.alternates);
+ assert.deepEqual(ro.alternates.map(x=>x.lang),['ro','en','x-default']);
+ const another=make('/another',{business:{...business,custom_slug:'another',city:'Cahul'},rendered:render});
+ assert.notEqual(another.canonical,ro.canonical);
+ assert.notEqual(another.title,ro.title);
+ assert.notEqual(another.description,ro.description);
+ const profileUrl=make('/fixture/profile',{business:named,rendered:render});
+ assert.equal(profileUrl.canonical,ro.canonical);
+ assert.equal(profileUrl.title,ro.title);
+ assert.equal(profileUrl.description,ro.description);
+});
+
+test('brochure descriptions skip filler, hidden entries and malformed text',()=>{
+ const render={found:true,brochureCopy:{about:{ro:'Cafea test cafea test cafea test cafea test',ru:'тест'},customText:['lorem ipsum','În atelierul nostru prăjim cafea în loturi mici.'],motto:{ro:'Cafea bună, prăjită cu grijă.'}}};
+ const ignored={...item,id:'77000000-0000-4000-8000-000000000020',moderation_hidden:true,title_ro:'Private item',description_ro:'Unpublished offer'};
+ const published={...item,title_ro:'Cafea de specialitate',description_ro:'Cafea proaspăt prăjită în loturi mici.'};
+ const seo=(changes,locale='ro',items=[ignored,published])=>make('/fixture',{items,locale,rendered:{...render,brochureCopy:{...render.brochureCopy,...changes}}});
+ assert.match(seo({}).description,/În atelierul nostru/);
+ assert.match(seo({customText:[]}).description,/Cafea bună, prăjită cu grijă/);
+ let d=seo({customText:[],motto:{},about:{ro:'asjkhfdjkshfKHFfhJKHFDSKJAHFfhKDJFDSKJ'}}).description;
+ assert.match(d,/Cafea de specialitate — Cafea proaspăt prăjită/);
+ assert.doesNotMatch(d,/Private item|asjkhf/);
+ d=seo({customText:[],motto:{},about:{ro:'<div>HTML</div>'}},'ro',[ignored,{...published,title_ro:'Produs 1',description_ro:'Descriere de test'}]).description;
+ assert.equal(d,'Café & Co — Vezi informațiile publicate în broșură.');
+ const ru=seo({},'ru');
+ assert.equal(ru.canonical,origin+'/fixture');
+ assert.deepEqual(ru.alternates,[]);
+});
+
 test('raw brochure metadata shares the public snapshot and is withdrawn when visibility changes',async t=>{
  const environment={VERCEL_ENV:process.env.VERCEL_ENV,VERCEL_GIT_COMMIT_REF:process.env.VERCEL_GIT_COMMIT_REF};
  process.env.VERCEL_ENV='production';
@@ -104,16 +144,23 @@ test('raw brochure metadata shares the public snapshot and is withdrawn when vis
  t.after(()=>{for(const [key,value] of Object.entries(environment))value===undefined?delete process.env[key]:process.env[key]=value});
  const businessId='77000000-0000-4000-8000-000000000001';
  const revision1='77000000-0000-4000-8000-000000000002',revision2='77000000-0000-4000-8000-000000000003';
- let snapshot={status:'full',revision:revision1,business:{...business,id:businessId},items:[{...item,business_id:businessId}]};
+ let snapshot={status:'full',revision:revision1,business:{
+  ...business,id:businessId,category_key:'restaurants',city:'Chișinău',design:{sections:['profile','catalog','about']},
+  brochure_content:{about:{ro:'Servim preparate de sezon, cu ingrediente locale.'}}
+ },items:[{...item,business_id:businessId}]};
  const requestedRevisions=[];
  t.mock.method(globalThis,'fetch',async (input,init)=>{
   const url=new URL(input);
-  if(url.pathname==='/rest/v1/businesses')return Response.json([]);
+  if(url.pathname==='/rest/v1/businesses'){
+   const matchesOld=url.searchParams.get('or')?.includes('slug.eq.old,');
+   return Response.json(matchesOld&&snapshot.status==='full'?[snapshot.business]:[]);
+  }
   assert.equal(url.pathname,'/rest/v1/rpc/brosura_public_snapshot_v1');
   const query=JSON.parse(init.body);
   if(query.p_slug==='unrelated'){
    return Response.json({status:'full',revision:revision1,business:{...business,id:'77000000-0000-4000-8000-000000000004',slug:'unrelated',custom_slug:null,name:'Other public business'},items:[]});
   }
+  if(query.p_slug==='old')return Response.json({status:'missing'});
   assert.equal(query.p_slug,'fixture');
   requestedRevisions.push(query.p_revision);
   if(snapshot.status==='full'&&query.p_revision===snapshot.revision){
@@ -127,14 +174,16 @@ test('raw brochure metadata shares the public snapshot and is withdrawn when vis
   await handler({method:'GET',url:'/api/public-page?'+new URLSearchParams({route}),headers:{host:'brosura.md'}},{
    setHeader(name,value){result.headers[name]=value},
    status(code){result.status=code;return this},
-   send(body){result.body=body}
+   send(body){result.body=body},
+   end(){return this}
   });
   assert.equal(result.headers['X-Robots-Tag'],'noindex, nofollow');
   return result;
  }
  const first=await getRoute('fixture');
  assert.equal(first.status,200);
- assert.match(first.body,/<title>Café &amp; Co \| Broșura.md<\/title>/);
+ assert.match(first.body,/<title>Café &amp; Co · Restaurante · Chișinău \| Broșura.md<\/title>/);
+ assert.match(first.body,/<meta name="description" content="Café &amp; Co · Chișinău — Servim preparate de sezon, cu ingrediente locale\./);
  assert.match(first.body,/<link rel="canonical" href="https:\/\/brosura.md\/fixture"/);
  const detail=await getRoute('fixture/'+item.id);
  assert.equal(detail.status,200);
@@ -142,10 +191,14 @@ test('raw brochure metadata shares the public snapshot and is withdrawn when vis
  assert.match(detail.body,/<script type="application\/ld\+json" data-brosura-seo>/);
  const malformed=await getRoute('fixture/invalid-path');
  assert.equal(malformed.status,404);
- assert.deepEqual(requestedRevisions,[null,revision1]);
- snapshot={...snapshot,revision:revision2,business:{...snapshot.business,name:'Café actualizat'}};
+ const alias=await getRoute('old/profile');
+ assert.equal(alias.status,301);
+ assert.equal(alias.headers.Location,'/fixture/profile');
+ assert.deepEqual(requestedRevisions,[null,revision1,revision1]);
+ snapshot={...snapshot,revision:revision2,business:{...snapshot.business,name:'Café actualizat',city:'Cahul',brochure_content:{about:{ro:'Cuptor artizanal și pâine cu maia.'}}}};
  const edited=await getRoute('fixture');
- assert.match(edited.body,/<title>Café actualizat \| Broșura.md<\/title>/);
+ assert.match(edited.body,/<title>Café actualizat · Restaurante · Cahul \| Broșura.md<\/title>/);
+ assert.match(edited.body,/<meta name="description" content="Café actualizat · Cahul — Cuptor artizanal și pâine cu maia\./);
  snapshot={status:'missing'};
  const removed=await getRoute('fixture');
  assert.equal(removed.status,404);
@@ -154,5 +207,5 @@ test('raw brochure metadata shares the public snapshot and is withdrawn when vis
  const unrelated=await getRoute('unrelated');
  assert.equal(unrelated.status,200);
  assert.match(unrelated.body,/<title>Other public business/);
- assert.deepEqual(requestedRevisions,[null,revision1,revision1,revision2]);
+ assert.deepEqual(requestedRevisions,[null,revision1,revision1,revision1,revision2]);
 });
