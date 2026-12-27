@@ -2080,7 +2080,7 @@ for(const width of [390,1440]){
   await expect(deepCard).toBeFocused();
   expect(await galleryPosition()).toEqual(beforePreview);
   await gallery.locator('[data-key="inside:ink-current"]').click();
-  await expect(overlay.locator('[data-landing-template-start]')).toHaveText('Alege șablonul');
+  await expect(overlay.locator('[data-landing-template-start]')).toHaveText('Alege-l pentru afacerea ta');
   await overlay.locator('[data-landing-template-start]').click();
   await expect(page).toHaveURL(/\/business\/cabinet\?lang=ro&template=ink-current$/);
   const form=page.locator('#auth-form');
@@ -3311,7 +3311,19 @@ for(const width of [390,1440]){
   const verify=await setup(page);
   await page.goto(origin+'/business?lang=ro');
   const video=page.locator('.landing-video-trigger'),retention=page.locator('.landing-retention'),faq=page.locator('.landing-faq');
-  await expect(video).toContainText('Vezi cum funcționează');
+  await expect(video).toContainText('Broșura ta online în 5 minute, de pe telefon. Fără cunoștințe tehnice.');
+  await expect(video.locator('small')).toHaveCount(0);
+  const hero=page.locator('.landing-hero'),heroCTA=page.locator('.landing-hero-actions'),showcase=page.locator('.landing-showcase');
+  await expect(hero.locator('.landing-cta,.landing-secondary')).toHaveCount(0);
+  await expect(heroCTA.locator('.landing-cta')).toHaveCount(1);
+  await expect(heroCTA).toContainText('Creează broșura ta');
+  await expect(showcase.locator('.landing-example>h3')).toHaveCount(0);
+  await expect(showcase.locator('.landing-example-open')).toHaveCount(3);
+  const geometry=await page.evaluate(()=>{
+   const box=s=>document.querySelector(s).getBoundingClientRect(),hero=box('.landing-hero'),action=box('.landing-hero-actions'),gallery=box('.landing-gallery-trigger'),showcase=box('.landing-showcase'),primary=box('.landing-plan-primary'),plus=box('.landing-plan-soon');
+   return {ctaBelow:hero.bottom<=action.top&&action.bottom<=showcase.top,galleryCentered:Math.abs((gallery.left+gallery.right-showcase.left-showcase.right)/2)<2,plusBelow:primary.bottom<=plus.top&&Math.abs(primary.width-plus.width)<2,compactPlus:plus.height<primary.height};
+  });
+  expect(geometry).toEqual({ctaBelow:true,galleryCentered:true,plusBelow:true,compactPlus:true});
   await expect(retention.locator('.landing-retention-steps li')).toHaveCount(3);
   await expect(retention.locator('.landing-retention-shot img')).toHaveCount(3);
   await retention.scrollIntoViewIfNeeded();
@@ -3363,7 +3375,7 @@ for(const width of [390,1440]){
   if(width===390)await page.setViewportSize({width:320,height:880});
   expect(await page.locator('.landing-retention,.landing-faq,.landing-video-trigger').evaluateAll(nodes=>nodes.every(n=>n.scrollWidth<=n.clientWidth+2))).toBe(true);
   if(width===390){
-   for(const [locale,videoLabel,faqHeading] of [['ru','Посмотрите, как это работает','Частые вопросы'],['en','See how it works','Frequently asked questions']]){
+   for(const [locale,videoLabel,faqHeading] of [['ru','Ваша брошюра онлайн за 5 минут с телефона. Без технических навыков.','Частые вопросы'],['en','Your brochure live in 5 minutes, from your phone. No technical skills needed.','Frequently asked questions']]){
     await page.goto(origin+'/business?lang='+locale);
     await expect(video).toContainText(videoLabel);
     await expect(faq.locator('h2')).toHaveText(faqHeading);
