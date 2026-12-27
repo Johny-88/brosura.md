@@ -2461,9 +2461,10 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .biz-workspace #biz-details .details-contacts-group>.field{padding:12px;border:1px solid var(--line);border-radius:var(--dash-inner-radius);background:var(--dash-subtle);min-width:0}
 .biz-workspace #biz-details .details-contacts-group input{background:var(--dash-surface)}
 .biz-workspace #biz-details .details-contacts-group .biz-phone-field>.btn{align-self:start;justify-self:start;width:auto;max-width:100%;min-height:36px;padding:8px 14px;margin-top:0;font-size:13px}
-.biz-workspace #biz-details .details-contacts-group .biz-phone-row .iconbtn{width:36px;height:36px;flex:0 0 36px}
 .biz-workspace #biz-details>.address-editor{grid-column:1/-1}
 }
+.biz-workspace #biz-details .details-contacts-group .biz-phone-row{align-items:stretch}
+.biz-workspace #biz-details .details-contacts-group .biz-phone-row .iconbtn{display:grid;place-items:center;flex:0 0 44px;width:44px;min-height:44px;height:auto;aspect-ratio:1;border-radius:9px;border:1px solid var(--line);background:var(--dash-surface);color:var(--ink);padding:0;font-size:18px;line-height:1}
 
 .signature-eclipse{--premium-radius:8px}
 .signature-eclipse .premium-hero-eclipse{gap:0;text-align:center;border:1px solid var(--premium-accent-rule);background:var(--design-paper);color:var(--design-paper-ink);border-radius:12px 12px 0 0;padding:0 0 clamp(18px,4cqw,32px)}
