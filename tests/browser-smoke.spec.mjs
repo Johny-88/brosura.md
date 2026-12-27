@@ -1896,6 +1896,11 @@ for(const width of [390,1440]){
   await expect(page.locator('.landing-hero-copy > h1')).toHaveText('Prezintă-ți afacerea în propriul stil.');
   await expect(page.locator('.landing-hero-copy > h2')).toHaveText('Atrage clienți noi și dă-le un motiv să revină.');
   await expect(page.locator('.landing-hero-copy > p')).toHaveCount(0);
+  const intro=page.locator('.landing-intro-explainer');
+  await expect(intro.getByRole('heading',{name:'Ce este Broșura.md?'})).toHaveCount(1);
+  await expect(intro).toContainText('Un mini-site complet personalizabil');
+  await expect(intro).toContainText('produsele, serviciile, prețurile, ofertele, galeria foto și datele de contact');
+  expect(await intro.evaluate(el=>el.previousElementSibling.classList.contains('landing-hero')&&el.nextElementSibling.classList.contains('landing-hero-actions')&&el.scrollWidth<=el.clientWidth+1)).toBe(true);
   expect(await page.locator('.landing-hero-copy').evaluate(el=>{const [h1,h2]=[el.querySelector('h1'),el.querySelector('h2')];return h1.scrollWidth<=h1.clientWidth+1&&h2.scrollWidth<=h2.clientWidth+1&&parseFloat(getComputedStyle(h2).fontSize)<parseFloat(getComputedStyle(h1).fontSize)})).toBe(true);
   const heroPhone=page.locator('.landing-hero .landing-phone-interior');
   await expect(heroPhone).toHaveCount(1);
