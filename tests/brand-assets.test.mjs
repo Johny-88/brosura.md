@@ -22,6 +22,7 @@ test('approved platform artwork and exact-size versioned icon exports are availa
  for(const name of ['brand-footer-symbol-v3.webp','brand-footer-wordmark-v3.webp'])assert.equal(assets['/assets/'+name].body.subarray(8,12).toString(),'WEBP');
  assert.equal(assets['/assets/brand-share-v1.jpg'].body.subarray(0,2).toString('hex'),'ffd8');
  assert.equal(assets['/assets/brand-share-v2.jpg'].body.subarray(0,2).toString('hex'),'ffd8');
+ for(const name of ['share-business-v1.jpg','share-directory-v1.jpg']){const a=assets['/assets/'+name];assert.equal(a?.contentType,'image/jpeg');assert.equal(a.body.subarray(0,2).toString('hex'),'ffd8');assert(a.body.length<200000);assert(!html.includes('/assets/'+name),'share cards are metadata, not page loads');}
  assert.equal(assets['/assets/brand-favicon-v1.ico'].body.subarray(0,4).toString('hex'),'00000100');
  const config=JSON.parse(read('vercel.json'));assert(config.rewrites.some(r=>r.source==='/favicon.ico'&&r.destination==='/assets/brand-favicon-v1.ico'));
  const total=Object.entries(assets).filter(([name])=>name.startsWith('/assets/brand-')).reduce((n,[,a])=>n+a.body.length,0);
@@ -40,8 +41,37 @@ test('existing push notification delivery and exact destination are preserved wi
  await wait;assert(closed);assert.equal(opened,'https://example.invalid/business/product?push_open='+campaign);
 });
 test('platform share metadata does not replace a business’s personalised image',()=>{
- const origin='https://example.invalid';assert.equal(homeSeo(origin).image,origin+'/assets/brand-share-v2.jpg');
+ const origin='https://example.invalid';assert.equal(homeSeo(origin).image,origin+'/assets/share-directory-v1.jpg');
  const b={id:'b',slug:'sample',name:'Example',published:true,access_status:'active',cover_url:'https://example.invalid/cover.png'};
  const seo=publicSeo({origin,path:'/sample',business:b,rendered:{found:true}});
  assert.equal(seo.image,b.cover_url);
+});
+test('homepage responses use separate approved share images without opening the directory',async t=>{
+ const prior={VERCEL_ENV:process.env.VERCEL_ENV,VERCEL_GIT_COMMIT_REF:process.env.VERCEL_GIT_COMMIT_REF};
+ process.env.VERCEL_ENV='production';process.env.VERCEL_GIT_COMMIT_REF='main';
+ t.after(()=>{for(const [k,v] of Object.entries(prior))v===undefined?delete process.env[k]:process.env[k]=v});
+ const {default:handler}=await import('../api/homepage-preview.mjs');
+ let state={paused:true,allowed:false},requests=0;
+ t.mock.method(globalThis,'fetch',async input=>{
+  const url=String(input);
+  requests++;
+  return url.endsWith('/homepage_preview_status')?Response.json(state):new Response('',{status:503});
+ });
+ async function response(host,lang='ro'){
+  let status,body;const headers={};
+  const res={setHeader:(key,value)=>{headers[key]=value},status(code){status=code;return this},send(value){body=value;return this},json(value){body=value;return this}};
+  await handler({method:'GET',url:'/?mode=home&lang='+lang,headers:{host},query:{mode:'home',lang}},res);
+  assert.equal(status,200);assert.equal(headers['X-Robots-Tag'],'noindex, nofollow');
+  assert(body.includes('noindex,nofollow')||body.includes('noindex, nofollow'));
+  const images=[...body.matchAll(/property="og:image" content="([^"]+)"/g)].map(x=>x[1]);
+  const twitter=[...body.matchAll(/name="twitter:image" content="([^"]+)"/g)].map(x=>x[1]);
+  assert.equal(images.length,1);assert.deepEqual(twitter,images);
+  assert.equal(images[0],'https://'+host+'/assets/share-'+(host.startsWith('business.')?'business':'directory')+'-v1.jpg');
+  return body;
+ }
+ for(const lang of ['ro','ru','en'])await response('business.brosura.md',lang);
+ assert.equal(requests,0,'business homepage does not require directory state');
+ assert((await response('brosura.md')).includes('<h1>În curând</h1>'));
+ state={paused:true,allowed:true};assert((await response('brosura.md')).includes('content="preview"'));
+ state={paused:false,allowed:false};for(const lang of ['ro','ru','en'])assert((await response('brosura.md',lang)).includes('content="live"'));
 });
