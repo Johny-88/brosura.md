@@ -11,7 +11,7 @@ test('approved platform artwork and exact-size versioned icon exports are availa
  assert.equal(createHash('sha256').update(original).digest('hex'),'9b13172c004754298da83df86b2eac96d013d192b1bf68a2a7f1faf9d50bc610');
  const {html,assets}=buildApplication(null);
  const png=(name,size)=>{const a=assets['/assets/'+name];assert.equal(a?.contentType,'image/png');assert.equal(a.body.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.equal(a.body.readUInt32BE(16),size);assert.equal(a.body.readUInt32BE(20),size);return a.body;};
- for(const size of [16,32,48]){const name='brand-favicon-'+size+'-v1.png';png(name,size);assert(html.includes('href="/assets/'+name+'"'))}
+ for(const size of [16,32,48]){const name='brand-favicon-'+size+'-v2.png';const icon=png(name,size);assert.equal(icon[25],6,'favicon must use alpha');assert(html.includes('href="/assets/'+name+'"'));assert(!html.includes('href="/assets/brand-favicon-'+size+'-v1.png"'))}
  for(const size of [180,192,512])png('brand-icon-'+size+'-v1.png',size);
  assert(html.includes('rel="apple-touch-icon" sizes="180x180" href="/assets/brand-icon-180-v1.png"'));
  png('brand-maskable-512-v1.png',512);
@@ -23,8 +23,8 @@ test('approved platform artwork and exact-size versioned icon exports are availa
  assert.equal(assets['/assets/brand-share-v1.jpg'].body.subarray(0,2).toString('hex'),'ffd8');
  assert.equal(assets['/assets/brand-share-v2.jpg'].body.subarray(0,2).toString('hex'),'ffd8');
  for(const name of ['share-business-v1.jpg','share-directory-v1.jpg']){const a=assets['/assets/'+name];assert.equal(a?.contentType,'image/jpeg');assert.equal(a.body.subarray(0,2).toString('hex'),'ffd8');assert(a.body.length<200000);assert(!html.includes('/assets/'+name),'share cards are metadata, not page loads');}
- assert.equal(assets['/assets/brand-favicon-v1.ico'].body.subarray(0,4).toString('hex'),'00000100');
- const config=JSON.parse(read('vercel.json'));assert(config.rewrites.some(r=>r.source==='/favicon.ico'&&r.destination==='/assets/brand-favicon-v1.ico'));
+ assert.equal(assets['/assets/brand-favicon-v2.ico'].body.subarray(0,4).toString('hex'),'00000100');
+ const config=JSON.parse(read('vercel.json'));assert(config.rewrites.some(r=>r.source==='/favicon.ico'&&r.destination==='/assets/brand-favicon-v2.ico'));
  const total=Object.entries(assets).filter(([name])=>name.startsWith('/assets/brand-')).reduce((n,[,a])=>n+a.body.length,0);
  assert(total<350000,'branding files remain small and separately cached');
  assert(!html.includes('rel="manifest"'),'branding does not activate PWA installation');
@@ -66,6 +66,7 @@ test('homepage responses use separate approved share images without opening the 
   const images=[...body.matchAll(/property="og:image" content="([^"]+)"/g)].map(x=>x[1]);
   const twitter=[...body.matchAll(/name="twitter:image" content="([^"]+)"/g)].map(x=>x[1]);
   assert.equal(images.length,1);assert.deepEqual(twitter,images);
+  for(const size of [16,32,48])assert(body.includes('href="/assets/brand-favicon-'+size+'-v2.png"'));
   assert.equal(images[0],'https://'+host+'/assets/share-'+(host.startsWith('business.')?'business':'directory')+'-v1.jpg');
   return body;
  }

@@ -3512,7 +3512,7 @@ test('approved platform footer, favicon and motto on business and visitor pages'
    await expect(page.locator('body > header .brand i')).toHaveCSS('color','rgb(214, 183, 120)');
    await page.evaluate(()=>document.documentElement.removeAttribute('data-theme'));
    await expect(page.locator('body > header .brand img')).toHaveCount(0);
-   await expect(page.locator('link[rel=icon][sizes="32x32"]')).toHaveAttribute('href','/assets/brand-favicon-32-v1.png');
+   await expect(page.locator('link[rel=icon][sizes="32x32"]')).toHaveAttribute('href','/assets/brand-favicon-32-v2.png');
    expect(await page.locator('#footer').evaluate(el=>el.scrollWidth<=el.clientWidth+2)).toBe(true);
   }
  }
