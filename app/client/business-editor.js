@@ -749,6 +749,7 @@ function templateExampleBusiness(side,id){
  if(matchingInside==='paralel')return modoDemo(b);
  if(matchingInside==='carte')return carteDemo(b);
  if(matchingInside==='counterpoint')return counterpointDemo(b);
+ if(matchingInside==='classic-pricelist')return classicPriceDemo(b);
  if(matchingInside==='kilometru')return kilometruDemo(b);
  if(matchingInside==='vitrine')return vitrineDemo(b);
  return applyDistinctTemplateDemo(b,matchingInside);
@@ -957,6 +958,27 @@ function counterpointDemo(b){
  b.design={...b.design,logo:'',banner:b.coverPhoto,coverImage:b.coverPhoto,showBanner:true,featuredIds:[],popularIds:[],templateText:{...b.design.templateText,insideCategory:b.coverExampleCategory},sections:['profile','services','products','comparison','about','social','gallery']};
  b.content={...b.content,about:b.desc,gallery:[img('hero'),img('bridge'),img('strings'),img('violins')],comparisons:[{before:img('hero-mono'),after:img('hero'),demo:true,demoMonochrome:true}]};
  return b;
+}
+function classicPriceDemo(b){
+ const L=([ro,ru,en])=>({ro,ru,en}),hem=['Scurtări','Укорачивание','Hems'],fit=['Ajustări','Подгонка','Alterations'],repair=['Reparații','Ремонт','Repairs'];
+ const rows=[
+  ['trousers','service',['Scurtare pantaloni','Укорачивание брюк','Trouser hemming'],['Tiv simplu, cu probă.','Простая подшивка с примеркой.','Simple hem with fitting.'],hem,110,110,'',{unit:'piece',rows:[{qty:3,total:290},{qty:5,total:450}]}],
+  ['skirt','service',['Scurtare fustă','Укорачивание юбки','Skirt hemming'],['Tiv drept, un strat.','Прямой подол в один слой.','Straight single-layer hem.'],hem,130,130,''],
+  ['jeans','service',['Scurtare blugi','Укорачивание джинсов','Jeans hemming'],['Cu păstrarea tivului original.','С сохранением оригинального подола.','Original hem retained.'],hem,150,180,''],
+  ['waist','service',['Ajustare talie','Подгонка талии','Waist alteration'],['Pentru pantaloni sau fuste.','Для брюк или юбок.','For trousers or skirts.'],fit,220,220,''],
+  ['sleeve','service',['Scurtare mâneci','Укорачивание рукавов','Sleeve shortening'],['Cămăși și bluze, fără căptușeală.','Рубашки и блузки без подкладки.','Unlined shirts and blouses.'],fit,160,160,''],
+  ['dress','service',['Ajustare rochie la probă','Подгонка платья по фигуре','Dress fitting and alteration'],['Prețul final depinde de croi și complexitate.','Итоговая цена зависит от кроя и сложности.','The final price depends on construction and complexity.'],fit,null,null,''],
+  ['zip','service',['Înlocuire fermoar','Замена молнии','Zip replacement'],['Manoperă pentru fermoar standard.','Работа по замене стандартной молнии.','Labour for a standard zip.'],repair,140,140,''],
+  ['seam','service',['Reparație cusătură','Ремонт шва','Seam repair'],['Cusătură desfăcută sau întărită.','Восстановление или укрепление шва.','Restitch or reinforce a seam.'],repair,85,85,'']
+ ];
+ b.name='FIR DREPT';b.cat='tailoring';b.city='Chișinău';b.logo='';b.coverPhoto='';
+ b.headline=L(['Croitorie și retușuri','Ателье и ремонт одежды','Tailoring & alterations']);
+ b.desc=L(['Ajustări și reparații pentru hainele pe care le iubești. Tarifele sunt demonstrative.','Подгонка и ремонт любимой одежды. Цены приведены для примера.','Alterations and repairs for the clothes you love. Example prices.']);
+ b.coverExampleCategory=b.headline;b.contacts={...b.contacts,slogan:L(['Detalii mici. Diferențe mari.','Маленькие детали. Большая разница.','Small details. A big difference.'])};
+ b.design={...b.design,logo:'',banner:'',coverImage:'',showBanner:false,customTextBlocks:{},sections:['profile','services','products','about','social']};
+ b.content={...b.content,about:b.desc,comparisons:[],gallery:[]};
+ const result=expandedLandingCatalogue(b,'classic-pricelist',rows);
+ result.design.sections=['profile','services','products','about','social'];return result;
 }
 function kilometruDemo(b){
  const L=([ro,ru,en])=>({ro,ru,en}),img=k=>location.origin+'/assets/kilometru-'+k+'.webp';
@@ -1522,7 +1544,7 @@ function matchedCoverRender(b,d,p,mini=false){
  const copy='<span class="mc-copy">'+(category?'<span class="mc-category"'+coverTextAttrs(d,'coverCategory')+'>'+esc(category)+'</span>':'')+'<strong class="mc-title"'+coverTextAttrs(d,'coverTitle')+'>'+esc(rawTitle)+'</strong>'+(rawSub&&rawSub!==rawTitle?'<span class="mc-sub"'+coverTextAttrs(d,'coverSubtitle')+'>'+esc(rawSub)+'</span>':'')+(city?'<span class="mc-city"'+coverTextAttrs(d,'coverCity')+'>'+esc(city)+'</span>':'')+'</span>';
  const eclipseLogo=p.id==='cv-eclipse'?'<span class="mc-eclipse-emblem">'+(profileImage(d.logo||b.logo,'mc-eclipse-logo',b.name)||'<span>'+esc(b.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join(''))+'</span>')+'</span>':'';
  const refSeal='<span class="rc-seal">'+(profileImage(d.logo||b.logo,'rc-logo',b.name)||'<span>'+esc(b.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join(''))+'</span>')+'</span>';
- const luxuryCover=({'paralel':image+copy,'carte':copy+image,'counterpoint':copy+image,'kilometru':'<span class="km-cover-view">'+image+'<span class="km-lane" aria-hidden="true"></span></span>'+copy,'vitrine':'<span class="vitrine-mat">'+image+'</span>'+copy,'ink-current':copy+'<span class="ink-panes">'+image+'</span>','lightwell':'<span class="lightwell-glazing">'+image+'</span>'+copy,'darkroom':image+(category?'<span class="darkroom-cover-label mc-category"'+coverTextAttrs(d,'coverCategory')+'>'+esc(category)+'</span>':'')+copy,'the-letter':image+copy,'capsule-studio':copy+image,'quadrant-house':copy+image,'orbit-atelier':image+copy,'the-fold':image+copy,'the-dossier':copy+image,'marquee-studio':copy+image,'the-residence':copy+image,'the-index':copy+image,'atelier-magazine':copy+image+refSeal,'heritage-arch':refSeal+copy+image,'nouveau-bento':copy+refSeal+image,'alabaster-glass':image+'<span class="rc-glass">'+refSeal+copy+'</span>','haute-edition':copy+image,'vertigo':image+copy,'opaline':image+copy,'signature-edit':copy+image,'horizon':image+copy,'origami':image+copy,'musee':image+copy,'elan':image+copy})[inside];
+ const luxuryCover=({'classic-pricelist':(photo?image:'')+'<span class="classic-cover-letterhead">'+copy+'</span>','paralel':image+copy,'carte':copy+image,'counterpoint':copy+image,'kilometru':'<span class="km-cover-view">'+image+'<span class="km-lane" aria-hidden="true"></span></span>'+copy,'vitrine':'<span class="vitrine-mat">'+image+'</span>'+copy,'ink-current':copy+'<span class="ink-panes">'+image+'</span>','lightwell':'<span class="lightwell-glazing">'+image+'</span>'+copy,'darkroom':image+(category?'<span class="darkroom-cover-label mc-category"'+coverTextAttrs(d,'coverCategory')+'>'+esc(category)+'</span>':'')+copy,'the-letter':image+copy,'capsule-studio':copy+image,'quadrant-house':copy+image,'orbit-atelier':image+copy,'the-fold':image+copy,'the-dossier':copy+image,'marquee-studio':copy+image,'the-residence':copy+image,'the-index':copy+image,'atelier-magazine':copy+image+refSeal,'heritage-arch':refSeal+copy+image,'nouveau-bento':copy+refSeal+image,'alabaster-glass':image+'<span class="rc-glass">'+refSeal+copy+'</span>','haute-edition':copy+image,'vertigo':image+copy,'opaline':image+copy,'signature-edit':copy+image,'horizon':image+copy,'origami':image+copy,'musee':image+copy,'elan':image+copy})[inside];
  return '<span class="cover-v3 matched-cover mc-'+esc(p.id)+(mini?' mc-mini':'')+'" data-matching-interior="'+esc(inside)+'" style="'+styleVars(p,d.coverColors)+';--bg:var(--design-bg);--fg:var(--design-ink)">'+(luxuryCover||image+eclipseLogo+copy)+'</span>';
 }
 function cover(b,index,mini=false){if(!b.design||!Object.keys(b.design).length)return originalCover(b,index);const d=normalizedDesign(b.design),p=coverPreset(d.cover);const agencyId=agencyCoverId(p.id);if(agencyId)return agencyCoverRender(b,d,p,agencyId);if(coverInteriorPairs[p.id])return matchedCoverRender(b,d,p,mini);const title=esc(templateCopy(d,'coverTitle',b.name)),category=esc(templateCopy(d,'coverCategory',contentText(b.coverExampleCategory)||text(categories[b.cat]||categories.other))),city=esc(templateCopy(d,'coverCity',b.city||''));const subtitle=templateCopy(d,'coverSubtitle',contentText(b.headline)||'');const sub=subtitle&&subtitle!==templateCopy(d,'coverTitle',b.name)?'<span class="cv-sub"'+coverTextAttrs(d,'coverSubtitle')+'>'+esc(subtitle)+'</span>':'';const name='<strong class="cv-name"'+coverTextAttrs(d,'coverTitle')+'>'+title+'</strong>',cat=category?'<span class="cv-category"'+coverTextAttrs(d,'coverCategory')+'>'+category+'</span>':'',place=city?'<span class="cv-city"'+coverTextAttrs(d,'coverCity')+'>'+city+'</span>':'';const photo='<span class="cv-photo">'+(d.coverImage?'<img src="'+esc(d.coverImage)+'" alt="" '+(mini?'':'loading="lazy"')+'>':art(b.cat))+'</span>';const panel=(parts,cls='')=>'<span class="cv-panel '+cls+'">'+parts+'</span>';let markup;

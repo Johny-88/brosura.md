@@ -2757,3 +2757,42 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .business-landing .landing-gallery-action .landing-gallery-trigger{margin:8px 0 0;max-width:100%;white-space:normal;text-align:center}
 .template-preview-apply.landing-preview-cta>.btn{width:min(100%,420px);white-space:normal;text-align:center}
 @media(max-width:560px){.business-landing .landing-hero-video{margin-top:12px;padding:0 6px}.business-landing .landing-intro-explainer{margin-top:18px;padding:0 6px}.business-landing .landing-intro-explainer h2{font-size:23px;margin-bottom:6px}.business-landing .landing-intro-explainer p{font-size:14px;line-height:1.5}.business-landing .landing-hero-actions{margin-top:16px}.business-landing .landing-showcase-grid .landing-example-open{margin-top:10px}}
+
+/* Classic List: a letterpress-inspired price sheet. Only this template. */
+.signature-classic-pricelist{max-width:780px;--sig-gap:22px;--premium-gap:10px;--premium-pad:12px;padding:clamp(10px,3cqw,24px);border-radius:8px}
+.signature-classic-pricelist .premium-hero-classic-pricelist{grid-template-columns:minmax(0,1fr);gap:0;padding:0;background:var(--design-paper);color:var(--design-paper-ink);border:1px solid var(--premium-accent-rule);border-radius:4px;overflow:hidden}
+.classic-mast{padding:clamp(16px,5cqw,34px) clamp(10px,4cqw,24px) 18px;display:grid;justify-items:center;gap:10px;text-align:center;border-top:4px solid var(--design-accent)}
+.classic-signet{display:grid;place-items:center}
+.signature-classic-pricelist .classic-signet .sig-logo{width:44px;height:44px;min-width:44px;flex-basis:44px;border:1px solid var(--design-accent);border-radius:2px;font-size:21px}
+.classic-mast-title{min-width:0;max-width:100%}
+.signature-classic-pricelist .classic-mast-title .sig-meta{font-family:Inter,Arial,sans-serif;font-size:11px;letter-spacing:.10em;text-transform:uppercase;margin:0 0 6px}
+.signature-classic-pricelist .classic-mast-title .sig-brand{font-size:clamp(32px,10cqw,56px);font-weight:600;letter-spacing:.025em;line-height:1.05;margin:0 0 8px}
+.classic-mast-title .brochure-slogan{margin:6px auto 0}
+.signature-classic-pricelist .classic-banner .sig-banner{aspect-ratio:3/1;max-height:180px;margin:0;border-radius:0}
+.classic-dock{display:grid;justify-items:center;padding:10px 6px;border-top:1px solid var(--premium-rule)}
+.signature-classic-pricelist:not(.sig-detail) .sig-section-heading{margin:0 0 9px}
+.signature-classic-pricelist:not(.sig-detail) .sig-section-heading h2{font-size:clamp(24px,6cqw,34px);font-weight:600;letter-spacing:0}
+.classic-catalogue{display:grid;gap:13px}
+.classic-group{min-width:0;overflow:hidden;background:var(--design-paper);color:var(--design-paper-ink);border:1px solid var(--premium-accent-rule);border-radius:4px}
+.classic-group-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 12px;background:var(--design-ink);color:var(--design-bg)}
+.classic-group-head h3{margin:0;font-size:clamp(18px,4.8cqw,24px);font-weight:600;line-height:1.15;overflow-wrap:anywhere}
+.classic-group-head>span{font:600 10px Inter,Arial,sans-serif;text-transform:uppercase;letter-spacing:.08em}
+.signature-classic-pricelist .premium-item-classic-pricelist{display:grid;gap:6px;padding:10px 12px;border:0;border-radius:0;background:var(--design-paper);color:var(--design-paper-ink);box-shadow:none;min-width:0}
+.signature-classic-pricelist .premium-item-classic-pricelist+.premium-item-classic-pricelist{border-top:1px solid var(--premium-rule)}
+.classic-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,auto);gap:10px;align-items:start;min-width:0}
+.classic-line-name,.classic-line-price{min-width:0}
+.signature-classic-pricelist .classic-line-name h3{font:600 clamp(14px,3.8cqw,18px)/1.35 Inter,Arial,sans-serif;margin:0;letter-spacing:-.015em}
+.signature-classic-pricelist .classic-line-name .sig-item-copy{font:400 12px/1.45 Inter,Arial,sans-serif;margin:4px 0 0}
+.signature-classic-pricelist .classic-line-price{max-width:min(128px,43cqw);text-align:right;font-variant-numeric:tabular-nums}
+.signature-classic-pricelist .classic-line-price .price{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:4px;font:700 14px/1.35 Inter,Arial,sans-serif;white-space:normal;overflow-wrap:anywhere}
+.signature-classic-pricelist .classic-line-price .price del{font-size:11px}
+.signature-classic-pricelist .classic-line-price .discount-label,.signature-classic-pricelist .classic-line-price .pkg-badge{font-size:10px}
+.signature-classic-pricelist .classic-line-tools{min-width:0}
+.signature-classic-pricelist .classic-line-tools .catalogue-tools{gap:5px;justify-content:space-between}
+.signature-classic-pricelist .classic-line-tools .sig-visit{font:500 11px/1.2 Inter,Arial,sans-serif}
+.mc-cv-classic-pricelist{display:grid;gap:0;padding:0!important;background:var(--design-ink);color:var(--design-bg);border:1px solid var(--design-accent);border-radius:4px!important;min-height:0}
+.mc-cv-classic-pricelist .mc-photo{aspect-ratio:3/1;min-height:0}
+.classic-cover-letterhead{display:block;border:1px solid var(--design-accent);margin:5cqw;padding:3cqw;color:var(--design-bg)}
+.mc-cv-classic-pricelist .mc-copy{display:grid;gap:2cqw;background:transparent;color:inherit;padding:3cqw}
+.mc-cv-classic-pricelist .mc-title{font-weight:600;letter-spacing:.025em;font-size:10cqw;line-height:1}
+.mc-cv-classic-pricelist .mc-category,.mc-cv-classic-pricelist .mc-city,.mc-cv-classic-pricelist .mc-sub{color:inherit}
