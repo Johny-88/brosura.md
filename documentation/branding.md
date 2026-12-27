@@ -2,7 +2,7 @@
 The approved original is `app/branding/approved-master.webp`, SHA-256
 `9b13172c004754298da83df86b2eac96d013d192b1bf68a2a7f1faf9d50bc610`.
 Platform icon derivatives are cropped, resampled or padded from this artwork; the Android badge uses its monochrome silhouette. The email-only PNG is a transparent cutout version of the approved emblem, prepared separately from the notification icons. Do not redraw the original lowercase letter or change its rectangular gold frame. The motto is “broșura ta digitală”.
-The existing compact text headers and every business's personalised logo remain unchanged.
+The compact text headers keep their existing typeface and warm charcoal wordmark, using antique gold (#8b6a34, or #d6b778 on dark backgrounds) for the .md suffix. Every business's personalised logo remains unchanged.
 
 | Surface | Published asset |
 |---|---|
