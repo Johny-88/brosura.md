@@ -738,6 +738,23 @@ test('localized public navigation synchronizes canonical and clears SEO on priva
 });
 
 
+test('business landing metadata follows explicit locales and is cleared in the cabinet',async({page})=>{
+ const verify=await setup(page);
+ await page.goto(origin+'/business?lang=en');
+ await expect(page.locator('html')).toHaveAttribute('lang','en');
+ await expect(page).toHaveTitle('Create a digital brochure for your business | Broșura.md');
+ await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href',origin+'/business?lang=en');
+ await page.locator('#language').click();
+ await page.locator('[data-language="ru"]').click();
+ await expect(page).toHaveURL(origin+'/business?lang=ru');
+ await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href',origin+'/business?lang=ru');
+ await expect(page.locator('head meta[property="og:image"]')).toHaveAttribute('content',origin+'/assets/share-business-v1.jpg');
+ await page.evaluate(()=>go('/business/cabinet'));
+ await expect(page.locator('head [data-brosura-seo]')).toHaveCount(0);
+ verify();
+});
+
+
 test('signed-in discovery and cabinet do not download the entire public catalogue',async({page})=>{
  const catalogueRequests=[];const extra=Array.from({length:29},(_,n)=>({...business,id:'77000000-0000-4000-8000-'+String(100+n).padStart(12,'0'),slug:'other-fixture-'+n,name:'Other fixture '+n}));
  const saved=extra[28];const verify=await setup(page,{authenticatedRole:'consumer',savedSelections:[{target_key:saved.slug,kind:'favorite'}],catalogueRequests,discoveryBusinesses:[business,...extra]});

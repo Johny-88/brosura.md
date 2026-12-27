@@ -1,5 +1,6 @@
 import {previewConfig} from '../lib/preview-environment.mjs';
 import {readClientSource} from '../lib/application-assets.mjs';
+import {prelaunchRobots} from '../lib/public-seo-core.mjs';
 import {sitemapIndex,sitemapPage,sitemapRoute} from '../lib/sitemaps.mjs';
 const preview=previewConfig();
 const base=preview?.url||'https://eyzcrtrnpngixcpdvzlg.supabase.co',key=preview?.key||readClientSource().match(/const AUTH_KEY=["'](sb_publishable_[A-Za-z0-9_-]+)["']/)?.[1];
@@ -9,7 +10,7 @@ async function rpc(name,body){
  if(!r.ok)throw Error('Sitemap service unavailable');return r.json();
 }
 export default async function handler(req,res){
- res.setHeader('Cache-Control','private, no-store, max-age=0');res.setHeader('X-Robots-Tag','noindex, nofollow');res.setHeader('X-Content-Type-Options','nosniff');
+ res.setHeader('Cache-Control','private, no-store, max-age=0');res.setHeader('X-Robots-Tag',prelaunchRobots());res.setHeader('X-Content-Type-Options','nosniff');
  if(!['GET','HEAD'].includes(req.method)){res.setHeader('Allow','GET, HEAD');return res.status(405).end()}
  const raw=req.query?.part??new URL(req.url,origin).searchParams.get('part'),route=sitemapRoute(raw);
  const host=(req.headers.host||'').split(':')[0].toLowerCase();

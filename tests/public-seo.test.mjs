@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {publicSeo,homeSeo,injectSeo} from '../lib/public-seo.mjs';
+import {publicSeo,homeSeo,injectSeo,seoRoutePolicy} from '../lib/public-seo.mjs';
 import {sitemapIndex,sitemapPage,sitemapRoute} from '../lib/sitemaps.mjs';
 const origin='https://fixture-preview.vercel.app',business={id:'b',slug:'old',custom_slug:'fixture',name:'Café & Co',published:true,access_status:'active',description_ro:'Descriere',logo_url:'https://example.com/logo.png'},item={id:'77000000-0000-4000-8000-000000000021',business_id:'b',kind:'product',title_ro:'Cafea',price:100,offer_price:80,offer_ends_at:'2030-01-01T00:00:00Z',published:true,moderation_hidden:false,image_url:'https://example.com/cafea.png'};
 const make=(path,extra={})=>publicSeo({origin,path,business,items:[item],rendered:{found:true,title:'Categorie · Broșura.md'},now:Date.parse('2029-01-01'),...extra});
@@ -64,4 +64,95 @@ test('public contact and opening hours schema honors address visibility',()=>{
  assert.deepEqual(entity.openingHoursSpecification,[{'@type':'OpeningHoursSpecification',dayOfWeek:'https://schema.org/Monday',opens:'09:00',closes:'18:00'}]);
  const hidden=make('/fixture',{business:{...local,contact_details:{...local.contact_details,addressPublic:false}}}).graph['@graph'].find(x=>x['@id']===origin+'/fixture#business');
  assert.equal(hidden['@type'],'Organization');assert.equal(hidden.address,undefined);assert.equal(hidden.openingHoursSpecification,undefined);
+});
+
+
+test('route metadata and sitemap eligibility distinguish canonical, private and missing pages',()=>{
+ const root=seoRoutePolicy({kind:'brochure',origin,path:'/fixture'});
+ assert.equal(root.status,200);
+ assert.equal(root.canonical,origin+'/fixture');
+ assert.equal(root.robots,'noindex, nofollow');
+ assert.equal(root.sitemapCandidate,true);
+ assert.equal(seoRoutePolicy({kind:'missing',origin,path:'/fixture'}).status,404);
+ assert.equal(seoRoutePolicy({kind:'unavailable',origin,path:'/fixture'}).status,503);
+ assert.equal(seoRoutePolicy({kind:'private',origin,path:'/cabinet'}).canonical,null);
+ const alias=seoRoutePolicy({kind:'profile',origin,path:'/fixture/profile',canonicalPath:'/fixture'});
+ assert.equal(alias.canonical,root.canonical);
+ assert.equal(alias.sitemapCandidate,false);
+ for(const path of ['/admin','/cabinet','/fixture/profile','/fixture/category/cafea','/fixture/ffffffff-ffff-ffff-fffffff-ffffffff']){
+  assert.throws(()=>sitemapPage(origin,[path]),/Invalid sitemap URL/);
+ }
+});
+
+test('blank or malformed fields fall back to published text and media',()=>{
+ const malformed={...business,description_ru:'  ',description_ro:null,city:'Chișinău',cover_url:'http://example.com/unsafe.jpg'};
+ const brochure=make('/fixture',{business:malformed,locale:'ru'});
+ assert.match(brochure.description,/Café & Co · Chișinău/);
+ assert.equal(brochure.image,business.logo_url);
+ const blankItem={...item,description_ru:' ',description_ro:{invalid:true},image_url:'https://user:pass@example.com/image.jpg'};
+ const product=make('/fixture/'+item.id,{business:malformed,items:[blankItem],locale:'ru',rendered:{found:true,pageName:'Cafea'}});
+ assert.equal(product.description,'Cafea — Café & Co');
+ assert.equal(product.image,business.logo_url);
+ assert.equal(product.graph['@graph'].find(e=>e['@type']==='Product').image,undefined);
+ assert.equal(make('/fixture/'+item.id,{items:[{...item,moderation_hidden:true}]}),null);
+});
+
+test('raw brochure metadata shares the public snapshot and is withdrawn when visibility changes',async t=>{
+ const environment={VERCEL_ENV:process.env.VERCEL_ENV,VERCEL_GIT_COMMIT_REF:process.env.VERCEL_GIT_COMMIT_REF};
+ process.env.VERCEL_ENV='production';
+ process.env.VERCEL_GIT_COMMIT_REF='main';
+ t.after(()=>{for(const [key,value] of Object.entries(environment))value===undefined?delete process.env[key]:process.env[key]=value});
+ const businessId='77000000-0000-4000-8000-000000000001';
+ const revision1='77000000-0000-4000-8000-000000000002',revision2='77000000-0000-4000-8000-000000000003';
+ let snapshot={status:'full',revision:revision1,business:{...business,id:businessId},items:[{...item,business_id:businessId}]};
+ const requestedRevisions=[];
+ t.mock.method(globalThis,'fetch',async (input,init)=>{
+  const url=new URL(input);
+  if(url.pathname==='/rest/v1/businesses')return Response.json([]);
+  assert.equal(url.pathname,'/rest/v1/rpc/brosura_public_snapshot_v1');
+  const query=JSON.parse(init.body);
+  if(query.p_slug==='unrelated'){
+   return Response.json({status:'full',revision:revision1,business:{...business,id:'77000000-0000-4000-8000-000000000004',slug:'unrelated',custom_slug:null,name:'Other public business'},items:[]});
+  }
+  assert.equal(query.p_slug,'fixture');
+  requestedRevisions.push(query.p_revision);
+  if(snapshot.status==='full'&&query.p_revision===snapshot.revision){
+   return Response.json({status:'unchanged',revision:snapshot.revision,business_id:businessId});
+  }
+  return Response.json(snapshot);
+ });
+ const {default:handler}=await import('../api/public-page.mjs');
+ async function getRoute(route){
+  const result={headers:{}};
+  await handler({method:'GET',url:'/api/public-page?'+new URLSearchParams({route}),headers:{host:'brosura.md'}},{
+   setHeader(name,value){result.headers[name]=value},
+   status(code){result.status=code;return this},
+   send(body){result.body=body}
+  });
+  assert.equal(result.headers['X-Robots-Tag'],'noindex, nofollow');
+  return result;
+ }
+ const first=await getRoute('fixture');
+ assert.equal(first.status,200);
+ assert.match(first.body,/<title>Café &amp; Co \| Broșura.md<\/title>/);
+ assert.match(first.body,/<link rel="canonical" href="https:\/\/brosura.md\/fixture"/);
+ const detail=await getRoute('fixture/'+item.id);
+ assert.equal(detail.status,200);
+ assert.match(detail.body,/<title>Cafea · Café &amp; Co \| Broșura.md<\/title>/);
+ assert.match(detail.body,/<script type="application\/ld\+json" data-brosura-seo>/);
+ const malformed=await getRoute('fixture/invalid-path');
+ assert.equal(malformed.status,404);
+ assert.deepEqual(requestedRevisions,[null,revision1]);
+ snapshot={...snapshot,revision:revision2,business:{...snapshot.business,name:'Café actualizat'}};
+ const edited=await getRoute('fixture');
+ assert.match(edited.body,/<title>Café actualizat \| Broșura.md<\/title>/);
+ snapshot={status:'missing'};
+ const removed=await getRoute('fixture');
+ assert.equal(removed.status,404);
+ assert.ok(!removed.body.includes('Café actualizat'));
+ assert.ok(!removed.body.includes('data-brosura-seo'));
+ const unrelated=await getRoute('unrelated');
+ assert.equal(unrelated.status,200);
+ assert.match(unrelated.body,/<title>Other public business/);
+ assert.deepEqual(requestedRevisions,[null,revision1,revision1,revision2]);
 });

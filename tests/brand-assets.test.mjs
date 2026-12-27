@@ -69,9 +69,27 @@ test('homepage responses use separate approved share images without opening the 
   assert.equal(images[0],'https://'+host+'/assets/share-'+(host.startsWith('business.')?'business':'directory')+'-v1.jpg');
   return body;
  }
- for(const lang of ['ro','ru','en'])await response('business.brosura.md',lang);
+ const titles=new Set();
+ for(const lang of ['ro','ru','en']){
+  const html=await response('business.brosura.md',lang);
+  titles.add(html.match(/<title>([^<]+)<\/title>/)[1]);
+  const canonical='https://business.brosura.md/'+(lang==='ro'?'':'?lang='+lang);
+  assert.ok(html.includes('<html lang="'+lang+'">'));
+  assert.ok(html.includes('<link rel="canonical" href="'+canonical+'"'));
+  assert.ok(html.includes('<meta name="description" content="'));
+  assert.ok(html.includes('<meta property="og:description" content="'));
+  assert.ok(html.includes('<meta property="og:url" content="'+canonical+'"'));
+  assert.ok(html.includes('<link rel="alternate" hreflang="ro" href="https://business.brosura.md/"'));
+ }
+ assert.equal(titles.size,3);
+ assert.ok(titles.has('Creează o broșură digitală pentru afacerea ta | Broșura.md'));
  assert.equal(requests,0,'business homepage does not require directory state');
  assert((await response('brosura.md')).includes('<h1>În curând</h1>'));
- state={paused:true,allowed:true};assert((await response('brosura.md')).includes('content="preview"'));
+ state={paused:true,allowed:true};
+ const privatePreview=await response('brosura.md');
+ assert.ok(privatePreview.includes('content="preview"'));
+ assert.ok(!privatePreview.includes('rel="canonical"'));
+ assert.ok(!privatePreview.includes('hreflang='));
+ assert.ok(!privatePreview.includes('application/ld+json'));
  state={paused:false,allowed:false};for(const lang of ['ro','ru','en'])assert((await response('brosura.md',lang)).includes('content="live"'));
 });
