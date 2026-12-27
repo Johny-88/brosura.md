@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {buildApplication} from '../lib/application-assets.mjs';
-import {renderPublicPage,injectPublicPage} from '../lib/public-renderer.mjs';
+import {renderPublicPage,injectPublicPage,renderBusinessLanding,injectHomePage} from '../lib/public-renderer.mjs';
 import {previewConfig} from '../lib/preview-environment.mjs';
 const env={VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'architecture/development',VERCEL_URL:'fixture-preview.vercel.app',BROSURA_TEST_SUPABASE_URL:'https://qynruylnpbfahlswarbe.supabase.co',BROSURA_TEST_SUPABASE_KEY:'sb_publishable_fixture_not_a_real_key'};
 const origin='https://'+env.VERCEL_URL, backend=env.BROSURA_TEST_SUPABASE_URL;
@@ -113,6 +113,27 @@ test('paused homepage hides navigation and footer',async({page})=>{
  await expect(page.locator('#footer')).toBeEmpty();
  verify();
 });
+test.describe('server-rendered business offer',()=>{
+ test.use({javaScriptEnabled:false,viewport:{width:390,height:844}});
+ test('pricing, FAQ and signup link work in the initial page',async({page})=>{
+  const verify=await setup(page);
+  const serverPage=injectHomePage(html,renderBusinessLanding(previewConfig(env),'ro'));
+  await page.route(origin+'/business',route=>route.fulfill({contentType:'text/html; charset=utf-8',body:serverPage}));
+  await page.goto(origin+'/business');
+  await expect(page.getByRole('heading',{level:1})).toHaveText('Prezintă-ți afacerea în propriul stil.');
+  await expect(page.locator('.landing-plan-price strong')).toHaveText('99 lei');
+  await expect(page.locator('.landing-plan-summary')).toContainText('40 de zile gratuite');
+  await expect(page.getByRole('link',{name:'Creează broșura ta'}).first()).toHaveAttribute('href','/business/cabinet');
+  await expect(page.locator('.landing-phone-window a[href]')).toHaveCount(0);
+  const faq=page.locator('.landing-faq details').filter({hasText:'Ce se întâmplă după cele 40 de zile gratuite?'});
+  await faq.locator('summary').click();
+  await expect(faq.locator('p')).toContainText('Oferta actuală este de 99 lei moldovenești pe lună');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
+  verify();
+ });
+});
+
+
 test('paused directory is accessible only in the permitted preview; business landing stays separate',async({page})=>{
  const verify=await setup(page,{paused:true,homepageAllowed:true});await page.goto(origin+'/');await expect(page.locator('#gallery')).toBeVisible();await expect(page.locator('.business-landing')).toHaveCount(0);
  await page.goto(origin+'/business');await expect(page.locator('.business-landing')).toBeVisible();await expect(page.locator('#gallery')).toHaveCount(0);verify();
@@ -691,11 +712,11 @@ test('all matched brochure templates render published products and services at m
 });
 
 test('server rendered discovery hydrates without duplicate first page request and retains links',async({page})=>{
- const {renderDiscoveryPage,injectDiscoveryPage}=await import('../lib/public-renderer.mjs');
+ const {renderDiscoveryPage,injectHomePage}=await import('../lib/public-renderer.mjs');
  const catalogueRequests=[];const verify=await setup(page,{catalogueRequests});
  const data={businesses:[business],items:[item],categories:['other'],total:1,has_more:false};
  const rendered=renderDiscoveryPage(data,previewConfig(env));
- const document=injectDiscoveryPage(html,rendered,data).replace('<head>','<head><meta name="brosura-homepage-gate" content="live">');
+ const document=injectHomePage(html,rendered,data).replace('<head>','<head><meta name="brosura-homepage-gate" content="live">');
  await page.route(origin+'/',route=>route.fulfill({body:document,contentType:'text/html; charset=utf-8'}));
  await page.goto(origin+'/');
  await expect(page.locator('#gallery')).toContainText(business.name);

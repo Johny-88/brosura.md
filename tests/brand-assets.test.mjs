@@ -86,6 +86,27 @@ test('homepage responses use separate approved share images without opening the 
   assert.ok(html.includes('<meta property="og:description" content="'));
   assert.ok(html.includes('<meta property="og:url" content="'+canonical+'"'));
   assert.ok(html.includes('<link rel="alternate" hreflang="ro" href="https://business.brosura.md/"'));
+  assert.ok(html.includes('<meta property="og:image:type" content="image/jpeg"'));
+  assert.ok(html.includes('<meta property="og:image:alt" content="'));
+  assert.ok(html.includes('<meta name="twitter:image:alt" content="'));
+  assert.equal([...html.matchAll(/property="og:locale:alternate"/g)].length,2);
+  assert.match(html,/<main id="app"><div class="business-landing">/);
+  assert.equal([...html.matchAll(/<h1[ >]/g)].length,1);
+  assert.ok(html.includes('href="/business/cabinet"'));
+  assert.ok(html.includes('<strong>99 lei</strong>'));
+  assert.ok(html.includes('<s>169 lei</s>'));
+  assert.ok(html.includes({ro:'40 de zile gratuite',ru:'40 дней бесплатно',en:'40 days free'}[lang]));
+  assert.ok(html.includes('class="landing-faq-list"'));
+  assert.doesNotMatch(html,/<a[^>]+href="\/template-preview/);
+  const schema=JSON.parse(html.match(/<script type="application\/ld\+json" data-brosura-seo>([^<]+)/)[1])['@graph'];
+  const entity=schema.find(entry=>entry['@type'].includes('SoftwareApplication'));
+  assert.ok(entity['@type'].includes('WebApplication'));
+  assert.equal(entity.url,'https://business.brosura.md/');
+  assert.equal(entity.offers.price,99);
+  assert.equal(entity.offers.priceCurrency,'MDL');
+  assert.equal(entity.offers.priceSpecification.billingDuration,'P1M');
+  assert.equal(entity.aggregateRating,undefined);
+  assert.equal(entity.review,undefined);
  }
  assert.equal(titles.size,3);
  assert.ok(titles.has('Creează o broșură digitală pentru afacerea ta | Broșura.md'));

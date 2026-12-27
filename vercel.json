@@ -53,6 +53,10 @@
       "destination": "/api/homepage-preview?mode=home"
     },
     {
+      "source": "/business",
+      "destination": "/api/homepage-preview?mode=marketing"
+    },
+    {
       "source": "/:route((?!app-shell\\.html|sw\\.js|api/|assets/|admin(?:/|$)|login(?:/|$)|cabinet(?:/|$)|business(?:/|$)|privacy(?:/|$)|transparency(?:/|$)|r(?:/|$)).+)",
       "destination": "/api/public-page?route=:route"
     },

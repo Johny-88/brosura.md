@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {renderPublicPage,injectPublicPage,jsonForHtml,discoveryLabels,renderDiscoveryPage,injectDiscoveryPage} from '../lib/public-renderer.mjs';
+import {renderPublicPage,injectPublicPage,jsonForHtml,discoveryLabels,renderDiscoveryPage,injectHomePage} from '../lib/public-renderer.mjs';
 import {buildApplication} from '../lib/application-assets.mjs';
 const business={id:'77000000-0000-4000-8000-000000000011',slug:'architecture-fixture',name:'Architecture Fixture Shop',category_key:'other',city:'Chișinău',published:true,access_status:'active',design:{},contact_details:{},brochure_content:{},description_ro:'Descriere de test',slug_aliases:[]};
 const item={id:'77000000-0000-4000-8000-000000000021',business_id:business.id,kind:'product',category:'',title_ro:'Produs de test',title_en:'Fixture product',price:100,offer_price:80,offer_ends_at:'2099-01-01T00:00:00Z',published:true,moderation_hidden:false,deleted_at:null,sort_position:0,created_at:'2026-01-01T00:00:00Z'};
@@ -27,7 +27,7 @@ test('first discovery page server renders shared cards and valid links with iner
  const data={businesses:[business],items:[item],categories:['other'],total:1,has_more:false};
  const r=renderDiscoveryPage(data);
  assert.match(r.html,/Architecture Fixture Shop/);assert.match(r.html,/href="\/architecture-fixture"/);assert.match(r.html,/Broșuri de descoperit/);
- assert(discoveryLabels().other);const html=injectDiscoveryPage(buildApplication(null).html,r,data);
+ assert(discoveryLabels().other);const html=injectHomePage(buildApplication(null).html,r,data);
  assert.match(html,/id="brosura-home-seed"/);assert.match(html,/Architecture Fixture Shop/);
 });
 test('anonymous discovery loader scopes offer and package requests and refuses nonpublic data',async()=>{
