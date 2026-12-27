@@ -127,7 +127,7 @@ test.describe('server-rendered business offer',()=>{
   await expect(page.locator('.landing-phone-window a[href]')).toHaveCount(0);
   const faq=page.locator('.landing-faq details').filter({hasText:'Ce se întâmplă după cele 40 de zile gratuite?'});
   await faq.locator('summary').click();
-  await expect(faq.locator('p')).toContainText('Oferta actuală este de 99 lei moldovenești pe lună');
+  await expect(faq.locator('p')).toContainText('prețul valabil în momentul în care ai activat perioada de probă');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
   verify();
  });
