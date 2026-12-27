@@ -3007,6 +3007,7 @@ test('item photos support batches, limits, reordering, preview and draft saves',
  await page.locator('[data-action="biz-preview-workspace"]').click();
  await page.locator('.brochure-preview-scroll [data-action="item-photos"]').first().click();
  await expect(page.locator('#preview-dialog-layer .media-top')).toContainText('1 / 5');
+ expect(await page.locator('#preview-dialog-layer .media-stage').evaluate(el=>{const r=el.getBoundingClientRect();return Math.abs((r.top+r.bottom)/2-innerHeight/2)<2})).toBe(true);
  await page.goBack();await page.locator('.preview-close').click();
  await form.getByRole('button',{name:'Salvează',exact:true}).click();
  await expect(page.locator('[data-action="biz-item-new"]')).toBeVisible();
@@ -3023,19 +3024,52 @@ test('item photos open independently, swipe both ways and return to the list',as
  const photo=page.locator('[data-photo-count]').first(),viewer=page.locator('.media-overlay'),stage=viewer.locator('.media-stage img');
  await photo.scrollIntoViewIfNeeded();const top=await page.evaluate(()=>scrollY);
  await photo.locator('img').click();await expect(stage).toHaveAttribute('src',photos[0]);
+ const centred=()=>stage.evaluate(el=>{const r=el.getBoundingClientRect();return Math.abs((r.top+r.bottom)/2-innerHeight/2)<2&&Math.abs((r.left+r.right)/2-innerWidth/2)<2});
+ expect(await centred()).toBe(true);
  const swipe=async(from,to)=>stage.evaluate((img,[x,y])=>{
   const touch=clientX=>new Touch({identifier:0,target:img,clientX,clientY:170});
   img.dispatchEvent(new TouchEvent('touchstart',{bubbles:true,touches:[touch(x)]}));
   img.dispatchEvent(new TouchEvent('touchend',{bubbles:true,changedTouches:[touch(y)]}));
+  const active=document.querySelector('.media-stage'),outgoing=document.querySelector('.media-departing');return {enter:active.getAnimations()[0]?.effect?.getKeyframes()[0]?.transform,leave:outgoing?.getAnimations()[0]?.effect?.getKeyframes()[1]?.transform};
  },[from,to]);
- await swipe(250,60);await expect(stage).toHaveAttribute('src',photos[1]);
- await swipe(60,250);await expect(stage).toHaveAttribute('src',photos[0]);
+ const forward=await swipe(250,60);expect(forward.enter).toContain('100%');expect(forward.leave).toContain('-100%');await expect(stage).toHaveAttribute('src',photos[1]);
+ await expect(viewer.locator('.media-departing')).toHaveCount(0);
+ const back=await swipe(60,250);expect(back.enter).toContain('-100%');expect(back.leave).toContain('100%');await expect(stage).toHaveAttribute('src',photos[0]);
+ await expect(viewer.locator('.media-departing')).toHaveCount(0);
  await page.keyboard.press('ArrowRight');await viewer.locator('[data-action="media-next"]').click();
  await expect(stage).toHaveAttribute('src',photos[2]);
  await page.goBack();await expect(viewer).toHaveCount(0);await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(top);
  await page.locator('[data-action="item-photos"]:not([data-photo-count])').first().click();
- await expect(stage).toBeVisible();await expect(viewer.locator('.media-nav')).toBeHidden();
+ await expect(stage).toBeVisible();await expect(viewer.locator('.media-nav')).toBeHidden();expect(await centred()).toBe(true);
  await viewer.locator('[data-action="close"]').click();verify();
+});
+
+
+test('mixed gallery centres photos and video and respects reduced motion',async({page})=>{
+ const {execFileSync}=await import('node:child_process');
+ const clip=execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','color=c=blue:s=320x180:r=10','-t','0.5','-c:v','libvpx','-deadline','realtime','-f','webm','pipe:1']);
+ const pics=['darkroom-before.svg','darkroom-restored.svg'].map(x=>origin+'/assets/'+x),video=origin+'/assets/gallery-fixture.webm';
+ const publicBusiness={...business,design:{inside:'photo-journal',sections:['profile','products','gallery']},brochure_content:{gallery:pics,videos:[video]}};
+ const verify=await setup(page,{discoveryBusinesses:[publicBusiness]});
+ await page.route('**/assets/gallery-fixture.webm',route=>route.fulfill({contentType:'video/webm',body:clip}));
+ await page.setViewportSize({width:390,height:720});await page.goto(origin+'/architecture-fixture');
+ const buttons=page.locator('[data-action="media-open"]'),viewer=page.locator('.media-overlay'),stage=viewer.locator('.media-stage');
+ await expect(buttons).toHaveCount(3);await expect.poll(()=>buttons.last().locator('video').evaluate(el=>el.readyState)).toBeGreaterThanOrEqual(1);
+ await buttons.last().evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));const scroll=await page.evaluate(()=>scrollY);
+ await buttons.last().click();const player=stage.locator('video');await expect(player).toHaveAttribute('src',video);await expect(player).toHaveAttribute('controls','');
+ await expect.poll(()=>player.evaluate(el=>el.readyState)).toBeGreaterThanOrEqual(1);
+ const centred=()=>stage.evaluate(el=>{const r=el.getBoundingClientRect();return Math.abs((r.top+r.bottom)/2-innerHeight/2)<2&&Math.abs((r.left+r.right)/2-innerWidth/2)<2});
+ expect(await centred()).toBe(true);
+ // Verify exact Back scroll restoration at an unchanged viewport size before the rotation test.
+ await page.goBack();await expect(viewer).toHaveCount(0);await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(scroll);
+ await buttons.last().click();await expect(player).toBeVisible();
+ await page.setViewportSize({width:720,height:340});expect(await centred()).toBe(true);
+ await viewer.locator('[data-action="media-prev"]').click();await expect(stage.locator('img')).toHaveAttribute('src',pics[1]);await expect(viewer.locator('.media-departing')).toHaveCount(0);
+ expect(await centred()).toBe(true);await page.emulateMedia({reducedMotion:'reduce'});
+ await viewer.locator('[data-action="media-prev"]').click();await expect(stage.locator('img')).toHaveAttribute('src',pics[0]);await expect(viewer.locator('.media-departing')).toHaveCount(0);expect(await stage.evaluate(el=>el.getAnimations().length)).toBe(0);
+ // Orientation changes can reflow the brochure; test return to the same visible gallery rather than an exact old pixel.
+ await page.setViewportSize({width:390,height:720});await page.goBack();await expect(viewer).toHaveCount(0);await expect(page).toHaveURL(/architecture-fixture/);await expect(buttons.last()).toBeInViewport();
+ verify();
 });
 
 test('directory footer opens offers and all active packages without navigating',async({page})=>{
