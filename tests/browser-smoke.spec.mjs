@@ -1893,8 +1893,10 @@ for(const width of [390,1440]){
   await page.setViewportSize({width,height:880});
   const signupBodies=[],verify=await setup(page,{signupAccepted:true,signupBodies});
   await page.goto(origin+'/business');
-  await expect(page.locator('.landing-hero-copy > h1')).toHaveText('Prezintă-ți afacerea în propriul stil. Atrage clienți noi și fă-i să revină.');
-  expect(await page.locator('.landing-hero-copy > h1').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await expect(page.locator('.landing-hero-copy > h1')).toHaveText('Prezintă-ți afacerea în propriul stil.');
+  await expect(page.locator('.landing-hero-copy > h2')).toHaveText('Atrage clienți noi și dă-le un motiv să revină.');
+  await expect(page.locator('.landing-hero-copy > p')).toHaveCount(0);
+  expect(await page.locator('.landing-hero-copy').evaluate(el=>{const [h1,h2]=[el.querySelector('h1'),el.querySelector('h2')];return h1.scrollWidth<=h1.clientWidth+1&&h2.scrollWidth<=h2.clientWidth+1&&parseFloat(getComputedStyle(h2).fontSize)<parseFloat(getComputedStyle(h1).fontSize)})).toBe(true);
   const heroPhone=page.locator('.landing-hero .landing-phone-interior');
   await expect(heroPhone).toHaveCount(1);
   await expect(heroPhone).toContainText('Kinetic Studio');
