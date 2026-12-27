@@ -3464,7 +3464,7 @@ for(const width of [390,1440]){
 test('landing retention screenshots open the shared swipeable gallery at the selected image',async({page})=>{
  test.setTimeout(60000);
  const verify=await setup(page);
- const urls=['subscribe-v1','campaign-v1','push-v2'].map(id=>origin+'/assets/landing-retention-'+id+'.webp');
+ const urls=['subscribe-v1','campaign-v1','push-v2'].map(id=>'/assets/landing-retention-'+id+'.webp');
  for(const width of [390,1440]){
   await page.setViewportSize({width,height:880});await page.goto(origin+'/business');
   const shots=page.locator('.landing-retention-shot'),viewer=page.locator('.media-overlay'),image=viewer.locator('.media-stage img');
