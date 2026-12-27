@@ -3546,7 +3546,21 @@ test('Classic List offers compact photo-free prices, packages, detail navigation
  await rows.first().locator('.item-details-link').click();
  await expect(preview.locator('.sig-detail.signature-classic-pricelist h1')).toHaveText('Scurtare pantaloni');
  await expect(preview.locator('.brochure-header-tools')).toBeVisible();
- const localized=await page.evaluate(()=>{const old=lang,out=[];try{for(const l of ['ro','ru','en']){lang=l;const b=templateExampleBusiness('inside','classic-pricelist'),c=templateExampleBusiness('cover','cv-classic-pricelist');const el=document.createElement('div');el.innerHTML=cover(c,0);const photo=b.items[1].slice();photo[6]='https://example.invalid/photo.jpg';const card=document.createElement('div');card.innerHTML=sigItem(b,photo,0,'classic-pricelist');out.push({same:b.name===c.name&&JSON.stringify(b.items)===JSON.stringify(c.items),cover:!!el.querySelector('.mc-cv-classic-pricelist .mc-title'),noPhoto:!el.querySelector('img,.mc-photo'),detail:!!card.querySelector('.item-details-link'),noListPhoto:!card.querySelector('img')})}}finally{lang=old}return out});
- expect(localized).toEqual(Array.from({length:3},()=>({same:true,cover:true,noPhoto:true,detail:true,noListPhoto:true})));
+ const localized=await page.evaluate(()=>{const old=lang,out=[];try{for(const l of ['ro','ru','en']){lang=l;const b=templateExampleBusiness('inside','classic-pricelist'),c=templateExampleBusiness('cover','cv-classic-pricelist');const el=document.createElement('div');el.innerHTML=cover(c,0);const photo=b.items[1].slice();photo[6]='https://example.invalid/photo.jpg';const card=document.createElement('div');card.innerHTML=sigItem(b,photo,0,'classic-pricelist');out.push({same:b.name===c.name&&JSON.stringify(b.items)===JSON.stringify(c.items),cover:!!el.querySelector('.mc-cv-classic-pricelist .mc-title'),coverPhoto:el.querySelector('.mc-photo img')?.getAttribute('src')?.endsWith('/assets/classic-tailoring-cover.webp'),detail:!!card.querySelector('.item-details-link'),noListPhoto:!card.querySelector('img')})}}finally{lang=old}return out});
+ expect(localized).toEqual(Array.from({length:3},()=>({same:true,cover:true,coverPhoto:true,detail:true,noListPhoto:true})));
+ const result=await page.evaluate(()=>{
+  const box=document.createElement('div');box.style.cssText='width:250px;position:fixed;left:0;top:0;z-index:99999';document.body.append(box);
+  const c=templateExampleBusiness('cover','cv-classic-pricelist');
+  const luminance=rgb=>rgb.match(/[\d.]+/g).slice(0,3).map(Number).map(n=>n/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((n,x,i)=>n+x*[.2126,.7152,.0722][i],0);
+  const outcomes=[];
+  for(const hasPhoto of [true,false]){
+   box.innerHTML=cover({...c,coverPhoto:'',design:{...c.design,coverImage:hasPhoto?c.design.coverImage:''}},0);
+   const title=box.querySelector('.mc-title'),paper=box.querySelector('.mc-copy'),a=luminance(getComputedStyle(title).color),b=luminance(getComputedStyle(paper).backgroundColor);
+   outcomes.push({title:title.textContent,contrast:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),photo:!!box.querySelector('.mc-photo img')});
+  }
+  box.remove();return outcomes;
+ });
+ expect(result.map(r=>[r.title,r.photo])).toEqual([['FIR DREPT',true],['FIR DREPT',false]]);
+ for(const r of result)expect(r.contrast).toBeGreaterThanOrEqual(4.5);
  verify();
 });
