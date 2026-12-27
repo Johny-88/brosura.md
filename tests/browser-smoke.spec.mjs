@@ -820,7 +820,7 @@ test('23 removed templates and their matched covers have no registry entries or 
   const inside=availableTemplatePresets('inside').map(p=>p.id),covers=availableTemplatePresets('cover').map(p=>p.id);
   return {inside,covers,definitions:designPresets.filter(p=>removed.includes(p.id)).map(p=>p.id),coverDefinitions:coverPresets.filter(p=>removedCovers.includes(p.id)).map(p=>p.id),rendererKeys:Object.keys(agencySpecimens).filter(id=>removed.includes(id)),paired:inside.every((id,i)=>interiorCoverPairs[id]===covers[i]),old:normalizedDesign({inside:'nordic-linen',cover:'corner-card'})};
  },{removed,removedCovers});
- expect(removed.length).toBe(23);expect(registry.inside.length).toBe(60);expect(registry.covers.length).toBe(60);
+ expect(removed.length).toBe(23);expect(registry.inside.length).toBe(61);expect(registry.covers.length).toBe(61);
  expect(registry.definitions).toEqual([]);expect(registry.coverDefinitions).toEqual([]);expect(registry.rendererKeys).toEqual([]);expect(registry.paired).toBe(true);
  expect(registry.old.inside).toBe('ticket');expect(registry.old.cover).toBe('corner-card');
  await page.getByRole('button',{name:'Explorează toate șabloanele'}).click();
@@ -948,7 +948,7 @@ test('retained distinct template pairs use distinct industries, catalogues and m
 });
 
 
-test('selectable templates preview the optional before-and-after demo except the rental example',async({page})=>{
+test('selectable templates preview the optional before-and-after demo except intentionally image-free examples',async({page})=>{
  const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
  const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,discoveryBusinesses:[ownerWorkspace.business],discoveryItems:ownerWorkspace.items});
  await mockSignIn(page,'/business/cabinet');await expect(page.locator('#biz-details')).toBeVisible();
@@ -969,7 +969,7 @@ test('selectable templates preview the optional before-and-after demo except the
   return out;
  });
  expect(results.length).toBeGreaterThan(300);
- for(const r of results){const key=r.locale+' '+r.side+' '+r.id;if(['kilometru','cv-kilometru'].includes(r.id)){expect(r.sections,key).toBe(0);expect(r.pairs,key).toBe(0);expect(r.slider,key).toBe(false);continue}expect(r.sections,key).toBe(1);expect(r.pairs,key).toBeGreaterThan(0);expect(r.demonstration,key).toBe(true);expect(r.slider,key).toBe(true);expect(r.photos,key).toBe(true);expect(r.caption,key).toBe(true)}
+ for(const r of results){const key=r.locale+' '+r.side+' '+r.id;if(['kilometru','cv-kilometru','classic-pricelist','cv-classic-pricelist'].includes(r.id)){expect(r.sections,key).toBe(0);expect(r.pairs,key).toBe(0);expect(r.slider,key).toBe(false);continue}expect(r.sections,key).toBe(1);expect(r.pairs,key).toBeGreaterThan(0);expect(r.demonstration,key).toBe(true);expect(r.slider,key).toBe(true);expect(r.photos,key).toBe(true);expect(r.caption,key).toBe(true)}
  verify();
 });
 
@@ -3516,5 +3516,37 @@ test('approved platform footer, favicon and motto on business and visitor pages'
    expect(await page.locator('#footer').evaluate(el=>el.scrollWidth<=el.clientWidth+2)).toBe(true);
   }
  }
+ verify();
+});
+
+test('Classic List offers compact photo-free prices, packages, detail navigation and matching cover',async({page})=>{
+ const verify=await setup(page);
+ await page.setViewportSize({width:390,height:844});
+ await page.goto(origin+'/business');
+ await page.getByRole('button',{name:'Explorează toate șabloanele'}).click();
+ await page.getByRole('dialog',{name:'Toate șabloanele'}).locator('[data-key="inside:classic-pricelist"]').click();
+ const preview=page.locator('.brochure-preview-overlay'),root=preview.locator('.signature-classic-pricelist'),rows=root.locator('.premium-item-classic-pricelist');
+ await expect(root.locator('.sig-brand')).toHaveText('FIR DREPT');
+ await expect(preview.locator('[data-landing-template-start]')).toHaveAttribute('href',/template=classic-pricelist$/);
+ await expect(root.locator('.classic-group-head h3')).toHaveText(['Scurtări','Ajustări','Reparații']);
+ await expect(rows).toHaveCount(8);
+ await expect(rows.locator('img,.sig-item-photo')).toHaveCount(0);
+ await expect(rows.locator('.pkg-badge')).toHaveCount(1);
+ await expect(rows.locator('.discount-label')).toHaveCount(1);
+ await expect(rows.locator('.old-price')).toHaveCount(1);
+ for(const width of [320,390,1440]){
+  await page.setViewportSize({width,height:844});
+  assertSeparatedToolbar(await root.locator('.brochure-header-tools').evaluate(measureSeparatedToolbar),'Classic List at '+width);
+  expect(await rows.evaluateAll(cards=>cards.every(c=>{const a=c.querySelector('.classic-line-name').getBoundingClientRect(),b=c.querySelector('.classic-line-price').getBoundingClientRect();return a.right<=b.left+1&&c.scrollWidth<=c.clientWidth+1&&c.querySelectorAll('.page-actions button').length===4}))).toBe(true);
+ }
+ await page.setViewportSize({width:390,height:844});
+ await rows.first().locator('.pkg-badge').click();
+ await expect(page.locator('#preview-dialog-layer .pkg-tier-line strong')).toHaveText(['1 bucată','3 bucăți','5 bucăți']);
+ await page.goBack();
+ await rows.first().locator('.item-details-link').click();
+ await expect(preview.locator('.sig-detail.signature-classic-pricelist h1')).toHaveText('Scurtare pantaloni');
+ await expect(preview.locator('.brochure-header-tools')).toBeVisible();
+ const localized=await page.evaluate(()=>{const old=lang,out=[];try{for(const l of ['ro','ru','en']){lang=l;const b=templateExampleBusiness('inside','classic-pricelist'),c=templateExampleBusiness('cover','cv-classic-pricelist');const el=document.createElement('div');el.innerHTML=cover(c,0);const photo=b.items[1].slice();photo[6]='https://example.invalid/photo.jpg';const card=document.createElement('div');card.innerHTML=sigItem(b,photo,0,'classic-pricelist');out.push({same:b.name===c.name&&JSON.stringify(b.items)===JSON.stringify(c.items),cover:!!el.querySelector('.mc-cv-classic-pricelist .mc-title'),noPhoto:!el.querySelector('img,.mc-photo'),detail:!!card.querySelector('.item-details-link'),noListPhoto:!card.querySelector('img')})}}finally{lang=old}return out});
+ expect(localized).toEqual(Array.from({length:3},()=>({same:true,cover:true,noPhoto:true,detail:true,noListPhoto:true})));
  verify();
 });
