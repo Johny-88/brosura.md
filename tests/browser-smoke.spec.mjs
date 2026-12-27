@@ -3395,7 +3395,7 @@ for(const width of [390,1440]){
   await retention.scrollIntoViewIfNeeded();
   const screenshots=retention.locator('.landing-retention-shot img');
   for(let i=0;i<3;i++){await screenshots.nth(i).scrollIntoViewIfNeeded();await expect.poll(()=>screenshots.nth(i).evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);}
-  expect(await screenshots.evaluateAll(nodes=>nodes.map(n=>new URL(n.src).pathname))).toEqual(['/assets/landing-retention-subscribe-v1.webp','/assets/landing-retention-campaign-v1.webp','/assets/landing-retention-push-v1.webp']);
+  expect(await screenshots.evaluateAll(nodes=>nodes.map(n=>new URL(n.src).pathname))).toEqual(['/assets/landing-retention-subscribe-v1.webp','/assets/landing-retention-campaign-v1.webp','/assets/landing-retention-push-v2.webp']);
   await expect(retention.locator('.landing-retention-hint,.landing-retention-caption')).toHaveCount(0);
   const directory=page.locator('.landing-directory');
   await expect(directory.getByRole('heading')).toHaveText('Lasă clienții noi să te descopere.');
@@ -3460,6 +3460,32 @@ for(const width of [390,1440]){
   verify();
  });
 }
+
+test('landing retention screenshots open the shared swipeable gallery at the selected image',async({page})=>{
+ test.setTimeout(60000);
+ const verify=await setup(page);
+ const urls=['subscribe-v1','campaign-v1','push-v2'].map(id=>origin+'/assets/landing-retention-'+id+'.webp');
+ for(const width of [390,1440]){
+  await page.setViewportSize({width,height:880});await page.goto(origin+'/business');
+  const shots=page.locator('.landing-retention-shot'),viewer=page.locator('.media-overlay'),image=viewer.locator('.media-stage img');
+  await expect(shots).toHaveCount(3);await expect(page.locator('button.landing-retention-shot[aria-haspopup="dialog"]')).toHaveCount(3);
+  for(let i=0;i<3;i++){
+   const shot=shots.nth(i);await shot.scrollIntoViewIfNeeded();await expect.poll(()=>shot.locator('img').evaluate(el=>el.complete&&el.naturalWidth>0)).toBe(true);
+   await shot.evaluate(el=>el.scrollIntoView({block:'center',inline:'center',behavior:'instant'}));
+   const location=await page.evaluate(()=>({url:location.href,y:scrollY,rail:document.querySelector('.landing-retention-steps').scrollLeft}));
+   await shot.click();await expect(image).toHaveAttribute('src',urls[i]);await expect(viewer.locator('.media-top span')).toHaveText((i+1)+' / 3');
+   expect(page.context().pages()).toHaveLength(1);await expect(page).toHaveURL(location.url);
+   expect(await image.evaluate(el=>{const r=el.getBoundingClientRect();return Math.abs((r.top+r.bottom)/2-innerHeight/2)<2&&Math.abs((r.left+r.right)/2-innerWidth/2)<2})).toBe(true);
+   const delta=i===2?-1:1;
+   const swipe=await image.evaluate((img,d)=>{const touch=x=>new Touch({identifier:0,target:img,clientX:x,clientY:200});img.dispatchEvent(new TouchEvent('touchstart',{bubbles:true,touches:[touch(d>0?260:70)]}));img.dispatchEvent(new TouchEvent('touchend',{bubbles:true,changedTouches:[touch(d>0?70:260)]}));return document.querySelector('.media-stage').getAnimations().length},delta);
+   expect(swipe).toBeGreaterThan(0);await expect(image).toHaveAttribute('src',urls[i+delta]);await expect(viewer.locator('.media-departing')).toHaveCount(0);
+   await page.goBack();await expect(viewer).toHaveCount(0);await expect(page).toHaveURL(location.url);
+   await expect.poll(()=>page.evaluate(()=>({y:scrollY,rail:document.querySelector('.landing-retention-steps').scrollLeft}))).toEqual({y:location.y,rail:location.rail});
+  }
+  const lock=shots.last().locator('img');expect(await lock.evaluate(el=>el.naturalHeight/el.naturalWidth>1.4&&getComputedStyle(el).objectFit==='contain')).toBe(true);
+ }
+ verify();
+});
 
 test('approved platform footer, favicon and motto on business and visitor pages',async({page})=>{
  const verify=await setup(page);
