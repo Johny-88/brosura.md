@@ -2796,3 +2796,57 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .cover-v3.matched-cover.mc-cv-classic-pricelist .mc-copy{display:grid;gap:1.5cqw;background:var(--design-paper);color:var(--design-paper-ink);padding:2cqw;text-align:center;justify-items:center}
 .cover-v3.matched-cover.mc-cv-classic-pricelist .mc-title{font-weight:600;letter-spacing:.025em;font-size:9cqw;line-height:1.08;color:var(--design-paper-ink)}
 .mc-cv-classic-pricelist .mc-category,.mc-cv-classic-pricelist .mc-city,.mc-cv-classic-pricelist .mc-sub{color:var(--design-paper-ink)}
+
+/* Ledger: expandable, photo-free catalogue with a compact editorial masthead. */
+.signature-ledger-list{max-width:780px;--premium-radius:7px;--sig-gap:22px;padding:clamp(10px,3cqw,24px)}
+.signature-ledger-list .premium-hero-ledger-list{display:grid;gap:0;background:var(--design-paper);color:var(--design-paper-ink);border:1px solid var(--premium-rule);border-radius:8px;overflow:hidden}
+.ledger-mast{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:20px 16px;background:var(--design-ink);color:var(--design-bg);border-left:5px solid var(--design-accent)}
+.ledger-identity{min-width:0}
+.signature-ledger-list .ledger-mast .sig-meta{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:inherit;line-height:1.4;margin:0 0 9px}
+.signature-ledger-list .ledger-mast .sig-brand{font-size:clamp(30px,9cqw,54px);font-weight:800;letter-spacing:-.045em;color:inherit;line-height:1.05;margin:0 0 8px}
+.signature-ledger-list .ledger-mast .brochure-slogan{display:block;margin:0;color:inherit;text-align:left;font-size:13px}
+.signature-ledger-list .ledger-mast .brochure-slogan-text{text-align:left;font-size:13px}
+.signature-ledger-list .ledger-mast .brochure-slogan:before,.signature-ledger-list .ledger-mast .brochure-slogan:after{display:none}
+.signature-ledger-list .ledger-mast>.sig-logo{width:46px;height:46px;flex:0 0 46px;border-radius:7px;background:var(--design-paper);color:var(--design-paper-ink);border:1px solid var(--design-accent);margin:0}
+.signature-ledger-list .ledger-banner .sig-banner{aspect-ratio:3/1;max-height:180px;margin:0;border-radius:0}
+.ledger-dock{display:grid;justify-items:center;padding:10px 6px}
+.signature-ledger-list:not(.sig-detail) .sig-section-heading{margin-bottom:10px}
+.signature-ledger-list:not(.sig-detail) .sig-section-heading h2{font-size:clamp(22px,5cqw,32px);letter-spacing:-.025em}
+.ledger-catalogue{display:grid;gap:10px}
+.ledger-group{border:1px solid var(--premium-rule);border-radius:8px;background:var(--design-paper);color:var(--design-paper-ink);min-width:0}
+.ledger-group>summary{display:grid;grid-template-columns:30px minmax(0,1fr) 30px;align-items:center;gap:9px;padding:13px 11px;cursor:pointer;list-style:none}
+.ledger-group>summary::-webkit-details-marker{display:none}
+.ledger-group>summary:focus-visible{outline:2px solid var(--design-accent);outline-offset:2px}
+.ledger-index{font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--design-paper-ink);border-right:1px solid var(--premium-accent-rule);align-self:stretch;display:grid;place-items:center}
+.ledger-group-info{min-width:0;display:grid;gap:3px;text-align:left}
+.ledger-group-info strong{font-size:clamp(15px,4.3cqw,19px);line-height:1.25;overflow-wrap:anywhere}
+.ledger-group-info small{font-size:11px;color:var(--design-paper-ink);opacity:.8}
+.ledger-flags{display:flex;flex-wrap:wrap;gap:4px}
+.ledger-flags:empty{display:none}
+.ledger-flags span{font-size:10px;font-weight:600;padding:3px 6px;border-radius:3px}
+.ledger-discounts{background:#fbe4df;color:#9a3024}.ledger-packages{background:#ede2f6;color:#61358e}
+.ledger-group:not(:has(.ledger-rows .discount-label)) .ledger-discounts,.ledger-group:not(:has(.ledger-rows .pkg-badge)) .ledger-packages{display:none}
+.ledger-group:not(:has(.ledger-rows :is(.discount-label,.pkg-badge))) .ledger-flags{display:none}
+.ledger-expand{width:28px;height:28px;border-radius:5px;border:1px solid var(--premium-rule);display:grid;place-items:center}
+.ledger-expand svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;transform:rotate(-90deg)}
+.ledger-group[open] .ledger-expand svg{transform:none}
+.ledger-group[open]>summary{border-bottom:2px solid var(--design-accent)}
+.ledger-rows{padding:0 11px}
+.signature-ledger-list .premium-item-ledger-list{border:0;border-radius:0;display:grid;gap:6px;padding:10px 1px;background:transparent;color:var(--design-paper-ink);min-width:0;box-shadow:none}
+.signature-ledger-list .premium-item-ledger-list+.premium-item-ledger-list{border-top:1px solid var(--premium-rule)}
+.ledger-entry{display:grid;grid-template-columns:minmax(0,1fr) minmax(65px,auto);column-gap:8px;row-gap:3px;align-items:start;min-width:0}
+.ledger-entry-title,.ledger-entry-price{min-width:0}
+.signature-ledger-list .ledger-entry-title h3{font:650 clamp(14px,3.8cqw,17px)/1.35 Inter,Arial,sans-serif;margin:0;letter-spacing:0}
+.signature-ledger-list .ledger-entry-price{max-width:min(128px,43cqw);text-align:right}
+.signature-ledger-list .ledger-entry-price .price{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:4px;white-space:normal;font:700 14px/1.35 Inter,Arial,sans-serif;font-variant-numeric:tabular-nums}
+.signature-ledger-list .ledger-entry-price .price del{font-size:11px}
+.signature-ledger-list .ledger-entry-price .pkg-badge,.signature-ledger-list .ledger-entry-price .discount-label{font-size:10px}
+.signature-ledger-list .ledger-entry .sig-item-copy{grid-column:1/-1;font:400 12px/1.4 Inter,Arial,sans-serif;margin:0}
+.signature-ledger-list .ledger-entry-tools .catalogue-tools{justify-content:space-between;gap:5px}
+.signature-ledger-list .ledger-entry-tools .sig-visit{font:500 11px/1.2 Inter,Arial,sans-serif}
+.cover-v3.matched-cover.mc-cv-ledger-list{display:grid;gap:0;border:1px solid var(--design-accent);background:var(--design-ink);color:var(--design-bg);border-radius:8px}
+.mc-cv-ledger-list .mc-photo{aspect-ratio:1.9;min-height:0}
+.ledger-cover-copy{display:block;border-left:3cqw solid var(--design-accent);background:var(--design-ink);color:var(--design-bg)}
+.cover-v3.matched-cover.mc-cv-ledger-list .mc-copy{background:var(--design-ink);color:var(--design-bg);padding:4cqw;gap:1.5cqw}
+.cover-v3.matched-cover.mc-cv-ledger-list .mc-title{color:var(--design-bg);font-size:9cqw;font-weight:800;line-height:1}
+.mc-cv-ledger-list .mc-category,.mc-cv-ledger-list .mc-sub,.mc-cv-ledger-list .mc-city{color:var(--design-bg)}
