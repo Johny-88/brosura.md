@@ -1893,7 +1893,8 @@ for(const width of [390,1440]){
   await page.setViewportSize({width,height:880});
   const signupBodies=[],verify=await setup(page,{signupAccepted:true,signupBodies});
   await page.goto(origin+'/business');
-  await expect(page.locator('.landing-hero-copy > h1')).toHaveText('Tot ce oferi, într-un singur link.');
+  await expect(page.locator('.landing-hero-copy > h1')).toHaveText('Prezintă-ți afacerea în propriul stil. Atrage clienți noi și fă-i să revină.');
+  expect(await page.locator('.landing-hero-copy > h1').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   const heroPhone=page.locator('.landing-hero .landing-phone-interior');
   await expect(heroPhone).toHaveCount(1);
   await expect(heroPhone).toContainText('Kinetic Studio');
