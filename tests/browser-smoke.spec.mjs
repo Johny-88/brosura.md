@@ -1906,7 +1906,7 @@ for(const width of [390,1440]){
   await expect(page.locator('.landing-plan-coffee-art')).toBeVisible();
   const priceComposition=await page.locator('.landing-plan-price-group').evaluate(group=>{
    const bounds=group.getBoundingClientRect(),price=group.querySelector('.landing-plan-price').getBoundingClientRect(),art=group.querySelector('.landing-plan-coffee-art').getBoundingClientRect(),caption=group.querySelector('.landing-plan-value').getBoundingClientRect();
-   return art.left>=price.right-1&&art.right<=bounds.right+1&&caption.top>=Math.max(price.bottom,art.bottom)-1;
+   return art.top>=price.bottom-1&&caption.top>=price.bottom-1&&art.right<=caption.left+1&&caption.right<=bounds.right+1&&Math.abs((art.top+art.bottom)-(caption.top+caption.bottom))<=2;
   });
   expect(priceComposition).toBe(true);
   await expect(page.locator('.landing-plan-section')).toContainText('Ofertă pe timp limitat');
