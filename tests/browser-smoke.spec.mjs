@@ -1901,6 +1901,9 @@ for(const width of [390,1440]){
   await expect(page.locator('.landing-hero-copy > h1')).toHaveText('Prezintă-ți afacerea în propriul stil.');
   await expect(page.locator('.landing-hero-copy > h2')).toHaveText('Atrage clienți noi și dă-le un motiv să revină.');
   for(const heading of ['h1','h2','.landing-kicker'])await expect(page.locator('.landing-hero-copy '+heading)).toHaveCSS('text-align','center');
+  await expect(page.locator('.landing-hero-copy .landing-keep-word')).toHaveText('dă-le');
+  await expect(page.locator('.landing-hero-copy .landing-keep-word')).toHaveCSS('white-space','nowrap');
+  if(width===390)expect(await page.locator('.landing-hero').evaluate(el=>{const copy=el.querySelector('.landing-hero-copy').getBoundingClientRect(),phone=el.querySelector('.landing-phone').getBoundingClientRect(),card=el.getBoundingClientRect();return copy.width>phone.width+30&&copy.left>=card.left+6&&copy.right<=card.right-6;})).toBe(true);
   await expect(page.locator('.landing-hero-copy > p')).toHaveCount(0);
   const intro=page.locator('.landing-intro-explainer');
   await expect(intro.getByRole('heading',{name:'Ce este Broșura.md?'})).toHaveCount(1);
