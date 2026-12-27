@@ -96,7 +96,7 @@ test('Vitrine ships three local WebP artwork files within its image budget',()=>
 
 test('landing retention uses three locally served WebP screenshots within its mobile weight budget',()=>{
  const {assets}=buildApplication(null);
- const files=['subscribe','campaign','push'].map(id=>assets['/assets/landing-retention-'+id+'-v1.webp']);
+ const files=['subscribe-v1','campaign-v1','push-v2'].map(id=>assets['/assets/landing-retention-'+id+'.webp']);
  assert(files.every(x=>x?.contentType==='image/webp'&&Buffer.isBuffer(x.body)&&x.body.subarray(8,12).toString()==='WEBP'));
  assert(files.reduce((n,x)=>n+x.body.length,0)<=200_000);
 });
