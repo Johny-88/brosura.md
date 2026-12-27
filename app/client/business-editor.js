@@ -738,6 +738,7 @@ function templateExampleBusiness(side,id){
  b.design.templateText={announcement:Object.fromEntries(['ro','ru','en'].map((l,n)=>[l,(b.referenceAnnouncement||templateDemoAnnouncements[industry])[n]])),...(industry==='kinetic-studio'?{coverBadge:{ro:'6 REFORMERE MAX.',ru:'ДО 6 РЕФОРМЕРОВ',en:'6 REFORMERS MAX'}}:{}),...(industry==='espresso-crumb'?{stampTop:{ro:'PROASPĂT',ru:'СВЕЖИЙ',en:'FRESH'},stampMiddle:{ro:'100%',ru:'100%',en:'100%'},stampBottom:{ro:'ARABICA',ru:'АРАБИКА',en:'ARABICA'}}:{})};b.content={about:b.desc,comparisons:demoComparison(source),gallery:[...new Set(Object.values(source.photos))],hours:Array.from({length:7},(_,i)=>({open:i<6,from:'09:00',to:'18:00'}))};
  if(Object.hasOwn(premiumInteriorMap,matchingInside)){b.design.logo=source.photos.p1||source.photos.cover;b.logo=b.design.logo;b.contacts={...b.contacts,addressPublic:true,address:tr('Adresă demonstrativă · Chișinău, Moldova','Пример адреса · Кишинёв, Молдова','Sample address · Chișinău, Moldova'),socials:{Instagram:'https://www.instagram.com/',Facebook:'https://www.facebook.com/'}};}
  if(b.referenceAnnouncement||bespokeFourIds.has(matchingInside)||shapeFourIds.has(matchingInside)||sculpturalFourIds.has(matchingInside)){b.design.logo='';b.logo='';}
+ if(matchingInside==='pearl-studio')return pearlLandingDemo(b);
  if(matchingInside==='ticket')return roasteryLandingDemo(b);
  if(matchingInside==='pinboard'||matchingInside==='splitview')return kilnLandingDemo(b,matchingInside);
  if(matchingInside==='poster')return posterStudioDemo(b);
@@ -768,11 +769,39 @@ function expandedLandingCatalogue(b,id,rows){
  const sections=b.design.sections, catalog=sections.filter(k=>k==='products'||k==='services');
  // The three landing examples show announcements directly below the profile, then the catalogue.
  // Preserve the section arrangement of the other template examples.
- const leading=['profile',...(['ticket','darkroom','splitview'].includes(id)?['announcement']:[]),...catalog];
+ const leading=['profile',...(['ticket','pearl-studio','darkroom','splitview'].includes(id)?['announcement']:[]),...catalog];
  b.design={...b.design,featuredIds:[],popularIds:[],sections:[...leading,...sections.filter(k=>!leading.includes(k))]};
  b.contacts={...b.contacts,addressPublic:true,address:tr('Adresă demonstrativă · Chișinău, Moldova','Пример адреса · Кишинёв, Молдова','Sample address · Chișinău, Moldova'),socials:{Instagram:'https://www.instagram.com/',Facebook:'https://www.facebook.com/'}};
  b.content={...b.content,gallery:[...new Set([b.coverPhoto,...b.items.map(i=>i[6])].filter(Boolean))]};
  return b;
+}
+// Pearl Studio: original template and matched cover share this illustrative, photo-verified wellness catalogue.
+// Pexels sources: 6899538 (studio), 3985323 (facial), 5240809 (mask), 6663574 (gua sha),
+// 5619457 (equipment), 6629609 (aroma massage), 6560266 (hot stones), 6663376 (head),
+// 5240640 (feet), 16038186 (serum), 8015873 (cream), 40557468 (essential oil).
+function pearlLandingDemo(b){
+ const face=['Îngrijire facială','Уход за лицом','Facial care'],body=['Masaj & corp','Массаж и уход за телом','Massage & body'],relax=['Ritualuri de relaxare','Ритуалы расслабления','Relaxation rituals'],home=['Îngrijire acasă','Домашний уход','Home care'];
+ const rows=[
+  ['hydration','service',['Ritual facial hidratant','Увлажняющий уход за лицом','Hydrating facial ritual'],['60 min · îngrijire delicată și hidratare adaptată tipului de ten.','60 мин · деликатный уход и увлажнение по типу кожи.','60 min · gentle care and hydration tailored to your skin type.'],face,650,650,'pearl-hydration',{unit:'procedure',rows:[{qty:3,total:1750},{qty:5,total:2750}]}],
+  ['mask','service',['Mască facială calmantă','Успокаивающая маска для лица','Soothing facial mask'],['45 min · curățare blândă, aplicarea unei măști și îngrijire finală.','45 мин · мягкое очищение, нанесение маски и завершающий уход.','45 min · gentle cleansing, mask application and finishing care.'],face,390,480,'pearl-mask'],
+  ['gua-sha','service',['Masaj facial Gua Sha','Массаж лица гуаша','Gua Sha facial massage'],['40 min · masaj cu piatră Gua Sha și ulei facial.','40 мин · массаж камнем гуаша и маслом для лица.','40 min · Gua Sha stone massage with facial oil.'],face,480,480,'pearl-gua-sha'],
+  ['facial','service',['Îngrijire facială cu aparatură','Аппаратный уход за лицом','Device-assisted facial treatment'],['50 min · evaluarea pielii și procedură cosmetică adaptată tenului.','50 мин · оценка кожи и косметическая процедура по её типу.','50 min · skin assessment and a tailored cosmetic treatment.'],face,790,790,'pearl-facial'],
+  ['aroma','service',['Masaj aromaterapeutic','Ароматерапевтический массаж','Aromatherapy massage'],['60 min · masaj de relaxare cu ulei aromatic și mișcări lente.','60 мин · расслабляющий массаж с ароматическим маслом и плавными движениями.','60 min · relaxing massage with aromatic oil and slow movements.'],body,750,750,'pearl-aroma',{unit:'session',rows:[{qty:3,total:2000},{qty:5,total:3150},{qty:10,total:5900}]}],
+  ['stones','service',['Masaj cu pietre calde','Массаж горячими камнями','Hot stone massage'],['75 min · pietre de bazalt încălzite și masaj de relaxare.','75 мин · тёплые базальтовые камни и расслабляющий массаж.','75 min · warmed basalt stones and a relaxing massage.'],body,850,1000,'pearl-stones'],
+  ['scalp','service',['Masaj capilar','Массаж головы','Scalp massage'],['30 min · masaj delicat al scalpului într-o atmosferă liniștită.','30 мин · мягкий массаж головы в спокойной обстановке.','30 min · gentle scalp massage in a tranquil setting.'],relax,330,330,'pearl-scalp'],
+  ['feet','service',['Masaj de relaxare pentru picioare','Расслабляющий массаж стоп','Relaxing foot massage'],['30 min · masaj al tălpilor cu cremă hidratantă.','30 мин · массаж стоп с увлажняющим кремом.','30 min · foot massage with moisturising cream.'],relax,300,300,'pearl-feet'],
+  ['serum','product',['Ser facial hidratant','Увлажняющая сыворотка для лица','Hydrating facial serum'],['30 ml · ser lejer pentru rutina zilnică de îngrijire a tenului.','30 мл · лёгкая сыворотка для ежедневного ухода за кожей лица.','30 ml · lightweight serum for daily facial care.'],home,340,420,'pearl-serum'],
+  ['cream','product',['Cremă hidratantă','Увлажняющий крем','Moisturising cream'],['50 ml · cremă de îngrijire zilnică a pielii.','50 мл · крем для ежедневного ухода за кожей.','50 ml · daily moisturising skin cream.'],home,310,310,'pearl-cream'],
+  ['oil','product',['Ulei esențial aromatic','Ароматическое эфирное масло','Aromatic essential oil'],['10 ml · pentru difuzorul de aromaterapie; a nu se aplica nediluat pe piele.','10 мл · для аромадиффузора; не наносить на кожу в неразбавленном виде.','10 ml · for an aromatherapy diffuser; do not apply undiluted to skin.'],home,180,180,'pearl-oil']
+ ];
+ b.coverPhoto=location.origin+'/assets/pearl-hero.webp';b.logo='';b.headline={ro:'Ritualuri de relaxare și îngrijire personală',ru:'Ритуалы расслабления и ухода за собой',en:'Relaxation and personal care rituals'};
+ b.desc={ro:'Un spa dedicat îngrijirii faciale, masajului și momentelor de relaxare. Alege ritualul potrivit sau un pachet de ședințe.',ru:'Спа для ухода за лицом, массажа и расслабления. Выберите подходящий ритуал или пакет сеансов.',en:'A spa dedicated to facial care, massage and relaxation. Choose your ritual or a session package.'};
+ b.contacts={...b.contacts,slogan:b.headline};
+ b.design={...b.design,logo:'',banner:b.coverPhoto,coverImage:b.coverPhoto,sections:['profile','social','announcement','services','products',...b.design.sections.filter(k=>!['profile','social','announcement','services','products'].includes(k))]};
+ b.design.templateText={...b.design.templateText,announcement:{ro:'Programări deschise pentru ritualurile faciale și pachetele de masaj.',ru:'Открыта запись на уход за лицом и пакеты массажа.',en:'Bookings open for facial rituals and massage packages.'}};
+ // Do not imply cosmetic results with unmatched before/after stock photos.
+ b.content={...b.content,about:b.desc,comparisons:[]};
+ return expandedLandingCatalogue(b,'pearl-studio',rows);
 }
 function roasteryLandingDemo(b){
  const coffee=['Cafea','Кофе','Coffee'],pastries=['Patiserie & brunch','Выпечка и бранч','Pastries & brunch'],shop=['Pentru acasă','Для дома','For home'],workshops=['Ateliere & degustări','Мастер-классы и дегустации','Workshops & tastings'];

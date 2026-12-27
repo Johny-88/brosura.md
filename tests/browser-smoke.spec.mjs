@@ -1923,14 +1923,18 @@ for(const width of [390,1440]){
   await expect(page.locator('.landing-plan-included li')).toHaveCount(7);
   await expect(page.locator('.landing-showcase-grid .landing-phone-window')).toHaveCount(3);
   const lowerPhones=page.locator('.landing-showcase-grid .landing-phone-interior');
-  expect(await lowerPhones.locator('.landing-phone-hit').evaluateAll(nodes=>nodes.map(n=>n.dataset.key))).toEqual(['inside:ticket','inside:darkroom','inside:splitview']);
+  expect(await lowerPhones.locator('.landing-phone-hit').evaluateAll(nodes=>nodes.map(n=>n.dataset.key))).toEqual(['inside:pearl-studio','inside:darkroom','inside:splitview']);
   const lowerDemos=await page.evaluate(()=>landingTemplateIds.map(id=>{
    const interior=templateExampleBusiness('inside',id),cover=templateExampleBusiness('cover',interiorCoverPairs[id]);
    const snapshot=b=>b.items.map(i=>[i[0],i[1],i[3],i[6],i[13],i[18]]);
    const photos=interior.items.map(i=>i[6]).filter(Boolean);
    return {id,name:interior.name,items:snapshot(interior),cover:snapshot(cover),photos,packages:interior.items.filter(i=>activePackages(i)).length,discounts:interior.items.filter(item=>itemHasOffer(item)).length,kinds:[...new Set(interior.items.map(i=>i[13]))]};
   }));
-  expect(lowerDemos.map(d=>[d.id,d.name,d.items.length,d.packages])).toEqual([['ticket','Roastery & Crumb',10,2],['darkroom','Cadru 36',9,2],['splitview','Kiln & Linen',9,2]]);
+  expect(lowerDemos.map(d=>[d.id,d.name,d.items.length,d.packages])).toEqual([['pearl-studio','Herbarium Spa',11,2],['darkroom','Cadru 36',9,2],['splitview','Kiln & Linen',9,2]]);
+  expect(lowerDemos[0].photos).toHaveLength(11);
+  expect(lowerDemos[0].discounts).toBe(3);
+  expect(lowerDemos[0].items.filter(item=>item[4]==='service')).toHaveLength(8);
+  expect(lowerDemos[0].items.filter(item=>item[4]==='product')).toHaveLength(3);
   for(const [i,d] of lowerDemos.entries()){
    expect(d.items).toEqual(d.cover);
    expect(d.discounts).toBeGreaterThan(0);
