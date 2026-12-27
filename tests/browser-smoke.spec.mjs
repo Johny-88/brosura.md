@@ -3054,16 +3054,21 @@ test('mixed gallery centres photos and video and respects reduced motion',async(
  await page.route('**/assets/gallery-fixture.webm',route=>route.fulfill({contentType:'video/webm',body:clip}));
  await page.setViewportSize({width:390,height:720});await page.goto(origin+'/architecture-fixture');
  const buttons=page.locator('[data-action="media-open"]'),viewer=page.locator('.media-overlay'),stage=viewer.locator('.media-stage');
- await expect(buttons).toHaveCount(3);await buttons.last().scrollIntoViewIfNeeded();const scroll=await page.evaluate(()=>scrollY);
+ await expect(buttons).toHaveCount(3);await expect.poll(()=>buttons.last().locator('video').evaluate(el=>el.readyState)).toBeGreaterThanOrEqual(1);
+ await buttons.last().evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));const scroll=await page.evaluate(()=>scrollY);
  await buttons.last().click();const player=stage.locator('video');await expect(player).toHaveAttribute('src',video);await expect(player).toHaveAttribute('controls','');
  await expect.poll(()=>player.evaluate(el=>el.readyState)).toBeGreaterThanOrEqual(1);
  const centred=()=>stage.evaluate(el=>{const r=el.getBoundingClientRect();return Math.abs((r.top+r.bottom)/2-innerHeight/2)<2&&Math.abs((r.left+r.right)/2-innerWidth/2)<2});
  expect(await centred()).toBe(true);
+ // Verify exact Back scroll restoration at an unchanged viewport size before the rotation test.
+ await page.goBack();await expect(viewer).toHaveCount(0);await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(scroll);
+ await buttons.last().click();await expect(player).toBeVisible();
  await page.setViewportSize({width:720,height:340});expect(await centred()).toBe(true);
  await viewer.locator('[data-action="media-prev"]').click();await expect(stage.locator('img')).toHaveAttribute('src',pics[1]);await expect(viewer.locator('.media-departing')).toHaveCount(0);
  expect(await centred()).toBe(true);await page.emulateMedia({reducedMotion:'reduce'});
  await viewer.locator('[data-action="media-prev"]').click();await expect(stage.locator('img')).toHaveAttribute('src',pics[0]);await expect(viewer.locator('.media-departing')).toHaveCount(0);expect(await stage.evaluate(el=>el.getAnimations().length)).toBe(0);
- await page.setViewportSize({width:390,height:720});await page.goBack();await expect(viewer).toHaveCount(0);await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(scroll);
+ // Orientation changes can reflow the brochure; test return to the same visible gallery rather than an exact old pixel.
+ await page.setViewportSize({width:390,height:720});await page.goBack();await expect(viewer).toHaveCount(0);await expect(page).toHaveURL(/architecture-fixture/);await expect(buttons.last()).toBeInViewport();
  verify();
 });
 
