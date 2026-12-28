@@ -3767,8 +3767,13 @@ test('admin dashboard is compact and action menus stay inside mobile and desktop
   await nav('control').click();
   const refresh=page.locator('[data-action="admin-ops-refresh"]'),metrics=refresh.locator('xpath=../following-sibling::div[contains(@class,"admin-dash-metrics")]');
   await expect(metrics).toBeVisible();
-  const a=await refresh.boundingBox(),b=await metrics.boundingBox();
-  expect(b.y-(a.y+a.height)).toBeGreaterThanOrEqual(8);
+  await expect(page.locator('#notice-settings')).toBeVisible();
+  // Read both rectangles together after both independent data loads settle.
+  await expect.poll(()=>page.evaluate(()=>{
+   const button=document.querySelector('[data-action="admin-ops-refresh"]');
+   const grid=button?.closest('.admin-dash-section')?.querySelector('.admin-dash-metrics');
+   return button&&grid?grid.getBoundingClientRect().top-button.getBoundingClientRect().bottom:-1;
+  })).toBeGreaterThanOrEqual(8);
   expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy();
   await nav('overview').click();
  }
