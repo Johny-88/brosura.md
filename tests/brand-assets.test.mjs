@@ -145,6 +145,12 @@ test('homepage responses use separate approved share images without opening the 
   assert.equal(site.url,'https://brosura.md/');
   assert.equal(site.name,'Broșura.md');
   assert.equal(site.publisher['@id'],organization['@id']);
+  const collection=schema.find(entry=>entry['@type']==='CollectionPage');
+  const list=schema.find(entry=>entry['@type']==='ItemList');
+  assert.equal(collection.mainEntity['@id'],list['@id']);
+  assert.equal(collection.url,canonical);
+  assert.equal(list.itemListElement[0].item.url,'https://brosura.md/fixture');
+  assert.equal(list.itemListElement.length,1);
   assert.match(html,/<script type="application\/json" id="brosura-home-seed">/);
  }
 });

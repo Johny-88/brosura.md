@@ -87,7 +87,7 @@ test('sitemap index splits oversized shard, preserves absolute canonical URLs',(
 test('home website and organization graph, truthful item and category breadcrumbs',()=>{
  const home=homeSeo(origin).graph['@graph'];assert(home.some(x=>x['@type']==='WebSite'));assert(home.some(x=>x['@type']==='Organization'));
  const itemSeo=make('/fixture/'+item.id);const crumb=itemSeo.graph['@graph'].find(x=>x['@type']==='BreadcrumbList');
- assert.equal(crumb.itemListElement[2].item,origin+'/fixture/'+item.id);
+ assert.equal(crumb.itemListElement[2].item['@id'],origin+'/fixture/'+item.id);
  const cat=make('/fixture/category/group-test');assert(cat.graph['@graph'].some(x=>x['@type']==='CollectionPage'));
 });
 
@@ -110,14 +110,63 @@ test('category list uses only actual visible category members',()=>{
 });
 
 test('public contact and opening hours schema honors address visibility',()=>{
- const local={...business,category_key:'restaurants',contact_details:{addressPublic:true,address:'12 Example Street, Chișinău, Moldova',phones:['+37379123456'],email:'fixture@example.com'},brochure_content:{hours:[{open:true,from:'09:00',to:'18:00'},{open:false},{open:true,from:'bad',to:'18:00'}]}};
+ const local={...business,category_key:'restaurants',contact_details:{addressPublic:true,address:'12 Example Street, Chișinău, Moldova',phones:['+37379123456'],email:'fixture@example.com'},brochure_content:{hours:[{open:true,from:'09:00',to:'18:00'},{open:false},{open:true,from:'bad',to:'18:00'},...Array(4).fill({open:false})]}};
  const entity=make('/fixture',{business:local}).graph['@graph'].find(x=>x['@id']===origin+'/fixture#business');
  assert.equal(entity['@type'],'Restaurant');assert.equal(entity.address.streetAddress,local.contact_details.address);assert.equal(entity.telephone,'+37379123456');
  assert.deepEqual(entity.openingHoursSpecification,[{'@type':'OpeningHoursSpecification',dayOfWeek:'https://schema.org/Monday',opens:'09:00',closes:'18:00'}]);
  const hidden=make('/fixture',{business:{...local,contact_details:{...local.contact_details,addressPublic:false}}}).graph['@graph'].find(x=>x['@id']===origin+'/fixture#business');
  assert.equal(hidden['@type'],'Organization');assert.equal(hidden.address,undefined);assert.equal(hidden.openingHoursSpecification,undefined);
+ const incomplete={...local,brochure_content:{hours:local.brochure_content.hours.slice(0,3)}};
+ assert.equal(make('/fixture',{business:incomplete}).graph['@graph'].find(x=>x['@type']==='Restaurant').openingHoursSpecification,undefined);
 });
 
+
+test('directory and acquisition sites reference the same platform organization',()=>{
+ const directory='https://brosura.md',marketing='https://business.brosura.md';
+ const home=homeSeo(directory);
+ const site=homeSeo(marketing,'en',{kind:'marketing'});
+ const [website,publisher,page,app]=site.graph['@graph'];
+ assert.equal(home.graph['@graph'].find(node=>node['@type']==='Organization')['@id'],publisher['@id']);
+ assert.equal(website.publisher['@id'],publisher['@id']);
+ assert.equal(page.isPartOf['@id'],website['@id']);
+ assert.equal(page.mainEntity['@id'],app['@id']);
+ assert.equal(app['@id'],homeSeo(marketing,'ro',{kind:'marketing'}).graph['@graph'][3]['@id']);
+ assert.equal(app.offers.price,99);
+ assert.equal(app.aggregateRating,undefined);
+ assert.equal(app.review,undefined);
+});
+
+test('collections refer to the same public entities after a slug or language change',()=>{
+ const local={...business,id:'77000000-0000-4000-8000-000000000001',category_key:'cafes',city:'Chișinău',
+  contact_details:{addressPublic:true,address:'12 Example Street'}};
+ const row={...item,business_id:local.id,title_en:'Coffee beans',category:'Băuturi'};
+ const privateBusiness={...local,id:row.id,name:'Private business',slug:'private',custom_slug:null,published:false};
+ const home=homeSeo(origin,'ro',{businesses:[privateBusiness,local,local]});
+ const list=home.graph['@graph'].find(node=>node['@type']==='ItemList');
+ const directoryEntry=list.itemListElement[0].item;
+ assert.equal(list.itemListElement.length,1);
+ assert.equal(directoryEntry.name,local.name);
+ assert.equal(directoryEntry.url,origin+'/fixture');
+ assert.equal(directoryEntry.address,undefined);
+ assert(!homeSeo(origin,'ro',{businesses:[local],restricted:true}).graph);
+ const category='/fixture/category/group-drinks';
+ const current=make(category,{business:local,items:[row],rendered:{found:true,categoryItemIds:[row.id],categoryItemNames:{[row.id]:row.title_ro}}});
+ const listedItem=current.graph['@graph'].find(node=>node['@type']==='ItemList').itemListElement[0].item;
+ const renamed=make('/new-fixture/'+row.id,{business:{...local,custom_slug:'new-fixture'},items:[row],locale:'en',
+  rendered:{found:true,itemCategory:{id:'group-drinks',name:'Drinks'}}});
+ const owner=renamed.graph['@graph'].find(node=>node['@type']==='CafeOrCoffeeShop');
+ const product=renamed.graph['@graph'].find(node=>node['@type']==='Product');
+ assert.equal(owner['@id'],directoryEntry['@id']);
+ assert.equal(owner.url,origin+'/new-fixture');
+ assert.equal(owner.address.addressLocality,'Chișinău');
+ assert.equal(product['@id'],listedItem['@id']);
+ assert.equal(product.url,origin+'/new-fixture/'+row.id+'?lang=en');
+ assert.equal(product.offers.itemOffered['@id'],product['@id']);
+ assert.equal(product.offers.seller['@id'],owner['@id']);
+ assert.equal(renamed.graph['@graph'].find(node=>node['@type']==='BreadcrumbList').itemListElement[2].item['@id'],origin+'/new-fixture/category/group-drinks?lang=en');
+ const separate=make('/fixture/'+row.id,{business:local,items:[{...row,kind:'unclassified'}]});
+ assert(separate.graph['@graph'].some(node=>node['@type']==='Thing'&&!node.offers));
+});
 
 test('route metadata and sitemap eligibility distinguish canonical, private and missing pages',()=>{
  const root=seoRoutePolicy({kind:'brochure',origin,path:'/fixture'});

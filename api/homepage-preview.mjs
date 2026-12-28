@@ -48,11 +48,9 @@ export default async function handler(req,res){
   if(isHome){
    res.setHeader('Content-Type','text/html; charset=utf-8');
    if(state.paused&&!state.allowed)return res.status(200).send(holding());
-   const seo=isBusiness
-    ?homeSeo(isPreviewBusiness?preview.origin:businessOrigin,locale,{kind:'marketing',path:isPreviewBusiness?'/business':'/'})
-    :homeSeo(directoryOrigin,locale,{restricted:state.paused});
-   let html=injectSeo(shell??=buildApplication(preview).html,seo);
+   let html=shell??=buildApplication(preview).html,seo;
    if(isBusiness){
+    seo=homeSeo(isPreviewBusiness?preview.origin:businessOrigin,locale,{kind:'marketing',path:isPreviewBusiness?'/business':'/'});
     if(!marketingPages.has(locale))marketingPages.set(locale,renderBusinessLanding(preview,locale));
     html=injectHomePage(html,marketingPages.get(locale));
     res.setHeader('X-Brosura-Render','server-business');
@@ -61,11 +59,13 @@ export default async function handler(req,res){
     try{
      data=await loadFirstDiscovery({url:preview?.url||'https://eyzcrtrnpngixcpdvzlg.supabase.co',key:KEY,labels:discoveryLabels(preview)});
     }catch{}
+    seo=homeSeo(directoryOrigin,locale,{restricted:state.paused,businesses:data?.businesses||[]});
     html=injectHomePage(html,renderDiscoveryPage(data,preview,locale),data);
     res.setHeader('X-Brosura-Render',data?'server-discovery':'client-fallback');
    }
    const initial=state.paused?'preview':'live';
    if(req.method==='HEAD')return res.status(200).end();
+   html=injectSeo(html,seo);
    return res.status(200).send(html.replace('<head>','<head><meta name="brosura-homepage-gate" content="'+initial+'">'));
   }
   return res.status(200).json(state);
@@ -77,7 +77,7 @@ export default async function handler(req,res){
    if(isBusiness){
     if(!shell)return res.status(503).end();
     const origin=isPreviewBusiness?preview.origin:businessOrigin;
-    const seo=homeSeo(origin,locale,{kind:'marketing',path:isPreviewBusiness?'/business':'/'});
+    const seo=homeSeo(origin,locale,{kind:'marketing',path:isPreviewBusiness?'/business':'/',restricted:true});
     const html=injectSeo(shell,seo);
     return res.status(503).send(html);
    }

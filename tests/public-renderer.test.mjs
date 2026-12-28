@@ -9,6 +9,22 @@ test('shared template server-renders brochure and item, without browser or netwo
  const r=renderPublicPage('/architecture-fixture',[business],[item]);assert.equal(r.found,true);assert.match(r.html,/Architecture Fixture Shop/);assert.match(r.html,/Produs de test/);
  const i=renderPublicPage('/architecture-fixture/'+item.id,[business],[item]);assert.equal(i.found,true);assert.match(i.html,/<h1>Produs de test<\/h1>/);
 });
+test('item schema uses the visible catalogue trail and respects withheld profile fields',()=>{
+ const b={...business,logo_url:'https://example.com/hidden.png',design:{inside:'editorial',logo:''},
+  contact_details:{addressPublic:false,address:'Private address',phones:['12345','079123456']}};
+ const row={...item,category:'Cafea',title_ro:'Cafea de origine'};
+ const path='/architecture-fixture/'+row.id,origin='https://brosura.md';
+ const rendered=renderPublicPage(path,[b],[row]);
+ const graph=publicSeo({origin,path,business:b,items:[row],rendered}).graph['@graph'];
+ const publisher=graph.find(node=>node['@type']==='Organization');
+ assert.equal(publisher.address,undefined);
+ assert.equal(publisher.logo,undefined);
+ assert.equal(publisher.telephone,'+37379123456');
+ const category=graph.find(node=>node['@type']==='BreadcrumbList').itemListElement[2];
+ assert.equal(category.name,'Cafea');
+ assert.ok(rendered.html.includes('href="'+new URL(category.item['@id']).pathname+'"'));
+});
+
 test('customized brochure uses shared signature design',()=>{
  const r=renderPublicPage('/architecture-fixture',[{...business,design:{inside:'editorial',cover:'left-split'}}],[item]);assert(r.found);assert.match(r.html,/Produs de test/);
 });

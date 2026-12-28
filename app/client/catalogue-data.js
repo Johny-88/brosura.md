@@ -25,7 +25,7 @@ function usePagedDiscovery(){return !businessHost}
 function discoveryWords(){return [...new Set(brochureSearchText(search).split(/\s+/).filter(Boolean))]}
 function discoveryKey(){return JSON.stringify([filter,discoveryWords()])}
 function discoveryIsCurrent(){return discoveryState.key===discoveryKey()}
-function updateDiscoveryGallery(){if(path()!=='/'||!usePagedDiscovery())return;const x=scrollX,y=scrollY;if($('#home-filters'))$('#home-filters').innerHTML=homeFilters();if($('#gallery'))$('#gallery').innerHTML=gallery();window.scrollTo({left:x,top:y,behavior:'instant'});if(discoveryRestorePageId&&discoveryRestorePageId===publicPageHistoryId&&discoveryIsCurrent()&&!discoveryState.loading&&discoveryState.updatedAt&&$('#gallery')){discoveryRestorePageId=null;restorePublicPageScroll()}}
+function updateDiscoveryGallery(){if(path()!=='/'||!usePagedDiscovery())return;const x=scrollX,y=scrollY;if($('#home-filters'))$('#home-filters').innerHTML=homeFilters();if($('#gallery')){$('#gallery').innerHTML=gallery();syncPublicSeo('/',null,null)}window.scrollTo({left:x,top:y,behavior:'instant'});if(discoveryRestorePageId&&discoveryRestorePageId===publicPageHistoryId&&discoveryIsCurrent()&&!discoveryState.loading&&discoveryState.updatedAt&&$('#gallery')){discoveryRestorePageId=null;restorePublicPageScroll()}}
 async function requestDiscoveryPage(category,words,after){
  const labels=Object.fromEntries(Object.entries(categories).map(([k,v])=>[k,Object.values(v).join(' ')]));
  const response=await designApi('rpc/brosura_discovery_page_v2','POST','',{p_after:after,p_limit:discoveryPageSize,p_category:category,p_words:words,p_labels:labels},false,'return=representation',12000);

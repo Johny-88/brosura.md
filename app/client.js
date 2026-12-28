@@ -1721,6 +1721,8 @@ function brochureSearchFields(b){
  const design=normalizedDesign(b.design);
  return {
   category:b.cat==='other'?null:categories[b.cat],
+  telephone:(Array.isArray(b.contacts?.phones)?b.contacts.phones:[]).map(normalizePhone).find(Boolean)||'',
+  logo:(Object.hasOwn(b.design||{},'logo')?design.logo:b.logo)||'',
   about:design.sections.includes('about')?businessAbout(b):null,
   customText:design.sections.filter(isCustomTextKey).map(k=>{
    const {text,title}=design.customTextBlocks[k];
@@ -1729,7 +1731,18 @@ function brochureSearchFields(b){
   motto:Object.fromEntries(['ro','ru','en'].map(locale=>[locale,cleanBusinessSlogan(b.contacts?.slogan?.[locale])]))
  };
 }
-function renderPublicBrochureRoute(p){const s=p.split('/').filter(Boolean),{b,i}=get(s.join('/')),valid=!!b&&s[0]===(b.customSlug||b.slug)&&available(b),g=s[1]==='category'&&s.length===3?brochureCategoryGroup(b,s[2]):null;const found=valid&&(s.length===1||s.length===2&&(i||s[1]==='profile')||!!g);const html=found?g?categoryPage(b,g):s[1]==='profile'?brochure(b):i?detail(b,i):brochure(b):'<h2>'+tr("Broșura nu este disponibilă.","Брошюра недоступна.","This brochure is unavailable.")+'</h2><p class="section">'+route('/',tr("Înapoi acasă","На главную","Back to homepage"),'btn secondary')+'</p>';const categoryItems=found&&g?brochureCategoryItems(b,g):[];return {found:!!found,html,brochureCopy:found?brochureSearchFields(b):null,pageName:found?(i?itemName(i):g?groupLabel(g):b.name):'',categoryItemIds:categoryItems.map(i=>i[0]),categoryItemNames:Object.fromEntries(categoryItems.map(i=>[i[0],itemName(i)])),title:found?(i?itemName(i):g?groupLabel(g):b.name)+' · Broșura.md':'Broșura.md'}}
+function renderPublicBrochureRoute(p){
+ const s=p.split('/').filter(Boolean),{b,i}=get(s.join('/')),valid=!!b&&s[0]===(b.customSlug||b.slug)&&available(b);
+ const g=s[1]==='category'&&s.length===3?brochureCategoryGroup(b,s[2]):null;
+ const found=valid&&(s.length===1||s.length===2&&(i||s[1]==='profile')||!!g);
+ const html=found?g?categoryPage(b,g):i?detail(b,i):brochure(b):'<h2>'+tr("Broșura nu este disponibilă.","Брошюра недоступна.","This brochure is unavailable.")+'</h2><p class="section">'+route('/',tr("Înapoi acasă","На главную","Back to homepage"),'btn secondary')+'</p>';
+ const categoryItems=found&&g?brochureCategoryItems(b,g):[],itemGroup=found&&i?groupOf(i):null;
+ const pageName=found?(i?itemName(i):g?groupLabel(g):b.name):'';
+ return {found:!!found,html,brochureCopy:found?brochureSearchFields(b):null,pageName,
+  itemCategory:itemGroup?{id:itemGroup[0],name:groupLabel(itemGroup)}:null,
+  categoryItemIds:categoryItems.map(i=>i[0]),categoryItemNames:Object.fromEntries(categoryItems.map(i=>[i[0],itemName(i)])),
+  title:found?pageName+' · Broșura.md':'Broșura.md'};
+}
 
 // Route-specific classic-script bundles; common auth, public templates and state stay in core.
 const deferredChunks=/* BROSURA_CHUNK_MANIFEST */{};
@@ -1766,7 +1779,8 @@ function syncPublicSeo(p,b,rendered){
   seo=publicSeoEngine.homeSeo(marketingOrigin,lang,{kind:'marketing',path:businessPreview?'/business':'/'});
  }else if(!businessHost&&p==='/'&&homepagePreviewState&&!homepagePreviewState.error){
   const {paused,allowed}=homepagePreviewState;
-  seo=paused&&!allowed?publicSeoEngine.homeSeo(origin,'ro',{kind:'holding'}):publicSeoEngine.homeSeo(origin,lang,{restricted:paused});
+  const businesses=filter==='all'&&!discoveryWords().length&&discoveryIsCurrent()?discoveryState.rows:[];
+  seo=paused&&!allowed?publicSeoEngine.homeSeo(origin,'ro',{kind:'holding'}):publicSeoEngine.homeSeo(origin,lang,{restricted:paused,businesses});
  }
  else if(!businessHost&&rendered?.found&&b){
   const business={id:b.id,slug:b.slug,custom_slug:b.customSlug,name:b.name,city:b.city,published:b.published,access_status:b.access_status,design:b.design,logo_url:b.logo,cover_url:b.coverPhoto,category_key:b.cat,contact_details:b.contacts,brochure_content:b.content,...Object.fromEntries(['ro','ru','en'].flatMap(l=>[['description_'+l,b.desc?.[l]],['headline_'+l,b.headline?.[l]]]))};

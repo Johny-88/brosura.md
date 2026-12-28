@@ -262,11 +262,19 @@ test('discovery search is server scoped and clears without losing brochure card'
  const catalogueRequests=[];const verify=await setup(page,{catalogueRequests});
  await page.goto(origin+'/');
  await expect(page.locator('#gallery')).toContainText(business.name);
+ const listing=()=>page.locator('head script[type="application/ld+json"]').evaluateAll(nodes=>nodes.flatMap(el=>{
+  const list=JSON.parse(el.textContent)['@graph'].find(node=>node['@type']==='ItemList');
+  return (list?.itemListElement||[]).map(entry=>entry.item['@id']);
+ }));
+ const businessId=origin+'/#business-'+business.id;
+ await expect.poll(listing).toEqual([businessId]);
  const initial=catalogueRequests.length;
  await page.locator('#search').fill('missingterm');
  await expect(page.locator('#gallery')).toContainText('Nu am găsit broșuri.');
+ await expect.poll(listing).toEqual([]);
  await page.locator('[data-action="home-search-clear"]').click();
  await expect(page.locator('#gallery')).toContainText(business.name);
+ await expect.poll(listing).toEqual([businessId]);
  expect(catalogueRequests.length).toBeGreaterThan(initial);
  expect(catalogueRequests.filter(s=>new URL(s).pathname.endsWith('/items')).every(s=>new URL(s).searchParams.get('business_id')?.startsWith('in.('))).toBe(true);
  verify();
@@ -816,7 +824,7 @@ test('client retains localized business metadata and truthful LocalBusiness stru
  const local={
   ...business,category_key:'restaurants',city:'Chișinău',design:{sections:['profile','about','products']},
   contact_details:{addressPublic:true,address:'12 Example Street, Chișinău, Moldova'},
-  brochure_content:{about:{ro:'Servim preparate de sezon, cu ingrediente locale.',en:'We serve seasonal dishes made with local ingredients.'},hours:[{open:true,from:'09:00',to:'18:00'}]}
+  brochure_content:{about:{ro:'Servim preparate de sezon, cu ingrediente locale.',en:'We serve seasonal dishes made with local ingredients.'},hours:[{open:true,from:'09:00',to:'18:00'},...Array(6).fill({open:false})]}
  };
  const verify=await setup(page,{discoveryBusinesses:[local]});
  await page.goto(origin+'/architecture-fixture?lang=ro');
@@ -830,6 +838,9 @@ test('client retains localized business metadata and truthful LocalBusiness stru
  await expect(page).toHaveTitle('Architecture Fixture Shop · Restaurants · Chișinău | Broșura.md');
  await expect(page.locator('head meta[property="og:description"]')).toHaveAttribute('content',/We serve seasonal dishes/);
  await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href',origin+'/architecture-fixture?lang=en');
+ const restaurant=await page.locator('head script[type="application/ld+json"]').evaluate(el=>JSON.parse(el.textContent)['@graph'].find(e=>e['@type']==='Restaurant'));
+ expect(restaurant['@id']).toBe(origin+'/#business-'+local.id);
+ expect(restaurant.openingHoursSpecification[0].opens).toBe('09:00');
  verify();
 });
 
