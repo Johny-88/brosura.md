@@ -68,7 +68,8 @@ function rememberAccountDirectoryInput(event){
 document.addEventListener('input',rememberAccountDirectoryInput);
 document.addEventListener('change',rememberAccountDirectoryInput);
 function accountDirectoryValue(v,key){
- return v.draft[key]??v[key]??v.filters[key]??'';
+ const applied=['query','status','order'].includes(key)?v[key]:v.filters[key];
+ return v.draft[key]??applied??'';
 }
 const accountRpc=(p_action,p_data={})=>designApi('rpc/admin_accounts','POST','',{p_action,p_data},true,'return=representation',25000);
 function accountText(key){

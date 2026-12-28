@@ -1249,6 +1249,10 @@ test('business management confirms the selected account and shows pending cleanu
  await expect(dialog).toHaveCount(0);
  expect(actions.filter(([action])=>action==='delete')).toEqual([['delete',{id,kind:'business',reason:'request',token:'review-only',confirmation:'DELETE 00000011'}]]);
  await nav('history').click();await expect(page.locator('.account-panel article')).toContainText('În așteptare');
+ await page.locator('#account-kind').selectOption('business');
+ await page.locator('#account-directory-search button').click();
+ await expect(page.locator('.account-panel article')).toContainText('În așteptare');
+ await expect(page.locator('#account-kind')).toHaveValue('business');
  expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy();verify();
 });
 
