@@ -105,6 +105,29 @@ test('public catalogue, language and theme (mobile)',async({page})=>{
  await expect(page.locator('html')).not.toHaveAttribute('data-theme',previous);
  verify();
 });
+test('directory introduction uses real action icons, localized copy and responsive layout without changing discovery',async({page},testInfo)=>{
+ const verify=await setup(page,{discoveryBusinesses:[business,{...business,id:'77000000-0000-4000-8000-000000000012',slug:'beauty-fixture',name:'Beauty Fixture',category_key:'beauty'}]});
+ for(const width of [320,390,768,1440]){
+  await page.setViewportSize({width,height:844});
+  for(const locale of ['ro','ru','en']){
+   await page.goto(origin+'/?lang='+locale);
+   const intro=page.locator('.directory-intro');await expect(intro.locator('h1')).toHaveText({ro:'Descoperă afaceri din Moldova.',ru:'Открывайте для себя бизнес Молдовы.',en:'Discover businesses across Moldova.'}[locale]);
+   await expect(intro.locator('.directory-intro-step')).toHaveCount(3);
+   await expect(intro.locator('.directory-intro-icon svg.heart')).toHaveCount(1);
+   await expect(intro.locator('.directory-intro-icon svg.bell')).toHaveCount(1);
+   await expect(intro.locator('.directory-intro-icon svg.sms')).toHaveCount(1);
+   await expect(intro.locator('.directory-intro-steps')).toHaveCSS('display','grid');
+   await expect(page.locator('#gallery')).toContainText(business.name);
+   await expect(page.locator('#home-filters [data-filter="beauty"]')).toBeVisible();
+   expect(await intro.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&[...el.querySelectorAll('.directory-intro-step')].every(n=>n.scrollWidth<=n.clientWidth+1))).toBe(true);
+   if(locale==='ro'&&width===390)await testInfo.attach('directory-mobile',{body:await intro.screenshot(),contentType:'image/png'});
+   if(locale==='ro'&&width===1440)await testInfo.attach('directory-desktop',{body:await intro.screenshot(),contentType:'image/png'});
+  }
+ }
+ await page.locator('#home-filters [data-filter="beauty"]').click();await expect(page.locator('#gallery')).toContainText('Beauty Fixture');await expect(page.locator('#gallery')).not.toContainText(business.name);
+ await page.locator('#home-filters [data-filter="all"]').click();await expect(page.locator('#gallery')).toContainText(business.name);
+ verify();
+});
 test('paused homepage hides navigation and footer',async({page})=>{
  const verify=await setup(page,{paused:true});
  await page.goto(origin+'/');
