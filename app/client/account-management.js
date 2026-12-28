@@ -91,7 +91,8 @@ function accountProfile(p){
  const email=field('email',label('E-mail de autentificare (doar citire)','E-mail для входа (только чтение)','Login email (read only)'),d.email,true);
  const phone=field('phone',label('Telefon titular (doar citire)','Телефон владельца (только чтение)','Account phone (read only)'),d.phone,true);
  const langField=['person','consumer'].includes(p.kind)?'<label class="field">'+label('Limba','Язык','Language')+'<select id="account-edit-language" '+(editable?'':'disabled')+'>'+[['ro','Română'],['ru','Русский'],['en','English']].map(([k,l])=>'<option value="'+k+'" '+(d.language===k?'selected':'')+'>'+l+'</option>').join('')+'</select></label>':'';
- const business=p.kind==='business'?field('city',label('Localitate','Город','City'),d.city,!editable,100)+field('business-phone',label('Telefon public (doar citire)','Публичный телефон (только чтение)','Public phone (read only)'),d.business_phone,true)+field('slug',label('Adresă broșură','Адрес брошюры','Brochure address'),d.slug,true):'';
+ const brochureSlug=d.custom_slug||d.slug;
+ const business=p.kind==='business'?field('city',label('Localitate','Город','City'),d.city,!editable,100)+field('business-phone',label('Telefon public (doar citire)','Публичный телефон (только чтение)','Public phone (read only)'),d.business_phone,true)+field('slug',label('Adresă broșură','Адрес брошюры','Brochure address'),brochureSlug?'https://brosura.md/'+brochureSlug:'',true):'';
  const affiliate=p.kind==='affiliate'?field('referral-code',label('Cod de recomandare','Реферальный код','Referral code'),d.referral_code,true):'';
  return '<section class="account-profile"><h3>'+label('Informații cont','Данные аккаунта','Account information')+'</h3><div class="account-profile-grid">'+name+email+phone+langField+business+affiliate+field('created',label('Creat la','Дата создания','Created'),d.created_at?adminDate(d.created_at):'—',true)+field('confirmed',label('E-mail confirmat','E-mail подтверждён','Email confirmed'),d.confirmed?label('Da','Да','Yes'):label('Nu','Нет','No'),true)+'</div>'+
   (d.draft_conflict?'<p role="alert">'+label('Rezolvă mai întâi modificările de nume sau localitate din schița afacerii.','Сначала устраните конфликт с черновиком компании.','Resolve the business draft name or city changes first.')+'</p>':'')+
@@ -143,7 +144,7 @@ function accountSortOptions(value){
 function accountHistoryRows(rows,compact=false){
  return rows.map(row=>{
   const kind=row.kind==='person'?'consumer':row.kind;
-  const fields=value=>Object.entries(value||{}).filter(([k])=>k!=='name_changed'||!Object.hasOwn(value,'name')).map(([k,v])=>k==='status'||k==='channel'?accountText(v):k==='name_changed'?ad('Nume modificat','Имя изменено','Name changed'):
+  const fields=value=>Object.entries(value||{}).filter(([k])=>k==='name'?row.action!=='delete':k!=='name_changed'||!Object.hasOwn(value,'name')).map(([k,v])=>k==='status'||k==='channel'?accountText(v):k==='name_changed'?ad('Nume modificat','Имя изменено','Name changed'):
    k==='published'?(v?accountText('publish'):accountText('unpublish')):String(v)).join(' · ');
   let link='';
   if(!compact&&row.is_live&&row.target_id){
