@@ -8,6 +8,8 @@
 .directory-intro-step:first-child{padding-left:0}.directory-intro-step:last-child{padding-right:0}
 .directory-intro-step+.directory-intro-step{border-left:1px solid var(--line)}
 .directory-intro-icons{display:flex;align-items:center;gap:4px;flex:none}
+.directory-intro-step:last-child .directory-intro-icons{flex-direction:column}
+.directory-intro-step:last-child{align-items:center}
 .directory-intro-icon{display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--line);border-radius:50%;background:var(--white);color:var(--accent);--sms-badge-edge:var(--white)}
 .directory-intro-icon .icon{width:18px;height:18px}
 .directory-intro-step strong{display:block;font-size:14px;line-height:1.35;color:var(--ink);font-weight:700;overflow-wrap:anywhere}
@@ -19,7 +21,7 @@
  .directory-intro-steps{grid-template-columns:1fr;margin-top:15px;padding:5px 0}
  .directory-intro-step,.directory-intro-step:first-child,.directory-intro-step:last-child{padding:9px 0;align-items:center}
  .directory-intro-step+.directory-intro-step{border-left:0;border-top:1px solid var(--line)}
- .directory-intro-icons{width:68px;justify-content:flex-start}
+ .directory-intro-icons{width:32px;justify-content:flex-start}
  .directory-intro .directory-intro-step p{font-size:12.5px;margin-top:2px}
  .directory-intro .search.home-search{margin-top:13px}
 }

@@ -117,6 +117,8 @@ test('directory introduction uses real action icons, localized copy and responsi
    await expect(intro.locator('.directory-intro-icon svg.bell')).toHaveCount(1);
    await expect(intro.locator('.directory-intro-icon svg.sms')).toHaveCount(1);
    await expect(intro.locator('.directory-intro-steps')).toHaveCSS('display','grid');
+   const notificationIcons=intro.locator('.directory-intro-step:last-child .directory-intro-icons');await expect(notificationIcons).toHaveCSS('flex-direction','column');
+   const icons=await notificationIcons.locator('.directory-intro-icon').evaluateAll(nodes=>nodes.map(n=>({x:n.getBoundingClientRect().x,y:n.getBoundingClientRect().y,h:n.getBoundingClientRect().height})));expect(icons).toHaveLength(2);expect(Math.abs(icons[0].x-icons[1].x)).toBeLessThan(1);expect(icons[1].y).toBeGreaterThanOrEqual(icons[0].y+icons[0].h);
    await expect(page.locator('#gallery')).toContainText(business.name);
    await expect(page.locator('#home-filters [data-filter="beauty"]')).toBeVisible();
    expect(await intro.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&[...el.querySelectorAll('.directory-intro-step')].every(n=>n.scrollWidth<=n.clientWidth+1))).toBe(true);
