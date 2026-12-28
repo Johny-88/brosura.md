@@ -3843,6 +3843,7 @@ test('affiliate administration uses readable responsive records and floating act
   await summary.click();
  }
  await page.setViewportSize({width:390,height:844});
+ await expectReloadSamePosition(page,300);
  await row.getByRole('button',{name:'Deschide',exact:true}).click();
  await expect(page.getByRole('heading',{name:accounts[0].display_name})).toBeVisible();
  const scope=page.locator('#main>.affiliate-account-menu'),nav=page.locator('nav.tabs');
@@ -3855,4 +3856,78 @@ test('affiliate administration uses readable responsive records and floating act
   expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy();
  }
  expect(requests.every(action=>['me','admin_list','admin_detail'].includes(action))).toBeTruthy();
+});
+
+async function expectReloadSamePosition(page,preferred=650){
+ const expected=await page.evaluate(y=>{
+  const max=document.documentElement.scrollHeight-innerHeight;
+  if(max<100)throw Error('Fixture must be tall enough to scroll');
+  window.scrollTo(0,Math.min(y,max-20));return window.scrollY;
+ },preferred);
+ expect(expected).toBeGreaterThan(50);
+ await expect.poll(()=>page.evaluate(()=>scrollY)).toBeCloseTo(expected,0);
+ await page.reload();
+ await expect.poll(()=>page.evaluate(y=>Math.abs(scrollY-y),expected),{timeout:18000}).toBeLessThanOrEqual(2);
+ await page.waitForTimeout(380);
+ expect(await page.evaluate(y=>Math.abs(scrollY-y),expected)).toBeLessThanOrEqual(2);
+}
+
+test('refresh restores landing and legal page positions, but fresh navigation starts at top',async({page})=>{
+ const verify=await setup(page);await page.setViewportSize({width:390,height:844});
+ await page.goto(origin+'/business');await expect(page.locator('.business-landing')).toBeVisible();
+ await expectReloadSamePosition(page,950);
+ await page.goto(origin+'/privacy');await expect(page.locator('#app')).not.toBeEmpty();
+ await expect.poll(()=>page.evaluate(()=>scrollY)).toBeLessThanOrEqual(2);
+ await expectReloadSamePosition(page,480);
+ verify();
+});
+
+test('refresh restores a directory result list at its previously loaded depth',async({page})=>{
+ const moreBusinesses=Array.from({length:30},(_,i)=>({...business,id:'77000000-0000-4000-8000-'+String(100+i).padStart(12,'0'),slug:'directory-fixture-'+i,name:'Directory fixture '+i}));
+ const verify=await setup(page,{discoveryBusinesses:moreBusinesses,discoveryItems:[]});
+ await page.setViewportSize({width:390,height:844});await page.goto(origin+'/');
+ await expect(page.locator('[data-action="discovery-more"]')).toBeVisible();
+ await page.locator('[data-action="discovery-more"]').click();
+ await expect(page.locator('[data-action="discovery-more"]')).toHaveCount(0);
+ await expectReloadSamePosition(page,await page.evaluate(()=>document.documentElement.scrollHeight-innerHeight-200));
+ await expect(page.locator('#gallery .brochure-discovery-grid>*')).toHaveCount(30);
+ verify();
+});
+
+test('refresh restores the selected business editor position',async({page})=>{
+ test.setTimeout(90000);
+ const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
+ await page.setViewportSize({width:390,height:844});await mockSignIn(page,'/business/cabinet');
+ await page.locator('.workspace-sub-nav [data-key="design"]').click();
+ await expect(page.locator('.design-template-toolbar')).toBeVisible();
+ await expectReloadSamePosition(page,1200);
+ await expect(page.locator('.workspace-sub-nav [data-key="design"]')).toHaveAttribute('aria-current','page');
+ expect(ownerWorkspace.actions.filter(a=>['publish','design-save','business'].includes(a))).toEqual([]);verify();
+});
+
+test('refresh retains the admin area and scroll position after asynchronous loading',async({page})=>{
+ const catalogue=Array.from({length:14},(_,i)=>({...business,id:'77000000-0000-4000-8000-'+String(100+i).padStart(12,'0'),slug:'admin-fixture-'+i,name:'Admin fixture '+i,items:[]}));
+ const verify=await setup(page,{authenticatedRole:'admin',adminCatalogue:catalogue});
+ await page.setViewportSize({width:390,height:844});await mockSignIn(page,'/admin');
+ await page.locator('[data-action="admin-area"][data-key="businesses"]').click();
+ await expect(page.locator('.admin-business')).toHaveCount(14);
+ await expectReloadSamePosition(page,1500);
+ await expect(page.locator('[data-action="admin-area"][data-key="businesses"]')).toHaveAttribute('aria-current','page');
+ await expect(page.locator('.admin-business')).toHaveCount(14);verify();
+});
+
+test('refresh preserves the public brochure position and normal item navigation',async({page})=>{
+ const items=Array.from({length:16},(_,i)=>({...item,id:'77000000-0000-4000-8001-'+String(100+i).padStart(12,'0'),category:'Fixture',title_ro:'Produs '+i,description_ro:'Detalii despre produs. '.repeat(80)}));
+ const verify=await setup(page,{discoveryBusinesses:[business],discoveryItems:items});
+ await page.setViewportSize({width:390,height:844});
+ await page.goto(origin+'/architecture-fixture');await expect(page.locator('#app')).toContainText('Produs 15');
+ await expectReloadSamePosition(page,1000);
+ // Ordinary navigation still starts a new item page at the top.
+ const href=await page.locator('#app a[href^="/architecture-fixture/"]').filter({hasText:'Detalii'}).first().getAttribute('href');
+ await page.goto(origin+href);
+ await expect.poll(()=>page.evaluate(()=>scrollY)).toBeLessThanOrEqual(2);
+ await expect(page.locator('#app')).toContainText('Detalii despre produs.');
+ await expectReloadSamePosition(page,600);
+ verify();
 });

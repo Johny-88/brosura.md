@@ -25,7 +25,7 @@ function usePagedDiscovery(){return !businessHost}
 function discoveryWords(){return [...new Set(brochureSearchText(search).split(/\s+/).filter(Boolean))]}
 function discoveryKey(){return JSON.stringify([filter,discoveryWords()])}
 function discoveryIsCurrent(){return discoveryState.key===discoveryKey()}
-function updateDiscoveryGallery(){if(path()!=='/'||!usePagedDiscovery())return;const x=scrollX,y=scrollY;if($('#home-filters'))$('#home-filters').innerHTML=homeFilters();if($('#gallery'))$('#gallery').innerHTML=gallery();window.scrollTo({left:x,top:y,behavior:'instant'});if(discoveryRestorePageId&&discoveryRestorePageId===publicPageHistoryId&&discoveryIsCurrent()&&!discoveryState.loading&&discoveryState.updatedAt&&$('#gallery')){discoveryRestorePageId=null;restorePublicPageScroll()}}
+function updateDiscoveryGallery(){if(path()!=='/'||!usePagedDiscovery())return;const x=scrollX,y=scrollY;if($('#home-filters'))$('#home-filters').innerHTML=homeFilters();if($('#gallery'))$('#gallery').innerHTML=gallery();window.scrollTo({left:x,top:y,behavior:'instant'});if(discoveryRestorePageId&&discoveryRestorePageId===publicPageHistoryId&&discoveryIsCurrent()&&!discoveryState.loading&&discoveryState.updatedAt&&$('#gallery')){discoveryRestorePageId=null;restorePublicPageScroll()}refreshScroll?.schedule()}
 async function requestDiscoveryPage(category,words,after){
  const labels=Object.fromEntries(Object.entries(categories).map(([k,v])=>[k,Object.values(v).join(' ')]));
  const response=await designApi('rpc/brosura_discovery_page_v2','POST','',{p_after:after,p_limit:discoveryPageSize,p_category:category,p_words:words,p_labels:labels},false,'return=representation',12000);
@@ -42,7 +42,7 @@ function refreshDiscovery(force=false,more=false){
  const key=discoveryKey();
  if(discoveryState.loading&&discoveryState.key===key)return discoveryPromise||Promise.resolve(false);
  if(more&&(!discoveryIsCurrent()||!discoveryState.hasMore))return Promise.resolve(false);
- if(!more&&!force&&discoveryIsCurrent()&&!discoveryState.error&&Date.now()-discoveryState.updatedAt<30000){updateDiscoveryGallery();return Promise.resolve(true)}
+ if(!more&&!force&&discoveryIsCurrent()&&!discoveryState.error&&Date.now()-discoveryState.updatedAt<30000&&(!refreshScroll?.pending||discoveryState.rows.length>=refreshDiscoveryDepth)){updateDiscoveryGallery();return Promise.resolve(true)}
  const generation=++discoveryGeneration,category=filter,words=discoveryWords(),previous=discoveryState;
  const append=more&&previous.key===key,after=append?previous.cursor:null;
  discoveryState={...(append||previous.key===key?previous:{key,rows:[],categories:previous.categories,total:0,hasMore:false,cursor:null,updatedAt:0}),key,loading:true,error:false};
@@ -51,10 +51,10 @@ function refreshDiscovery(force=false,more=false){
   let result=await requestDiscoveryPage(category,words,after);
   if(generation!==discoveryGeneration||key!==discoveryKey())return false;
   // Refresh the already displayed depth, not only page one, to preserve scroll and back navigation.
-  if(!append&&previous.key===key){while(result.hasMore&&result.rows.length<previous.rows.length){const page=await requestDiscoveryPage(category,words,result.cursor);if(generation!==discoveryGeneration||key!==discoveryKey())return false;result={...page,rows:[...result.rows,...page.rows]}}}
+  if(!append){while(result.hasMore&&result.rows.length<Math.max(previous.key===key?previous.rows.length:0,refreshScroll?.pending?refreshDiscoveryDepth:0)){const page=await requestDiscoveryPage(category,words,result.cursor);if(generation!==discoveryGeneration||key!==discoveryKey())return false;result={...page,rows:[...result.rows,...page.rows]}}}
   const rows=append?[...previous.rows,...result.rows]:result.rows;
   if(new Set(rows.map(r=>r.id)).size!==rows.length)throw Error('Duplicate discovery rows');
-  discoveryState={...result,key,rows,loading:false,error:false,updatedAt:Date.now()};
+  discoveryState={...result,key,rows,loading:false,error:false,updatedAt:Date.now()};refreshDiscoveryDepth=0;
   return true;
  }catch{if(generation===discoveryGeneration&&key===discoveryKey())discoveryState={...discoveryState,loading:false,error:true,failedMore:append};return false}
  finally{if(generation===discoveryGeneration){discoveryPromise=null;updateDiscoveryGallery()}}})();
