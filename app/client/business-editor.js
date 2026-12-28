@@ -749,6 +749,9 @@ function templateExampleBusiness(side,id){
  if(matchingInside==='paralel')return modoDemo(b);
  if(matchingInside==='carte')return carteDemo(b);
  if(matchingInside==='counterpoint')return counterpointDemo(b);
+ if(matchingInside==='ratecard')return ratecardDemo(b);
+ if(matchingInside==='ledger-list')return ledgerDemo(b);
+ if(matchingInside==='classic-pricelist')return classicPriceDemo(b);
  if(matchingInside==='kilometru')return kilometruDemo(b);
  if(matchingInside==='vitrine')return vitrineDemo(b);
  return applyDistinctTemplateDemo(b,matchingInside);
@@ -957,6 +960,66 @@ function counterpointDemo(b){
  b.design={...b.design,logo:'',banner:b.coverPhoto,coverImage:b.coverPhoto,showBanner:true,featuredIds:[],popularIds:[],templateText:{...b.design.templateText,insideCategory:b.coverExampleCategory},sections:['profile','services','products','comparison','about','social','gallery']};
  b.content={...b.content,about:b.desc,gallery:[img('hero'),img('bridge'),img('strings'),img('violins')],comparisons:[{before:img('hero-mono'),after:img('hero'),demo:true,demoMonochrome:true}]};
  return b;
+}
+function ratecardDemo(b){
+ const L=([ro,ru,en])=>({ro,ru,en}),groom=['Tuns & îngrijire','Стрижка и уход','Groom & care'],wash=['Baie & periaj','Купание и вычёсывание','Bath & brushing'],add=['Servicii suplimentare','Дополнительные услуги','Additional services'];
+ const rows=[
+  ['small','service',['Tuns talie mică','Стрижка маленьких собак','Small dog groom'],['Tuns, baie și uscare.','Стрижка, купание и сушка.','Groom, bath and dry.'],groom,420,420,'',{unit:'session',rows:[{qty:3,total:1120},{qty:5,total:1750}]}],
+  ['medium','service',['Tuns talie medie','Стрижка средних собак','Medium dog groom'],['Tuns și aranjarea blănii.','Стрижка и укладка шерсти.','Groom and coat styling.'],groom,580,580,''],
+  ['large','service',['Tuns talie mare','Стрижка крупных собак','Large dog groom'],['Tarif adaptat blănii și taliei.','Цена зависит от размера и шерсти.','Price depends on size and coat.'],groom,null,null,''],
+  ['bath','service',['Baie și uscare','Купание и сушка','Bath and dry'],['Șampon potrivit tipului de blană.','Шампунь по типу шерсти.','Shampoo suited to coat type.'],wash,290,340,''],
+  ['brush','service',['Periaj profesional','Профессиональное вычёсывание','Professional brushing'],['Îndepărtarea blănii moarte.','Удаление отмершей шерсти.','Removal of loose undercoat.'],wash,220,220,''],
+  ['nails','service',['Tăiere gheare','Стрижка когтей','Nail trim'],['Îngrijire delicată și atentă.','Бережный и аккуратный уход.','Gentle, careful care.'],add,90,90,''],
+  ['ears','service',['Curățare urechi','Чистка ушей','Ear cleaning'],['Igienă delicată, externă.','Бережная наружная гигиена.','Gentle external cleaning.'],add,80,80,''],
+  ['paw','service',['Îngrijire lăbuțe','Уход за лапами','Paw care'],['Curățare și balsam pentru pernuțe.','Очистка и бальзам для подушечек.','Cleaning and paw-pad balm.'],add,120,120,'']
+ ];
+ b.name='MILO PAWS';b.cat='pet-grooming';b.city='Chișinău';b.logo='';b.coverPhoto='';b.headline=L(['Salon de îngrijire pentru câini','Груминг-салон для собак','Dog grooming salon']);b.desc=L(['Îngrijire atentă, adaptată fiecărui câine. Tarife demonstrative.','Бережный уход с учётом особенностей каждой собаки. Примерные цены.','Thoughtful care tailored to each dog. Example prices.']);b.coverExampleCategory=b.headline;
+ b.contacts={...b.contacts,slogan:L(['Cu blândețe, de la nas la coadă.','С заботой, от носа до хвоста.','Gentle care, nose to tail.'])};
+ // Illustrative cover-only photo: Yaroslav Shuraev, Pexels 8498547.
+ b.design={...b.design,logo:'',banner:'',coverImage:location.origin+'/assets/ratecard-grooming-cover.webp',showBanner:false,templateText:{...b.design.templateText,coverSubtitle:b.contacts.slogan},customTextBlocks:{},sections:['profile','services','products','about','social']};
+ b.content={...b.content,about:b.desc,gallery:[],comparisons:[]};
+ const result=expandedLandingCatalogue(b,'ratecard',rows);result.design.sections=['profile','services','products','about','social'];return result;
+}
+function ledgerDemo(b){
+ const L=([ro,ru,en])=>({ro,ru,en}),individual=['Lecții individuale','Индивидуальные уроки','Individual lessons'],group=['Lecții în grup','Групповые уроки','Group lessons'],exam=['Pregătire pentru examene','Подготовка к экзаменам','Exam preparation'];
+ const rows=[
+  ['english','service',['Engleză individual','Английский индивидуально','Individual English'],['60 min · program adaptat nivelului tău.','60 мин · программа под ваш уровень.','60 min · tailored to your level.'],individual,280,280,'',{unit:'lesson',rows:[{qty:5,total:1250},{qty:10,total:2300}]}],
+  ['french','service',['Franceză individual','Французский индивидуально','Individual French'],['60 min · gramatică și conversație.','60 мин · грамматика и разговор.','60 min · grammar and conversation.'],individual,300,350,''],
+  ['conversation','service',['Conversație liberă','Разговорная практика','Conversation practice'],['45 min · dialog și vocabular practic.','45 мин · диалог и практическая лексика.','45 min · dialogue and practical vocabulary.'],individual,230,230,''],
+  ['starter','service',['Engleză A1–A2','Английский A1–A2','English A1–A2'],['90 min · grup de maximum 6 cursanți.','90 мин · группа до 6 учеников.','90 min · up to 6 learners.'],group,150,150,'',{unit:'lesson',rows:[{qty:8,total:1040},{qty:12,total:1440}]}],
+  ['intermediate','service',['Engleză B1–B2','Английский B1–B2','English B1–B2'],['90 min · comunicare de zi cu zi.','90 мин · повседневное общение.','90 min · everyday communication.'],group,180,180,''],
+  ['club','service',['Club de conversație','Разговорный клуб','Conversation club'],['60 min · practică în grup restrâns.','60 мин · практика в малой группе.','60 min · small group practice.'],group,120,120,''],
+  ['ielts','service',['Pregătire IELTS','Подготовка к IELTS','IELTS preparation'],['90 min · exerciții și simulări de examen.','90 мин · задания и пробные тесты.','90 min · practice tasks and mock exams.'],exam,420,420,''],
+  ['baccalaureate','service',['Pregătire BAC','Подготовка к BAC','BAC exam preparation'],['60 min · recapitulare și teste.','60 мин · повторение и тесты.','60 min · review and practice tests.'],exam,300,300,'']
+ ];
+ b.name='PARLÉ';b.cat='languages';b.city='Chișinău';b.logo='';b.coverPhoto='';b.headline=L(['Cursuri de limbi străine','Языковые курсы','Language courses']);b.desc=L(['Lecții pentru copii și adulți, la toate nivelurile. Tarife demonstrative.','Уроки для детей и взрослых всех уровней. Примерные цены.','Lessons for all ages and levels. Example prices.']);b.coverExampleCategory=b.headline;
+ b.contacts={...b.contacts,slogan:L(['Vorbește cu încredere.','Говорите уверенно.','Speak with confidence.'])};
+ b.design={...b.design,logo:'',banner:'',coverImage:location.origin+'/assets/ledger-learning-cover.webp',showBanner:false,templateText:{...b.design.templateText,coverSubtitle:b.contacts.slogan},customTextBlocks:{},sections:['profile','services','products','about','social']};
+ // Cover-only illustrative photography: Polina Tankilevitch, Pexels 8553892.
+ b.content={...b.content,about:b.desc,gallery:[],comparisons:[]};
+ const result=expandedLandingCatalogue(b,'ledger-list',rows);result.design.sections=['profile','services','products','about','social'];return result;
+}
+function classicPriceDemo(b){
+ const L=([ro,ru,en])=>({ro,ru,en}),hem=['Scurtări','Укорачивание','Hems'],fit=['Ajustări','Подгонка','Alterations'],repair=['Reparații','Ремонт','Repairs'];
+ const rows=[
+  ['trousers','service',['Scurtare pantaloni','Укорачивание брюк','Trouser hemming'],['Tiv simplu, cu probă.','Простая подшивка с примеркой.','Simple hem with fitting.'],hem,110,110,'',{unit:'piece',rows:[{qty:3,total:290},{qty:5,total:450}]}],
+  ['skirt','service',['Scurtare fustă','Укорачивание юбки','Skirt hemming'],['Tiv drept, un strat.','Прямой подол в один слой.','Straight single-layer hem.'],hem,130,130,''],
+  ['jeans','service',['Scurtare blugi','Укорачивание джинсов','Jeans hemming'],['Cu păstrarea tivului original.','С сохранением оригинального подола.','Original hem retained.'],hem,150,180,''],
+  ['waist','service',['Ajustare talie','Подгонка талии','Waist alteration'],['Pentru pantaloni sau fuste.','Для брюк или юбок.','For trousers or skirts.'],fit,220,220,''],
+  ['sleeve','service',['Scurtare mâneci','Укорачивание рукавов','Sleeve shortening'],['Cămăși și bluze, fără căptușeală.','Рубашки и блузки без подкладки.','Unlined shirts and blouses.'],fit,160,160,''],
+  ['dress','service',['Ajustare rochie la probă','Подгонка платья по фигуре','Dress fitting and alteration'],['Prețul final depinde de croi și complexitate.','Итоговая цена зависит от кроя и сложности.','The final price depends on construction and complexity.'],fit,null,null,''],
+  ['zip','service',['Înlocuire fermoar','Замена молнии','Zip replacement'],['Manoperă pentru fermoar standard.','Работа по замене стандартной молнии.','Labour for a standard zip.'],repair,140,140,''],
+  ['seam','service',['Reparație cusătură','Ремонт шва','Seam repair'],['Cusătură desfăcută sau întărită.','Восстановление или укрепление шва.','Restitch or reinforce a seam.'],repair,85,85,'']
+ ];
+ b.name='FIR DREPT';b.cat='tailoring';b.city='Chișinău';b.logo='';b.coverPhoto='';
+ b.headline=L(['Croitorie și retușuri','Ателье и ремонт одежды','Tailoring & alterations']);
+ b.desc=L(['Ajustări și reparații pentru hainele pe care le iubești. Tarifele sunt demonstrative.','Подгонка и ремонт любимой одежды. Цены приведены для примера.','Alterations and repairs for the clothes you love. Example prices.']);
+ b.coverExampleCategory=b.headline;b.contacts={...b.contacts,slogan:L(['Detalii mici. Diferențe mari.','Маленькие детали. Большая разница.','Small details. A big difference.'])};
+ // Cover-only illustrative photograph: Pavel Danilyuk, Pexels 6461151. The price list and gallery stay photo-free.
+ b.design={...b.design,logo:'',banner:'',coverImage:location.origin+'/assets/classic-tailoring-cover.webp',showBanner:false,templateText:{...b.design.templateText,coverSubtitle:b.contacts.slogan},customTextBlocks:{},sections:['profile','services','products','about','social']};
+ b.content={...b.content,about:b.desc,comparisons:[],gallery:[]};
+ const result=expandedLandingCatalogue(b,'classic-pricelist',rows);
+ result.design.sections=['profile','services','products','about','social'];return result;
 }
 function kilometruDemo(b){
  const L=([ro,ru,en])=>({ro,ru,en}),img=k=>location.origin+'/assets/kilometru-'+k+'.webp';
@@ -1522,7 +1585,7 @@ function matchedCoverRender(b,d,p,mini=false){
  const copy='<span class="mc-copy">'+(category?'<span class="mc-category"'+coverTextAttrs(d,'coverCategory')+'>'+esc(category)+'</span>':'')+'<strong class="mc-title"'+coverTextAttrs(d,'coverTitle')+'>'+esc(rawTitle)+'</strong>'+(rawSub&&rawSub!==rawTitle?'<span class="mc-sub"'+coverTextAttrs(d,'coverSubtitle')+'>'+esc(rawSub)+'</span>':'')+(city?'<span class="mc-city"'+coverTextAttrs(d,'coverCity')+'>'+esc(city)+'</span>':'')+'</span>';
  const eclipseLogo=p.id==='cv-eclipse'?'<span class="mc-eclipse-emblem">'+(profileImage(d.logo||b.logo,'mc-eclipse-logo',b.name)||'<span>'+esc(b.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join(''))+'</span>')+'</span>':'';
  const refSeal='<span class="rc-seal">'+(profileImage(d.logo||b.logo,'rc-logo',b.name)||'<span>'+esc(b.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join(''))+'</span>')+'</span>';
- const luxuryCover=({'paralel':image+copy,'carte':copy+image,'counterpoint':copy+image,'kilometru':'<span class="km-cover-view">'+image+'<span class="km-lane" aria-hidden="true"></span></span>'+copy,'vitrine':'<span class="vitrine-mat">'+image+'</span>'+copy,'ink-current':copy+'<span class="ink-panes">'+image+'</span>','lightwell':'<span class="lightwell-glazing">'+image+'</span>'+copy,'darkroom':image+(category?'<span class="darkroom-cover-label mc-category"'+coverTextAttrs(d,'coverCategory')+'>'+esc(category)+'</span>':'')+copy,'the-letter':image+copy,'capsule-studio':copy+image,'quadrant-house':copy+image,'orbit-atelier':image+copy,'the-fold':image+copy,'the-dossier':copy+image,'marquee-studio':copy+image,'the-residence':copy+image,'the-index':copy+image,'atelier-magazine':copy+image+refSeal,'heritage-arch':refSeal+copy+image,'nouveau-bento':copy+refSeal+image,'alabaster-glass':image+'<span class="rc-glass">'+refSeal+copy+'</span>','haute-edition':copy+image,'vertigo':image+copy,'opaline':image+copy,'signature-edit':copy+image,'horizon':image+copy,'origami':image+copy,'musee':image+copy,'elan':image+copy})[inside];
+ const luxuryCover=({'ratecard':'<span class="rate-cover-letter">'+copy+'</span>'+(photo?image:''),'ledger-list':(photo?image:'')+'<span class="ledger-cover-copy">'+copy+'</span>','classic-pricelist':(photo?image:'')+'<span class="classic-cover-letterhead">'+copy+'</span>','paralel':image+copy,'carte':copy+image,'counterpoint':copy+image,'kilometru':'<span class="km-cover-view">'+image+'<span class="km-lane" aria-hidden="true"></span></span>'+copy,'vitrine':'<span class="vitrine-mat">'+image+'</span>'+copy,'ink-current':copy+'<span class="ink-panes">'+image+'</span>','lightwell':'<span class="lightwell-glazing">'+image+'</span>'+copy,'darkroom':image+(category?'<span class="darkroom-cover-label mc-category"'+coverTextAttrs(d,'coverCategory')+'>'+esc(category)+'</span>':'')+copy,'the-letter':image+copy,'capsule-studio':copy+image,'quadrant-house':copy+image,'orbit-atelier':image+copy,'the-fold':image+copy,'the-dossier':copy+image,'marquee-studio':copy+image,'the-residence':copy+image,'the-index':copy+image,'atelier-magazine':copy+image+refSeal,'heritage-arch':refSeal+copy+image,'nouveau-bento':copy+refSeal+image,'alabaster-glass':image+'<span class="rc-glass">'+refSeal+copy+'</span>','haute-edition':copy+image,'vertigo':image+copy,'opaline':image+copy,'signature-edit':copy+image,'horizon':image+copy,'origami':image+copy,'musee':image+copy,'elan':image+copy})[inside];
  return '<span class="cover-v3 matched-cover mc-'+esc(p.id)+(mini?' mc-mini':'')+'" data-matching-interior="'+esc(inside)+'" style="'+styleVars(p,d.coverColors)+';--bg:var(--design-bg);--fg:var(--design-ink)">'+(luxuryCover||image+eclipseLogo+copy)+'</span>';
 }
 function cover(b,index,mini=false){if(!b.design||!Object.keys(b.design).length)return originalCover(b,index);const d=normalizedDesign(b.design),p=coverPreset(d.cover);const agencyId=agencyCoverId(p.id);if(agencyId)return agencyCoverRender(b,d,p,agencyId);if(coverInteriorPairs[p.id])return matchedCoverRender(b,d,p,mini);const title=esc(templateCopy(d,'coverTitle',b.name)),category=esc(templateCopy(d,'coverCategory',contentText(b.coverExampleCategory)||text(categories[b.cat]||categories.other))),city=esc(templateCopy(d,'coverCity',b.city||''));const subtitle=templateCopy(d,'coverSubtitle',contentText(b.headline)||'');const sub=subtitle&&subtitle!==templateCopy(d,'coverTitle',b.name)?'<span class="cv-sub"'+coverTextAttrs(d,'coverSubtitle')+'>'+esc(subtitle)+'</span>':'';const name='<strong class="cv-name"'+coverTextAttrs(d,'coverTitle')+'>'+title+'</strong>',cat=category?'<span class="cv-category"'+coverTextAttrs(d,'coverCategory')+'>'+category+'</span>':'',place=city?'<span class="cv-city"'+coverTextAttrs(d,'coverCity')+'>'+city+'</span>':'';const photo='<span class="cv-photo">'+(d.coverImage?'<img src="'+esc(d.coverImage)+'" alt="" '+(mini?'':'loading="lazy"')+'>':art(b.cat))+'</span>';const panel=(parts,cls='')=>'<span class="cv-panel '+cls+'">'+parts+'</span>';let markup;
