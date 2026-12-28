@@ -3724,3 +3724,58 @@ test('Pocket List shows every name and price, expands item actions and retains i
  expect(matches).toEqual(Array.from({length:3},()=>({matching:true,photo:true,title:'MILO PAWS',details:true,noListPhoto:true})));
  verify();
 });
+
+test('admin dashboard is compact and action menus stay inside mobile and desktop layouts',async({page})=>{
+ test.setTimeout(90000);
+ const catalogue=[{...business,items:[]}],verify=await setup(page,{authenticatedRole:'admin',adminCatalogue:catalogue});
+ const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
+ const rpc=(name,json)=>page.route('**/rpc/'+name,r=>r.request().method()==='OPTIONS'?r.fulfill({status:204,headers}):r.fulfill({headers,json}));
+ await rpc('admin_mfa_status',{is_admin:true,required:true,elevated:true,activated:true,factors:[]});
+ await rpc('admin_dashboard',{accounts:{},businesses:{},items:{},traffic:{},campaign_totals:{},recent_audit:[],business_rank:[],controls:{business:true,daily_limit:6},as_of:'2026-12-28T17:30:00Z'});
+ await rpc('admin_accounts',{rows:[{id:business.id,kind:'consumer',label:'Synthetic customer',email:'long-fixture-account@example.invalid',status:'active'}]});
+ await rpc('notification_admin',{enabled:false,opted_in:0,push_devices:0,daily_limit:6,campaigns:[]});
+ await rpc('brosura_ops_health',{pending_inbox:0,pending_push:0,recent_scheduler_failures:0,database_bytes:33*1048576,inbox_batch:250,push_batch:25,worker_enabled:true});
+ await mockSignIn(page,'/admin');
+ const nav=key=>page.locator('[data-action="admin-area"][data-key="'+key+'"]');
+ await expect(page.locator('.admin-dashboard')).toBeVisible();
+ await expect(page.getByText('MFA activă',{exact:true})).toHaveCount(0);
+ await expect(page.locator('.admin-dashboard-nav button')).toHaveCount(8);
+ await expect(page.locator('.admin-dash-actions button').first()).toHaveCSS('font-size','13px');
+ for(const width of [320,390,768,1440]){
+  await page.setViewportSize({width,height:844});
+  for(const section of ['users','businesses']){
+   await nav(section).click();
+   const row=page.locator(section==='users'?'.account-panel article':'.admin-business').first();
+   const menu=row.locator('.account-menu'),summary=menu.locator('summary'),content=menu.locator('.account-menu-content');
+   await expect(summary).toBeVisible();await summary.scrollIntoViewIfNeeded();
+   const before=await row.boundingBox();
+   await summary.click();await expect(content).toBeVisible();
+   const after=await row.boundingBox(),popup=await content.boundingBox();
+   expect(after.width,width+' '+section+' width').toBeCloseTo(before.width,0);
+   expect(after.height,width+' '+section+' height').toBeCloseTo(before.height,0);
+   expect(popup.x,width+' '+section+' left edge').toBeGreaterThanOrEqual(0);
+   expect(popup.x+popup.width,width+' '+section+' right edge').toBeLessThanOrEqual(width+1);
+   if(await page.evaluate(()=>CSS.supports('anchor-scope: --admin-actions'))){expect(popup.y,width+' '+section+' top').toBeGreaterThanOrEqual(0);expect(popup.y+popup.height,width+' '+section+' bottom').toBeLessThanOrEqual(845);}
+   await expect(content.locator('[data-action="admin-account-open-delete"]')).toBeVisible();
+   expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy();
+   if(section==='businesses'){
+    const view=row.locator('.admin-business-heading>.admin-buttons>a');
+    expect(Math.abs((await view.boundingBox()).height-(await summary.boundingBox()).height)).toBeLessThanOrEqual(1);
+   }
+   await summary.click();
+  }
+  await nav('control').click();
+  const refresh=page.locator('[data-action="admin-ops-refresh"]'),metrics=refresh.locator('xpath=../following-sibling::div[contains(@class,"admin-dash-metrics")]');
+  await expect(metrics).toBeVisible();
+  await expect(page.locator('#notice-settings')).toBeVisible();
+  // Read both rectangles together after both independent data loads settle.
+  await expect.poll(()=>page.evaluate(()=>{
+   const button=document.querySelector('[data-action="admin-ops-refresh"]');
+   const grid=button?.closest('.admin-dash-section')?.querySelector('.admin-dash-metrics');
+   return button&&grid?grid.getBoundingClientRect().top-button.getBoundingClientRect().bottom:-1;
+  })).toBeGreaterThanOrEqual(8);
+  expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy();
+  await nav('overview').click();
+ }
+ verify();
+});

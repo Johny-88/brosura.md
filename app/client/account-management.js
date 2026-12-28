@@ -2,47 +2,10 @@
 // Keep the public catalogue's stylesheet unchanged.
 function loadAccountStyles(){
  if(document.getElementById('account-panel-styles'))return;
- const styles=document.createElement('style');
+ const styles=document.createElement('link');
  styles.id='account-panel-styles';
- styles.textContent=`
-.account-panel {min-width:0;overflow-wrap:anywhere}
-.account-panel .account-bar,.account-panel article,.account-counts{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:14px 0}
-.account-panel article{justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
-.account-panel article>div{min-width:0;flex:1 1 230px}
-.account-panel article small{display:block;line-height:1.65}
-.account-panel .account-bar input,.account-panel select,.account-panel .field input,.account-panel .field textarea{width:100%;min-width:0;max-width:100%;font:inherit;color:inherit;background:var(--paper,#fff);padding:12px;border:1px solid var(--line);border-radius:10px}
-.account-panel .account-bar input{flex:1 1 200px}
-.account-panel .btn{min-width:0;width:auto;min-height:32px;padding:6px 10px;font-size:12px;line-height:1.35;white-space:normal}
-.account-panel .account-bar{gap:7px}.account-panel article>.account-row-actions{gap:6px}
-.account-profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:12px 0}
-.account-profile-grid .field{margin:0}.account-profile-grid input[readonly]{opacity:.8}.account-access-section{border-top:1px solid var(--line);margin-top:24px;padding-top:18px}
-@media(pointer:coarse){.account-panel .btn{min-height:40px}}
-.account-panel .btn[aria-pressed=true]{box-shadow:inset 0 -3px var(--accent);border-color:var(--accent)}
-.account-counts span{border:1px solid var(--line);border-radius:10px;padding:10px}
-.account-panel .account-permanent{border-top:1px solid var(--line);margin-top:24px;padding-top:18px}
-.account-panel .account-danger{background:#a32132;color:#fff;border-color:#a32132}
-.account-panel code{user-select:all;font-size:1rem;font-weight:bold;white-space:nowrap}
-.account-panel article>.account-row-actions{flex:0 1 auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.account-panel .account-danger{background:#a32132;color:#fff;border-color:#a32132}
-.admin-status-mark{display:inline-grid;place-items:center;vertical-align:middle;margin-inline-start:7px;width:18px;height:18px;border-radius:50%;font:700 12px/1 system-ui;color:#fff;background:#64748b;flex-shrink:0}.admin-status-mark[data-status="active"]{background:#168047}.admin-status-mark[data-status="suspended"]{background:#b45309}.admin-status-mark[data-status="paused"]{background:#64748b}.admin-status-mark[data-status="blocked"]{background:#b42335}.admin-status-mark[data-status="pending"]{background:#8b6508}
-.account-panel .btn:disabled{opacity:.55;cursor:default}
-.account-menu{position:relative;text-align:start}
-.account-menu summary{cursor:pointer;list-style:none}
-.account-menu summary::-webkit-details-marker{display:none}
-.account-menu[open]{z-index:2}
-.account-menu-content{position:absolute;inset-inline-end:0;top:calc(100% + 6px);width:max-content;max-width:calc(100vw - 48px);min-width:160px;display:grid;gap:5px;padding:8px;background:var(--paper,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px #0002}
-.account-menu-content button{text-align:start;justify-content:flex-start}
-.account-menu-content hr{width:100%;border:0;border-top:1px solid var(--line);margin:4px 0}
-.account-dialog{width:min(680px,calc(100% - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:20px;border:1px solid var(--line);border-radius:16px;color:inherit;background:var(--paper,#fff)}
-.account-dialog::backdrop{background:#11182790}
-.account-dialog-heading{display:flex;align-items:start;justify-content:space-between;gap:10px;margin-bottom:12px}
-.account-dialog-heading h2{margin:0}
-.account-review{margin:0}
-.account-panel .account-bar label{display:grid;gap:4px;flex:1 1 140px;font-size:13px}
-.account-panel .account-bar select{width:auto}
-.account-audience{margin-top:24px}
-@media(min-width:800px){.admin-dashboard .admin-dashboard-nav{grid-template-columns:repeat(8,minmax(0,1fr))}}
-`;
+ styles.rel='stylesheet';
+ styles.href='/assets/admin-dashboard-v1.css';
  document.head.append(styles);
 }
 let accountView;
@@ -459,5 +422,6 @@ function adminMfaGate(){
   return '<section class="sheet admin-auth-card admin-auth-mfa">'+adminAuthHeading(mfaWords('Autentificare în doi pași','Двухфакторная аутентификация','Two-factor authentication'),p||verified.length?mfaWords('Introdu codul din aplicația Authenticator pentru a continua.','Введите код из приложения Authenticator, чтобы продолжить.','Enter the code from your Authenticator app to continue.'):'')+err+setup+(p||verified.length?choose+'<label class="field">'+mfaWords('Cod de 6 cifre','Шестизначный код','Six-digit code')+'<input id="admin-mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></label>'+btn('verify',mfaWords('Verifică','Проверить','Verify')):btn('begin',mfaWords('Configurează Authenticator','Настроить Authenticator','Set up Authenticator')))+(d.required?'':btn('cancel',mfaWords('Anulează','Отмена','Cancel')))+' <button class="btn secondary" data-action="logout">'+mfaWords('Ieșire','Выход','Sign out')+'</button><p class="muted">'+mfaWords('Păstrează o copie sigură a autentificatorului. Pentru recuperare, folosește consola Supabase autorizată.','Сохраните безопасную копию аутентификатора. Для восстановления используйте авторизованную консоль Supabase.','Keep a secure authenticator backup. For recovery, use the authorized Supabase console.')+'</p></section>';
  }
  const status='<section class="sheet"><p><b>'+ (d.activated&&d.elevated?mfaWords('MFA activă','MFA включена','MFA active'):d.elevated?mfaWords('Confirmă activarea MFA','Подтвердите включение MFA','Confirm MFA activation'):mfaWords('Protejează contul de administrator cu MFA','Защитите аккаунт администратора с MFA','Protect your administrator account with MFA'))+'</b></p>'+err+(d.activated&&d.elevated?'':btn(d.elevated?'activate':'begin',d.elevated?mfaWords('Activează','Включить','Activate'):mfaWords('Configurează MFA','Настроить MFA','Set up MFA')))+'</section>';
- return status+adminDashboard();
+ loadAccountStyles();
+ return (d.activated&&d.elevated&&!s.error?'':status)+adminDashboard();
 }
