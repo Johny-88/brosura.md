@@ -1256,8 +1256,26 @@ test('enrolled administrator cannot open dashboard until second factor is verifi
  await page.route('**/auth/v1/factors/'+id+'/challenge',route=>route.request().method()==='OPTIONS'?route.fulfill({status:204,headers}):route.fulfill({headers,json:{id:'fixture-challenge'}}));
  await page.route('**/auth/v1/factors/'+id+'/verify',route=>{if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});attempts++;if(route.request().postDataJSON().code!=='123456')return route.fulfill({status:422,headers,json:{message:'Invalid code'}});elevated=true;return route.fulfill({headers,json:{access_token:'fixture-elevated',refresh_token:'fixture-refresh',expires_in:3600,user:{id:'77000000-0000-4000-8000-000000000099',email:'fixture@example.invalid'}}})});
  await page.route('**/rpc/admin_mfa_activate',route=>{if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});activated=true;return route.fulfill({headers,json:true})});
+ await page.goto(origin+'/admin');
+ const card=page.locator('.admin-auth-card');
+ const checkCard=async()=>{
+  await expect(card).toBeVisible();
+  await expect(card.locator('.admin-auth-emblem')).toBeVisible();
+  await expect(card).toHaveCSS('max-width','440px');
+  for(const width of [320,390,1440]){
+   await page.setViewportSize({width,height:844});
+   const size=await card.evaluate(el=>{const r=el.getBoundingClientRect();return {width:r.width,left:r.left,right:r.right,viewport:innerWidth,scroll:document.body.scrollWidth}});
+   expect(size.width).toBeLessThanOrEqual(440);
+   expect(Math.abs(size.left-(size.viewport-size.right))).toBeLessThanOrEqual(2);
+   expect(size.scroll).toBeLessThanOrEqual(width);
+  }
+ };
+ await checkCard();
  await mockSignIn(page,'/admin');
  await expect(page.locator('#admin-mfa-code')).toBeVisible();
+ await checkCard();
+ await page.setViewportSize({width:390,height:844});
+ await expect(page.locator('#admin-mfa-code')).toHaveAttribute('autocomplete','one-time-code');
  await expect(page.locator('.admin-dashboard-nav')).toHaveCount(0);
  await page.locator('#admin-mfa-code').fill('111111');await page.locator('[data-action="admin-mfa-verify"]').click();
  await expect(page.locator('[role="alert"]')).toBeVisible();
