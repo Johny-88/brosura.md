@@ -1756,6 +1756,18 @@ test('existing business cover help stays on the template row and does not change
  await toolbar.getByRole('button',{name:'Copertă'}).click();
  await help.click();await expect(modal).toBeVisible();await modal.getByRole('button',{name:'OK',exact:true}).click();
  await expect(modal).toHaveCount(0);
+ await page.locator('.workspace-sub-nav [data-key="images"]').click();
+ const imageHelp=page.locator('.business-cover-heading').getByRole('button',{name:'Ce este coperta?'});
+ for(const width of [320,390,1440]){
+  await page.setViewportSize({width,height:844});await expect(imageHelp).toBeVisible();
+  const aligned=await page.locator('.business-cover-heading').evaluate(el=>{const a=el.querySelector('h3').getBoundingClientRect(),b=el.querySelector('button').getBoundingClientRect(),r=el.getBoundingClientRect();return b.left>=a.right&&Math.abs((a.top+a.bottom-b.top-b.bottom)/2)<2&&b.right<=r.right+1});
+  expect(aligned).toBeTruthy();
+  await imageHelp.click();await expect(modal).toContainText('Când se lansează directorul public Broșura.md');
+  await expect(modal.locator('[data-cover-directory-screenshot]')).toBeVisible();
+  if(width===320)await page.goBack();else await modal.getByRole('button',{name:'OK',exact:true}).click();
+  await expect(modal).toHaveCount(0);await expect(imageHelp).toBeFocused();
+  await expect(page.locator('.business-images-panel')).toBeVisible();
+ }
  expect(ownerWorkspace.actions.filter(a=>['publish','design-save','business'].includes(a))).toEqual([]);verify();
 });
 
