@@ -82,7 +82,7 @@ premiumInteriorCollection.push(['classic-pricelist','Classic List','Listă de pr
 luxuryBatchIds.push('ledger-list');
 premiumInteriorCollection.push(['ledger-list','Ledger','Listă de prețuri cu categorii extensibile','Прайс-лист с раскрывающимися категориями','Price list with expandable categories','Inter,Arial,sans-serif',['#e8eee9','#203a33','#906739','#fffdf8'],'nordic-linen','ledger-list','ledger-list']);
 luxuryBatchIds.push('ratecard');
-premiumInteriorCollection.push(['ratecard','Ratecard','Catalog compact cu prețuri evidențiate în coloana din stânga','Компактный каталог с выделенной колонкой цен слева','Compact catalogue with a dedicated price column on the left',"'Playfair Display',Georgia,serif",['#f3eae7','#542c37','#936133','#fffaf5'],'nordic-linen','ratecard','ratecard']);
+premiumInteriorCollection.push(['ratecard','Pocket List','Toate prețurile la vedere, cu detalii extensibile pentru fiecare poziție','Все цены на виду, с раскрывающимися деталями каждой позиции','All prices in view, with expandable details for each item','Inter,Arial,sans-serif',['#edf0f3','#243649','#9d6c35','#ffffff'],'nordic-linen','ratecard','ratecard']);
 const premiumInteriorMap=Object.fromEntries(premiumInteriorCollection.map(t=>[t[0],{hero:t[8],catalogue:t[9],sample:t[7]}]));
 for(const t of premiumInteriorCollection){designPalettes.push(['premium-'+t[0],...t[6]]);designFamilies.push([t[0],t[1],t[1],t[1],t[5],t[0],t[8],'quiet','airy',true,'premium-'+t[0],t[2],t[3],t[4]])}
 const designPresets=designFamilies.map(f=>({id:f[0],family:f[0],name:()=>tr(f[1],f[2],f[3]),font:f[4],layout:f[5],hero:f[6],heading:f[7],density:f[8],banner:f[9],palette:(designPalettes.find(p=>p[0]===f[10])||designPalettes[0]).slice(1),description:()=>tr(f[11],f[12],f[13])}));
@@ -724,7 +724,7 @@ function premiumProfile(b,p,parts){
  case 'marquee-studio':html='<div class="marquee-title">'+meta+name+sloganMarkup(b)+'</div><div class="marquee-stage"><div class="marquee-visual">'+photo+logo+'</div><div class="marquee-dock">'+contacts+'</div></div>';break;
  case 'residence':html='<div class="residence-brand">'+logo+nameOnly+description+'</div>'+tools;break;
  case 'numbered-index':html='<div class="index-mast"><div class="index-brand">'+meta+name+'</div>'+logo+'</div>'+description+tools+(photo?'<div class="index-banner">'+photo+'</div>':'');break;
- case 'ratecard':html='<div class="rate-mast"><div class="rate-name">'+meta+name+'</div><div class="rate-seal">'+logo+'</div></div><div class="rate-motto">'+sloganMarkup(b)+'</div>'+(photo?'<div class="rate-banner">'+photo+'</div>':'')+'<div class="rate-dock">'+contacts+'</div>';break;
+ case 'ratecard':html='<div class="pocket-mast"><div class="pocket-logo">'+logo+'</div><div class="pocket-identity">'+name+meta+sloganMarkup(b)+'</div></div>'+(photo?'<div class="pocket-banner">'+photo+'</div>':'')+'<div class="pocket-dock">'+contacts+'</div>';break;
  case 'ledger-list':html='<div class="ledger-mast"><div class="ledger-identity">'+meta+name+sloganMarkup(b)+'</div>'+logo+'</div>'+(photo?'<div class="ledger-banner">'+photo+'</div>':'')+'<div class="ledger-dock">'+contacts+'</div>';break;
  case 'classic-pricelist':html='<div class="classic-mast"><div class="classic-signet">'+logo+'</div><div class="classic-mast-title">'+meta+name+sloganMarkup(b)+'</div></div>'+(photo?'<div class="classic-banner">'+photo+'</div>':'')+'<div class="classic-dock">'+contacts+'</div>';break;
  case 'modo':html=(photo?'<div class="modo-hero-photo">'+photo+'</div>':'')+'<div class="modo-brand-plate"><div>'+meta+name+'</div>'+logo+'</div>'+(businessSlogan(b)?'<div class="modo-hero-slogan">'+sloganMarkup(b)+'</div>':'')+'<div class="modo-contacts">'+contacts+'</div>';break;
@@ -832,7 +832,10 @@ function premiumCatalogueItem(b,i,index,mode,parts){
  case 'marquee-studio':html=photo+'<div class="marquee-item-caption">'+details+tools+'</div>';break;
  case 'residence':html=photo+'<div class="residence-item-copy">'+details+tools+'</div>';break;
  case 'numbered-index':html='<div class="index-number">'+num+'</div>'+details+photo+tools;break;
- case 'ratecard':html='<div class="rate-entry"><div class="rate-value">'+price+offerCountdown(i,key,true)+'</div><div class="rate-entry-copy">'+title+copy+'</div></div><div class="rate-entry-tools">'+catalogueTools(actions,visit)+'</div>';break;
+ case 'ratecard':{
+  const scope=JSON.stringify([b.slug,b.filterId||'',i[0]]),open=pocketOpenRows.has(scope)?pocketOpenRows.get(scope):index===0;
+  html='<div class="pocket-row"><h3 class="pocket-title"><button type="button" class="pocket-toggle" data-pocket-toggle="'+esc(scope)+'" aria-expanded="'+open+'"><span class="pocket-chevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></span><span class="pocket-item-name">'+esc(itemName(i))+recommendationBadges(b.design,i[0])+'</span></button></h3><div class="pocket-price">'+price+offerCountdown(i,key,true)+'</div></div><div class="pocket-panel"'+(open?'':' hidden')+'>'+copy+catalogueTools(actions,visit)+'</div>';break;
+ }
  case 'ledger-list':html='<div class="ledger-entry"><div class="ledger-entry-title">'+title+'</div><div class="ledger-entry-price">'+price+offerCountdown(i,key,true)+'</div>'+copy+'</div><div class="ledger-entry-tools">'+catalogueTools(actions,visit)+'</div>';break;
  case 'classic-pricelist':html='<div class="classic-line"><div class="classic-line-name">'+title+copy+'</div><div class="classic-line-price">'+price+offerCountdown(i,key,true)+'</div></div><div class="classic-line-tools">'+catalogueTools(actions,visit)+'</div>';break;
  case 'modo':html=(url?'<div class="modo-item-media">'+photoLink+'</div>':'')+'<div class="modo-item-heading">'+title+'<div class="modo-item-price">'+price+offerCountdown(i,key,true)+'</div></div><div class="modo-item-body">'+copy+tools+'</div>';break;
@@ -1305,10 +1308,19 @@ function ledgerCatalogue(b,items,p){
  }).join('')+'</div>';
 }
 if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('toggle',e=>{const el=e.target;if(!el?.matches?.('details[data-ledger-group]')||!el.isConnected||el.closest('[inert]'))return;if(ledgerOpenGroups.size>=100&&!ledgerOpenGroups.has(el.dataset.ledgerGroup))ledgerOpenGroups.delete(ledgerOpenGroups.keys().next().value);ledgerOpenGroups.set(el.dataset.ledgerGroup,el.open)},true);
+// Keep open states local to the catalogue; no new database fields.
+const pocketOpenRows=new Map();
+if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('click',e=>{
+ const button=e.target.closest?.('[data-pocket-toggle]');if(!button)return;
+ const item=button.closest('.premium-item-ratecard'),panel=item?.querySelector('.pocket-panel');if(!panel)return;
+ const expanded=button.getAttribute('aria-expanded')!=='true';button.setAttribute('aria-expanded',String(expanded));panel.hidden=!expanded;
+ const key=button.dataset.pocketToggle;if(pocketOpenRows.size>=150&&!pocketOpenRows.has(key))pocketOpenRows.delete(pocketOpenRows.keys().next().value);pocketOpenRows.set(key,expanded);
+});
 function ratecardCatalogue(b,items,p){
  const groups=[];for(const item of items){const g=groupOf(item),key=g?.[0]||'other',label=g?groupLabel(g):tr('Altele','Другое','Other'),last=groups[groups.length-1];if(last?.key===key)last.items.push(item);else groups.push({key,label,items:[item]})}
- return '<div class="rate-board">'+groups.map(g=>'<section class="rate-group"><div class="rate-group-heading"><small>'+esc(tr('Preț','Цена','Price'))+'</small><h3>'+esc(g.label)+'</h3></div><div class="rate-rows">'+g.items.map((i,n)=>sigItem(b,i,n,p.id)).join('')+'</div></section>').join('')+'</div>';
+ let offset=0;return '<div class="pocket-list">'+groups.map(g=>'<section class="pocket-group"><div class="pocket-group-heading"><h3>'+esc(g.label)+'</h3><span>'+g.items.length+' '+esc(tr('poziții','позиций','items'))+'</span></div><div class="pocket-rows">'+g.items.map(i=>sigItem(b,i,offset++,p.id)).join('')+'</div></section>').join('')+'</div>';
 }
+
 function premiumCatalogueGrid(b,items,p){
  const mode=premiumInteriorMap[p.id].catalogue;
  if(mode==='ratecard')return ratecardCatalogue(b,items,p);
