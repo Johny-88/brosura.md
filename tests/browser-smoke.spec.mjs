@@ -1296,37 +1296,46 @@ test('normal admin business list displays a red A only for affiliate-referred bu
  verify();
 });
 
-test('account management protects shared logins and distinguishes pending cleanup from completion',async({page})=>{
- const verify=await setup(page,{authenticatedRole:'admin',adminCatalogue:[]});
- const id=business.id,actions=[];
+test('business management confirms the selected account and shows pending cleanup in History',async({page})=>{
+ const record={...business,name:'<b>Demo A</b>',access_status:'active',item_total:0,items:[]};
+ const verify=await setup(page,{authenticatedRole:'admin',adminCatalogue:[record]});
+ const id=record.id,actions=[];
+ const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
  await page.route('**/rpc/admin_accounts',async route=>{
-  const req=route.request(),headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
-  if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
-  const {p_action:a,p_data:p}=req.postDataJSON();actions.push([a,p]);
-  const row={kind:p.kind,id,label:'<b>Demo A</b>',email:'demo@example.invalid',status:'active'};
-  let json={enabled:true,worker:true,rows:[row]};
-  if(a==='preview')json={...row,token:'review-only',challenge:'DELETE 00000011',counts:{items:7},preserve_login:p.kind!=='person',enabled:true,worker:true,blocked:p.kind==='person'?'shared_login':null};
-  if(a==='delete')json={state:'pending'};
-  if(a==='history')json={rows:[{id,kind:'business',action:'delete',state:'pending',reason:'request'}]};
+  if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+  const {p_action:action,p_data:data}=route.request().postDataJSON();
+  actions.push([action,data]);
+  let json={rows:[]};
+  if(action==='preview')json={kind:'business',id,label:record.name,status:'active',token:'review-only',challenge:'DELETE 00000011',
+   counts:{items:7},preserve_login:true,enabled:true,worker:true};
+  if(action==='delete')json={state:'pending'};
+  if(action==='history')json={rows:[{id,kind:'business',target_id:id,action:'delete',state:'pending',reason:'request'}]};
   return route.fulfill({headers,json});
  });
  await mockSignIn(page,'/admin');
- const button=(action,key='')=>page.locator('[data-action="admin-account-'+action+'"]'+(key?'[data-key="'+key+'"]':''));
- await page.locator('[data-action="admin-area"][data-key="accounts"]').click();
- await expect(button('preview')).toBeVisible();
- await button('tab','person').click();await button('preview').click();
- await expect(button('delete')).toHaveCount(0);await expect(button('suspend')).toBeDisabled();
- await button('tab','business').click();await button('preview').click();
- await expect(page.locator('.account-review h2')).toHaveText('<b>Demo A</b>');
- await expect(page.locator('.account-review h2 b')).toHaveCount(0);
- await page.locator('#account-reason').selectOption('request');
- await page.locator('#account-confirm').fill('DELETE WRONG');await button('delete').click();
- expect(actions.filter(([a])=>a==='delete')).toHaveLength(0);
- await page.locator('#account-confirm').fill('DELETE 00000011');
- page.once('dialog',d=>d.accept());await button('delete').click();
- await expect(page.locator('.account-panel [role="status"]')).toContainText('în curs');
- expect(actions.filter(([a])=>a==='delete')).toEqual([['delete',{id,kind:'business',reason:'request',token:'review-only',confirmation:'DELETE 00000011'}]]);
- await button('tab','history').click();await expect(page.locator('.account-panel article')).toContainText('În așteptare');
+ const nav=key=>page.locator('[data-action="admin-area"][data-key="'+key+'"]');
+ const dialog=page.locator('#account-dialog');
+ await expect(nav('accounts')).toHaveCount(0);
+ await nav('businesses').click();
+ await page.locator('.admin-business .account-menu summary').click();
+ await page.locator('[data-action="admin-account-open-delete"]').click();
+ await expect(dialog).toBeVisible();
+ await expect(dialog).toContainText('<b>Demo A</b>');
+ await expect(dialog.locator('small b')).toHaveCount(0);
+ await expect(dialog).toContainText('Celelalte conturi rămân accesibile');
+ const remove=dialog.locator('[data-action="admin-account-delete"]');
+ await dialog.locator('#account-reason').selectOption('request');
+ await dialog.locator('#account-confirm').fill('DELETE WRONG');await remove.click();
+ expect(actions.filter(([action])=>action==='delete')).toHaveLength(0);
+ await dialog.locator('#account-confirm').fill('DELETE 00000011');
+ page.once('dialog',d=>d.accept());await remove.click();
+ await expect(dialog).toHaveCount(0);
+ expect(actions.filter(([action])=>action==='delete')).toEqual([['delete',{id,kind:'business',reason:'request',token:'review-only',confirmation:'DELETE 00000011'}]]);
+ await nav('history').click();await expect(page.locator('.account-panel article')).toContainText('În așteptare');
+ await page.locator('#account-kind').selectOption('business');
+ await page.locator('#account-directory-search button').click();
+ await expect(page.locator('.account-panel article')).toContainText('În așteptare');
+ await expect(page.locator('#account-kind')).toHaveValue('business');
  expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy();verify();
 });
 
@@ -1339,8 +1348,26 @@ test('enrolled administrator cannot open dashboard until second factor is verifi
  await page.route('**/auth/v1/factors/'+id+'/challenge',route=>route.request().method()==='OPTIONS'?route.fulfill({status:204,headers}):route.fulfill({headers,json:{id:'fixture-challenge'}}));
  await page.route('**/auth/v1/factors/'+id+'/verify',route=>{if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});attempts++;if(route.request().postDataJSON().code!=='123456')return route.fulfill({status:422,headers,json:{message:'Invalid code'}});elevated=true;return route.fulfill({headers,json:{access_token:'fixture-elevated',refresh_token:'fixture-refresh',expires_in:3600,user:{id:'77000000-0000-4000-8000-000000000099',email:'fixture@example.invalid'}}})});
  await page.route('**/rpc/admin_mfa_activate',route=>{if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});activated=true;return route.fulfill({headers,json:true})});
+ await page.goto(origin+'/admin');
+ const card=page.locator('.admin-auth-card');
+ const checkCard=async()=>{
+  await expect(card).toBeVisible();
+  await expect(card.locator('.admin-auth-emblem')).toBeVisible();
+  await expect(card).toHaveCSS('max-width','440px');
+  for(const width of [320,390,1440]){
+   await page.setViewportSize({width,height:844});
+   const size=await card.evaluate(el=>{const r=el.getBoundingClientRect();return {width:r.width,left:r.left,right:r.right,viewport:innerWidth,scroll:document.body.scrollWidth}});
+   expect(size.width).toBeLessThanOrEqual(440);
+   expect(Math.abs(size.left-(size.viewport-size.right))).toBeLessThanOrEqual(2);
+   expect(size.scroll).toBeLessThanOrEqual(width);
+  }
+ };
+ await checkCard();
  await mockSignIn(page,'/admin');
  await expect(page.locator('#admin-mfa-code')).toBeVisible();
+ await checkCard();
+ await page.setViewportSize({width:390,height:844});
+ await expect(page.locator('#admin-mfa-code')).toHaveAttribute('autocomplete','one-time-code');
  await expect(page.locator('.admin-dashboard-nav')).toHaveCount(0);
  await page.locator('#admin-mfa-code').fill('111111');await page.locator('[data-action="admin-mfa-verify"]').click();
  await expect(page.locator('[role="alert"]')).toBeVisible();
@@ -1434,37 +1461,54 @@ test('recovery without token never opens a reset form or dashboard',async({page}
  await expect(page.locator('#password-recovery-form')).toHaveCount(0);verify();
 });
 
-test('account management displays direct review shortcuts and confirms permanent block separately',async({page})=>{
+test('Users blocks and unblocks a consumer account from its own record',async({page})=>{
  const verify=await setup(page,{authenticatedRole:'admin',adminCatalogue:[]});
- const id=business.id,actions=[];let status='active';
+ const id=business.id,actions=[];let status='active',releaseInitialList;
+ const initialList=new Promise(resolve=>{releaseInitialList=resolve});
  const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
  await page.route('**/rpc/admin_accounts',async route=>{
   if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
-  const {p_action:a,p_data:p}=route.request().postDataJSON();actions.push([a,p]);
-  const row={kind:p.kind,id,label:'Test account',email:'demo@example.invalid',status};
-  let json={enabled:true,worker:true,email_blocking:true,rows:[row]};
-  if(a==='preview')json={...row,token:'review-only',challenge:'DELETE 00000011',block_challenge:'BLOCK 00000011',can_block:status!=='blocked',can_restore:false,counts:{sessions:2},enabled:true,worker:true,blocked:null};
-  if(a==='block'){status='blocked';json={state:'complete',status}}
+  const {p_action:action,p_data:data}=route.request().postDataJSON();actions.push([action,data]);
+  if(action==='list'&&actions.length===1)await initialList;
+  const row={kind:data.kind,id,label:'Test account',email:'demo@example.invalid',status};
+  let json={enabled:true,worker:true,rows:[row]};
+  if(action==='preview')json={...row,token:'review-only',challenge:'DELETE 00000011',block_challenge:'BLOCK 00000011',
+   can_block:status!=='blocked',can_unblock:status==='blocked',counts:{sessions:2},enabled:true,worker:true,preserve_login:true};
+  if(action==='block'||action==='unblock'){status=action==='block'?'blocked':'active';json={state:'complete',status}}
   return route.fulfill({headers,json});
  });
  await mockSignIn(page,'/admin');
- const button=(action)=>page.locator('[data-action="admin-account-'+action+'"]');
- await page.locator('[data-action="admin-area"][data-key="accounts"]').click();
- await button('tab').filter({hasText:'Conturi personale'}).click();
- await expect(button('preview')).toContainText('gestionează');
- await expect(button('open-status')).toBeVisible();
- await expect(button('open-delete')).toBeVisible();
- await button('open-block').click();
- await expect(page.locator('#account-block-confirm')).toBeFocused();
- await page.locator('#account-reason').selectOption('testing');
- await page.locator('#account-block-confirm').fill('BLOCK WRONG');await button('block').click();
- expect(actions.filter(([a])=>a==='block')).toHaveLength(0);
- await page.locator('#account-block-confirm').fill('BLOCK 00000011');
- page.once('dialog',d=>d.accept());await button('block').click();
- await expect(page.locator('.account-panel article')).toContainText('Blocat permanent');
- await expect(page.locator('.account-panel article .admin-status-mark')).toHaveAttribute('data-status','blocked');
- await expect(button('open-status')).toHaveCount(0);await expect(button('open-block')).toHaveCount(0);
- await expect(button('open-delete')).toBeVisible();verify();
+ await page.setViewportSize({width:390,height:844});
+ const row=page.locator('.account-panel article').filter({hasText:'Test account'});
+ const dialog=page.locator('#account-dialog');
+ const open=async action=>{
+  await row.locator('summary').click();
+  await row.locator('[data-action="admin-account-open-'+action+'"]').click();
+ };
+ await page.locator('[data-action="admin-area"][data-key="users"]').click();
+ await page.locator('#account-query').fill('demo@example.invalid');
+ releaseInitialList();
+ await expect(row).toBeVisible();
+ await expect(page.locator('#account-query')).toHaveValue('demo@example.invalid');
+ await page.locator('#account-directory-search button').click();
+ await open('block');
+ await expect(dialog).toContainText('Utilizatori');
+ await dialog.locator('#account-reason').selectOption('testing');
+ await dialog.locator('#account-confirm').fill('BLOCK WRONG');
+ await dialog.locator('[data-action="admin-account-block"]').click();
+ expect(actions.filter(([action])=>action==='block')).toHaveLength(0);
+ await dialog.locator('#account-confirm').fill('BLOCK 00000011');
+ page.once('dialog',d=>d.accept());await dialog.locator('[data-action="admin-account-block"]').click();
+ await expect(row.locator('.admin-status-mark')).toHaveAttribute('data-status','blocked');
+ await expect(page.locator('#account-query')).toHaveValue('demo@example.invalid');
+ await open('unblock');
+ await dialog.locator('#account-reason').selectOption('testing');
+ page.once('dialog',d=>d.accept());await dialog.locator('[data-action="admin-account-unblock"]').click();
+ await expect(row.locator('.admin-status-mark')).toHaveAttribute('data-status','active');
+ expect(actions.some(([action,data])=>action==='list'&&data.query==='demo@example.invalid')).toBe(true);
+ expect(actions.find(([action])=>action==='block')[1].kind).toBe('consumer');
+ expect(actions.find(([action])=>action==='unblock')[1].kind).toBe('consumer');
+ expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy();verify();
 });
 
 for(const route of ['/cabinet','/business/cabinet']){
@@ -1503,20 +1547,56 @@ test('affiliate banned sign-in shows red error dialog',async({page})=>{
  await page.getByRole('alertdialog').getByRole('button').click();await expect(page.getByRole('alertdialog')).toHaveCount(0);expect(errors).toEqual([]);
 });
 
-test('account directory shows status icons next to names for each account category',async({page})=>{
+test('Notify sends one in-app message from an active consumer record',async({page})=>{
  const verify=await setup(page,{authenticatedRole:'admin',adminCatalogue:[]});
- const states={business:['active','suspended','paused','pending'],person:['active','suspended','blocked'],affiliate:['active','suspended','pending']};
+ const id=business.id,actions=[];
+ const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
+ await page.route('**/rpc/admin_accounts',async route=>{
+  if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+  const {p_action:action,p_data:data}=route.request().postDataJSON();
+  actions.push([action,data]);
+  const account={kind:'consumer',id,label:'Inbox fixture',email:'inbox@example.invalid',status:'active'};
+  const json=action==='preview'?{...account,enabled:true,token:'review-only'}:action==='notify'?{state:'complete'}:{rows:[account]};
+  return route.fulfill({headers,json});
+ });
+ await mockSignIn(page,'/admin');
+ await page.locator('[data-action="admin-area"][data-key="users"]').click();
+ const row=page.locator('.account-panel article').filter({hasText:'Inbox fixture'});
+ await row.locator('summary').click();
+ await row.locator('[data-action="admin-account-open-notify"]').click();
+ const dialog=page.locator('#account-dialog');
+ await expect(dialog).toContainText('Inbox fixture');
+ await dialog.locator('#account-notice-title').fill('Synthetic notice');
+ await dialog.locator('#account-notice-message').fill('One inbox only');
+ page.once('dialog',request=>request.accept());
+ await dialog.locator('[data-action="admin-account-notify"]').click();
+ await expect(page.locator('.account-panel [role="status"]')).toContainText('Notificarea a fost trimisă');
+ expect(actions.filter(([action])=>action==='notify')).toEqual([['notify',{kind:'consumer',id,token:'review-only',title:'Synthetic notice',message:'One inbox only'}]]);
+ verify();
+});
+
+test('Businesses and Users show status icons next to account names',async({page})=>{
+ const businessStatuses=['active','suspended','paused','pending','blocked'];
+ const consumerStatuses=['active','suspended','blocked'];
+ const catalogue=businessStatuses.map((status,i)=>({...business,id:business.id.slice(0,-1)+i,name:'Business '+status,access_status:status,items:[]}));
+ const verify=await setup(page,{authenticatedRole:'admin',adminCatalogue:catalogue});
  await page.route('**/rpc/admin_accounts',async route=>{
   const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
   if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
-  const {p_data:p}=route.request().postDataJSON();return route.fulfill({headers,json:{enabled:true,worker:true,email_blocking:true,rows:(states[p.kind]||[]).map((status,i)=>({kind:p.kind,id:business.id.slice(0,-1)+i,label:'Fixture '+status,email:'fixture@example.invalid',status}))}});
+  expect(route.request().postDataJSON().p_data.kind).toBe('consumer');
+  const rows=consumerStatuses.map((status,i)=>({kind:'consumer',id:business.id.slice(0,-1)+i,label:'Consumer '+status,email:'fixture@example.invalid',status}));
+  return route.fulfill({headers,json:{rows}});
  });
- await mockSignIn(page,'/admin');await page.locator('[data-action="admin-area"][data-key="accounts"]').click();
- for(const [kind,statuses] of Object.entries(states)){
-  if(kind!=='business')await page.locator('[data-action="admin-account-tab"][data-key="'+kind+'"]').click();
-  for(const status of statuses){
-   const mark=page.locator('.account-panel article b .admin-status-mark[data-status="'+status+'"]');await expect(mark).toBeVisible();await expect(mark).toHaveAttribute('aria-label',/\S+/);
-  }
+ await mockSignIn(page,'/admin');
+ await page.locator('[data-action="admin-area"][data-key="businesses"]').click();
+ for(const status of businessStatuses){
+  const mark=page.locator('.admin-business h2 .admin-status-mark[data-status="'+status+'"]');
+  await expect(mark).toBeVisible();await expect(mark).toHaveAttribute('aria-label',/\S+/);
+ }
+ await page.locator('[data-action="admin-area"][data-key="users"]').click();
+ for(const status of consumerStatuses){
+  const mark=page.locator('.account-panel article b .admin-status-mark[data-status="'+status+'"]');
+  await expect(mark).toBeVisible();await expect(mark).toHaveAttribute('aria-label',/\S+/);
  }
  verify();
 });
@@ -1533,18 +1613,20 @@ test('administrator edits profile information without destructive action reason'
   if(a==='edit'){name=p.fields.name;json={state:'complete'}}
   return route.fulfill({headers,json});
  });
- await mockSignIn(page,'/admin');await page.locator('[data-action="admin-area"][data-key="accounts"]').click();
- await page.locator('[data-action="admin-account-tab"][data-key="person"]').click();
- await page.locator('[data-action="admin-account-preview"]').click();
+ await mockSignIn(page,'/admin');await page.locator('[data-action="admin-area"][data-key="users"]').click();
+ await page.locator('.account-panel article summary').click();
+ await page.locator('[data-action="admin-account-edit"]').click();
+ await expect(page.locator('#account-dialog #account-reason')).toHaveCount(0);
  await expect(page.locator('#account-edit-name')).toHaveValue('Initial customer');await expect(page.locator('#account-edit-email')).toHaveAttribute('readonly','');
  await page.locator('#account-edit-name').fill('Corrected customer');await page.locator('#account-edit-language').selectOption('en');
  await page.locator('[data-action="admin-account-save"]').click();await expect(page.locator('.account-panel article')).toContainText('Corrected customer');
- expect(actions.filter(([a])=>a==='edit')).toEqual([['edit',{kind:'person',id,token:'review-only',fields:{name:'Corrected customer',language:'en'}}]]);verify();
+ expect(actions.filter(([a])=>a==='edit')).toEqual([['edit',{kind:'consumer',id,token:'review-only',fields:{name:'Corrected customer',language:'en'}}]]);verify();
 });
 
 test('affiliate admin verifies existing authenticator on the same page and gates privileged data',async({page})=>{
  const {portalHtml,portalScript,portalCss}=await import('../api/affiliate-portal.mjs');
  const id='77000000-0000-4000-8000-000000000077',uid='77000000-0000-4000-8000-000000000099';
+ const account={id:'77000000-0000-4000-8000-000000000123',display_name:'Affiliate fixture',status:'active'};
  let elevated=false,attempts=0,privileged=0,redirects=0;
  await page.addInitScript(({uid})=>{for(const key of ['brosura-auth-v1','brosura-affiliate-auth-v1'])localStorage.setItem(key,JSON.stringify({access_token:'fixture',refresh_token:'fixture-refresh',expires_at:4102444800,user:{id:uid}}))},{uid});
  await page.context().route('**/*',async route=>{
@@ -1566,7 +1648,16 @@ test('affiliate admin verifies existing authenticator on the same page and gates
   }
   if(u.pathname.endsWith('/affiliate_portal')){
    privileged++;expect(route.request().headers().authorization).toBe('Bearer elevated-fixture');
-   return route.fulfill({headers,json:route.request().postDataJSON().p_action==='admin_list'?{total:0,accounts:[]}:{is_admin:true,account:null}});
+   return route.fulfill({headers,json:route.request().postDataJSON().p_action==='admin_list'?{total:1,accounts:[account]}:{is_admin:true,account:null}});
+  }
+  if(u.pathname.endsWith('/admin_accounts')){
+   expect(route.request().headers().authorization).toBe('Bearer elevated-fixture');
+   const {p_action,p_data}=route.request().postDataJSON();
+   expect(p_data.kind).toBe('affiliate');expect(p_data.id).toBe(account.id);
+   if(p_action==='preview')return route.fulfill({headers,json:{...account,label:account.display_name,enabled:true,can_block:true,token:'review-only',block_challenge:'BLOCK 00000123'}});
+   expect(p_action).toBe('block');expect(p_data.confirmation).toBe('BLOCK 00000123');
+   account.status='blocked';
+   return route.fulfill({headers,json:{state:'complete',status:account.status}});
   }
   return route.abort();
  });
@@ -1575,8 +1666,18 @@ test('affiliate admin verifies existing authenticator on the same page and gates
  await expect(code).toBeVisible();expect(privileged).toBe(0);expect(redirects).toBe(0);
  await code.fill('111111');await page.getByRole('button',{name:'Verify',exact:true}).click();await expect(page.getByRole('alertdialog')).toContainText('Verification failed');await page.getByRole('alertdialog').getByRole('button').click();expect(privileged).toBe(0);
  await code.fill('123456');await page.getByRole('button',{name:'Verify',exact:true}).click();
- await expect(page.getByText('No affiliates yet. New applications will appear here.')).toBeVisible();
+ await expect(page.getByText(account.display_name)).toBeVisible();
  expect(attempts).toBe(2);expect(privileged).toBe(2);expect(redirects).toBe(0);expect(new URL(page.url()).pathname).toBe('/affiliate-admin');
+ const row=page.getByRole('row').filter({hasText:account.display_name});
+ await row.locator('summary').click();
+ await row.getByRole('button',{name:'Block',exact:true}).click();
+ const dialog=page.getByRole('dialog');
+ await expect(dialog).toContainText(account.id);
+ await dialog.locator('[name="reason"]').selectOption('testing');
+ await dialog.locator('[name="confirmation"]').fill('BLOCK 00000123');
+ page.once('dialog',challenge=>challenge.accept());
+ await dialog.getByRole('button',{name:'Block',exact:true}).click();
+ await expect(row.locator('.admin-status-mark')).toHaveAttribute('data-status','blocked');
 });
 
 test('affiliate referral history shows deleted and suspended business names without deleted-business actions',async({page})=>{

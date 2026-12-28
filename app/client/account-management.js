@@ -10,7 +10,7 @@ function loadAccountStyles(){
 .account-panel article{justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
 .account-panel article>div{min-width:0;flex:1 1 230px}
 .account-panel article small{display:block;line-height:1.65}
-.account-panel .account-bar input,.account-panel select,.account-panel .field input{width:100%;min-width:0;max-width:100%;font:inherit;color:inherit;background:var(--paper,#fff);padding:12px;border:1px solid var(--line);border-radius:10px}
+.account-panel .account-bar input,.account-panel select,.account-panel .field input,.account-panel .field textarea{width:100%;min-width:0;max-width:100%;font:inherit;color:inherit;background:var(--paper,#fff);padding:12px;border:1px solid var(--line);border-radius:10px}
 .account-panel .account-bar input{flex:1 1 200px}
 .account-panel .btn{min-width:0;width:auto;min-height:32px;padding:6px 10px;font-size:12px;line-height:1.35;white-space:normal}
 .account-panel .account-bar{gap:7px}.account-panel article>.account-row-actions{gap:6px}
@@ -26,19 +26,62 @@ function loadAccountStyles(){
 .account-panel .account-danger{background:#a32132;color:#fff;border-color:#a32132}
 .admin-status-mark{display:inline-grid;place-items:center;vertical-align:middle;margin-inline-start:7px;width:18px;height:18px;border-radius:50%;font:700 12px/1 system-ui;color:#fff;background:#64748b;flex-shrink:0}.admin-status-mark[data-status="active"]{background:#168047}.admin-status-mark[data-status="suspended"]{background:#b45309}.admin-status-mark[data-status="paused"]{background:#64748b}.admin-status-mark[data-status="blocked"]{background:#b42335}.admin-status-mark[data-status="pending"]{background:#8b6508}
 .account-panel .btn:disabled{opacity:.55;cursor:default}
+.account-menu{position:relative;text-align:start}
+.account-menu summary{cursor:pointer;list-style:none}
+.account-menu summary::-webkit-details-marker{display:none}
+.account-menu[open]{z-index:2}
+.account-menu-content{position:absolute;inset-inline-end:0;top:calc(100% + 6px);width:max-content;max-width:calc(100vw - 48px);min-width:160px;display:grid;gap:5px;padding:8px;background:var(--paper,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px #0002}
+.account-menu-content button{text-align:start;justify-content:flex-start}
+.account-menu-content hr{width:100%;border:0;border-top:1px solid var(--line);margin:4px 0}
+.account-dialog{width:min(680px,calc(100% - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:20px;border:1px solid var(--line);border-radius:16px;color:inherit;background:var(--paper,#fff)}
+.account-dialog::backdrop{background:#11182790}
+.account-dialog-heading{display:flex;align-items:start;justify-content:space-between;gap:10px;margin-bottom:12px}
+.account-dialog-heading h2{margin:0}
+.account-review{margin:0}
+.account-panel .account-bar label{display:grid;gap:4px;flex:1 1 140px;font-size:13px}
+.account-panel .account-bar select{width:auto}
+.account-audience{margin-top:24px}
 @media(min-width:800px){.admin-dashboard .admin-dashboard-nav{grid-template-columns:repeat(8,minmax(0,1fr))}}
 `;
  document.head.append(styles);
 }
 let accountView;
-function resetAccountPanel(kind='business'){
- accountView={uid:session?.user?.id,kind,offset:0,query:'',rows:null,review:null,busy:false,message:'',error:false};
+let accountViews={};
+function resetAccountPanel(){
+ accountView=null;
+ accountViews={};
 }
+function accountState(kind){
+ const uid=session?.user?.id;
+ if(accountViews[kind]?.uid!==uid||!accountViews[kind]){
+  accountViews[kind]={uid,kind,offset:0,query:'',status:'',order:'',rows:null,review:null,busy:false,message:'',error:false,filters:{},draft:{}};
+ }
+ accountView=accountViews[kind];
+ return accountView;
+}
+function rememberAccountDirectoryInput(event){
+ const field=event.target;
+ if(accountView&&field.form?.id==='account-directory-search'){
+  accountView.draft[field.id.slice('account-'.length)]=field.value;
+ }
+}
+document.addEventListener('input',rememberAccountDirectoryInput);
+document.addEventListener('change',rememberAccountDirectoryInput);
+function accountDirectoryValue(v,key){
+ const applied=['query','status','order'].includes(key)?v[key]:v.filters[key];
+ return v.draft[key]??applied??'';
+}
+const accountRpc=(p_action,p_data={})=>designApi('rpc/admin_accounts','POST','',{p_action,p_data},true,'return=representation',25000);
 function accountText(key){
  const labels={
   business:ad('Afaceri','Компании','Businesses'),person:ad('Conturi personale','Личные аккаунты','Personal logins'),
-  affiliate:ad('Afiliați','Партнёры','Affiliates'),history:ad('Istoric','Журнал','History'),
-  edit:ad('Modificare date','Изменение данных','Profile edit'),save:ad('Salvează modificările','Сохранить изменения','Save changes'),preview:ad('Editează / gestionează','Управление / редактирование','Edit / manage'),block:ad('Blochează e-mailul','Заблокировать e-mail','Block email'),blocked:ad('Blocat permanent','Заблокирован навсегда','Permanently blocked'),suspend:ad('Suspendă','Приостановить','Suspend'),
+  consumer:ad('Utilizatori','Пользователи','Users'),affiliate:ad('Afiliați','Партнёры','Affiliates'),
+  notify:ad('Notifică','Уведомить','Notify'),inbox:ad('Notificări în cont','Уведомления в аккаунте','Account inbox'),
+  history:ad('Istoric','Журнал','History'),view:ad('Vezi datele','Открыть данные','View details'),
+  actions:ad('Acțiuni','Действия','Actions'),unblock:ad('Deblochează','Разблокировать','Unblock'),
+  publish:ad('Publică','Опубликовать','Publish'),unpublish:ad('Retrage publicarea','Снять с публикации','Unpublish'),
+  status:ad('Schimbare de stare','Изменение статуса','Status change'),deleted:ad('Șters','Удалён','Deleted'),
+  edit:ad('Modificare date','Изменение данных','Profile edit'),save:ad('Salvează modificările','Сохранить изменения','Save changes'),preview:ad('Editează / gestionează','Управление / редактирование','Edit / manage'),block:ad('Blochează','Заблокировать','Block'),blocked:ad('Blocat','Заблокирован','Blocked'),suspend:ad('Suspendă','Приостановить','Suspend'),
   restore:ad('Anulează suspendarea','Снять приостановку','Unsuspend'),delete:ad('Șterge definitiv','Удалить навсегда','Permanently delete'),
   active:ad('Activ','Активен','Active'),suspended:ad('Suspendat','Приостановлен','Suspended'),
   pending:ad('În așteptare','Ожидание','Pending'),paused:ad('Pauză','Пауза','Paused'),
@@ -54,6 +97,7 @@ function accountText(key){
   clicks:ad('Clicuri','Переходы','Clicks'),payouts:ad('Plăți','Выплаты','Payouts'),
   devices:ad('Dispozitive','Устройства','Devices'),sessions:ad('Sesiuni','Сеансы','Sessions'),
   administrator:ad('Cont de administrator protejat.','Аккаунт администратора защищён.','Administrator login protected.'),
+  identity_restricted:ad('Autentificarea are o restricție existentă.','Действует ограничение входа.','The login has an existing restriction.'),
   shared_login:ad('Gestionează mai întâi afacerile și rolurile de afiliat.','Сначала проверьте компании и партнёрские роли.','Resolve business and affiliate roles first.'),
   settlement:ad('Rezolvă soldul, plățile sau abonamentul extern înainte de ștergere.','Сначала урегулируйте баланс, выплаты или внешнюю подписку.','Resolve balances, payouts or external subscriptions before deletion.'),
   files:ad('Verifică fișierele contului.','Проверьте файлы аккаунта.','Resolve owned files before deletion.'),
@@ -79,100 +123,217 @@ function accountProfile(p){
  const v=accountView,d=p.details;if(!d)return '';
  const label=(ro,ru,en)=>ad(ro,ru,en);
  const field=(key,title,value,readonly=false,max=120)=>'<label class="field">'+esc(title)+'<input id="account-edit-'+key+'" value="'+esc(String(value??''))+'" maxlength="'+max+'"'+(readonly?' readonly':'')+'></label>';
- const editable=p.can_edit===true;
+ const editable=p.can_edit===true&&v.reviewMode==='edit';
  const name=field('name',p.kind==='business'?label('Numele afacerii','Название компании','Business name'):label('Nume','Имя','Name'),d.name,!editable,p.kind==='business'?100:120);
  const email=field('email',label('E-mail de autentificare (doar citire)','E-mail для входа (только чтение)','Login email (read only)'),d.email,true);
  const phone=field('phone',label('Telefon titular (doar citire)','Телефон владельца (только чтение)','Account phone (read only)'),d.phone,true);
- const langField=p.kind==='person'?'<label class="field">'+label('Limba','Язык','Language')+'<select id="account-edit-language" '+(editable?'':'disabled')+'>'+[['ro','Română'],['ru','Русский'],['en','English']].map(([k,l])=>'<option value="'+k+'" '+(d.language===k?'selected':'')+'>'+l+'</option>').join('')+'</select></label>':'';
+ const langField=['person','consumer'].includes(p.kind)?'<label class="field">'+label('Limba','Язык','Language')+'<select id="account-edit-language" '+(editable?'':'disabled')+'>'+[['ro','Română'],['ru','Русский'],['en','English']].map(([k,l])=>'<option value="'+k+'" '+(d.language===k?'selected':'')+'>'+l+'</option>').join('')+'</select></label>':'';
  const business=p.kind==='business'?field('city',label('Localitate','Город','City'),d.city,!editable,100)+field('business-phone',label('Telefon public (doar citire)','Публичный телефон (только чтение)','Public phone (read only)'),d.business_phone,true)+field('slug',label('Adresă broșură','Адрес брошюры','Brochure address'),d.slug,true):'';
  const affiliate=p.kind==='affiliate'?field('referral-code',label('Cod de recomandare','Реферальный код','Referral code'),d.referral_code,true):'';
  return '<section class="account-profile"><h3>'+label('Informații cont','Данные аккаунта','Account information')+'</h3><div class="account-profile-grid">'+name+email+phone+langField+business+affiliate+field('created',label('Creat la','Дата создания','Created'),d.created_at?adminDate(d.created_at):'—',true)+field('confirmed',label('E-mail confirmat','E-mail подтверждён','Email confirmed'),d.confirmed?label('Da','Да','Yes'):label('Nu','Нет','No'),true)+'</div>'+
   (d.draft_conflict?'<p role="alert">'+label('Rezolvă mai întâi modificările de nume sau localitate din schița afacerii.','Сначала устраните конфликт с черновиком компании.','Resolve the business draft name or city changes first.')+'</p>':'')+
   (editable?accountButton('save',p.id,accountText('save'),v.busy):'')+'<p class="muted">'+label('Datele de autentificare, contactele verificate și plățile se gestionează separat.','Данные входа, проверенные контакты и платежи управляются отдельно.','Login credentials, verified contacts and billing are managed separately.')+'</p></section>';
 }
-function accountReview(p){
- const v=accountView;
- const protectedLogin=p.kind==='person'&&(['administrator','shared_login'].includes(p.blocked)||p.id===v.uid);
- const statusAction=p.status==='suspended'?'restore':'suspend';
- const noDelete=protectedLogin||!p.enabled||!!p.blocked||(p.kind==='business'&&!p.worker);
- const canBlock=p.kind==='person'&&p.enabled&&!protectedLogin&&p.can_block===true&&p.status!=='blocked'&&!!p.block_challenge;
- const warning=p.preserve_login?
-  ad('Autentificarea titularului și celelalte roluri se păstrează.','Вход владельца и другие роли сохранятся.','The owner keeps their login and other roles.'):
-  ad('Ștergerea elimină datele personale și accesul la cont.','Удаление уберёт личные данные и доступ к аккаунту.','Deletion removes this login and its personal data.');
- return '<section class="sheet account-review"><h2>'+esc(p.label)+'</h2><small>'+esc(p.id)+' · '+esc(accountText(p.status))+'</small>'+
-  (v.reviewMode==='preview'?accountProfile(p):'')+'<div class="account-access-section"><h3>'+ad('Acces și administrare','Доступ и управление','Access and administration')+'</h3><p>'+warning+'</p><div class="account-counts">'+Object.entries(p.counts).map(([k,n])=>'<span>'+esc(accountText(k))+' <b>'+adminNum(n)+'</b></span>').join('')+'</div>'+
-  (p.blocked?'<p role="alert">'+esc(accountText(p.blocked))+'</p>':'')+
-  '<p>'+ad('Suspendarea păstrează datele. Ștergerea este ireversibilă. Dovezile financiare și de audit necesare se păstrează.','Приостановка сохраняет данные. Удаление необратимо. Необходимые финансовые записи и журнал сохраняются.','Suspension keeps the data. Deletion is permanent. Required financial and audit records are retained.')+'</p>'+
-  '<label class="field">'+ad('Motiv','Причина','Reason')+'<select id="account-reason"><option value="">—</option>'+
-  ['request','duplicate','policy','testing','other'].map(k=>'<option value="'+k+'">'+accountText(k)+'</option>').join('')+'</select></label>'+
-  '<div class="account-bar">'+accountButton('back','',ad('Înapoi','Назад','Back'),v.busy)+
-  (p.status==='blocked'?'':accountButton(statusAction,p.id,accountText(statusAction),v.busy||!p.enabled||protectedLogin||(statusAction==='restore'&&!p.can_restore)))+'</div>'+
-  (p.status==='blocked'?'<p role="status">'+ad('E-mailul rămâne blocat chiar și după ștergerea contului.','E-mail останется заблокированным даже после удаления аккаунта.','The email remains blocked even after account deletion.')+'</p>':'')+
-  (canBlock?'<div class="account-permanent"><h3>'+accountText('block')+'</h3><p>'+ad('Blocarea este permanentă. Sesiunile vor fi revocate, iar aceeași adresă nu va putea fi utilizată pentru un cont nou, nici după ștergere.','Блокировка постоянная. Сеансы будут отозваны, и этот адрес нельзя будет использовать для нового аккаунта даже после удаления.','Blocking is permanent. Sessions are revoked and the same email cannot register again, even after deletion.')+'</p><label class="field">'+ad('Pentru blocare scrie','Для блокировки введите','To block, type')+' <code>'+esc(p.block_challenge)+'</code><input id="account-block-confirm" autocomplete="off" spellcheck="false" autocapitalize="off"></label>'+accountButton('block',p.id,accountText('block'),v.busy)+'</div>':'')+
-  (noDelete?'':'<div class="account-permanent"><label class="field">'+ad('Pentru ștergere scrie','Для удаления введите','To permanently delete, type')+' <code>'+esc(p.challenge)+'</code>'+
-   '<input id="account-confirm" autocomplete="off" spellcheck="false" autocapitalize="off"></label>'+
-   accountButton('delete',p.id,accountText('delete'),v.busy)+'</div>')+'</div></section>';
+function accountRowActions(id,status,extra=''){
+ const text=accountText;
+ const item=(action,label=text(action))=>accountButton(action,id,label,accountView.busy);
+ return '<details class="account-menu"><summary class="btn secondary" aria-label="'+esc(text('actions'))+'">'+esc(text('actions'))+' ▾</summary><div class="account-menu-content">'+
+  item('view')+item('edit')+item('history')+(accountView.kind==='consumer'&&status==='active'?item('open-notify',text('notify')):'')+extra+
+  (status==='blocked'?item('open-unblock',text('unblock')):status==='suspended'?item('open-restore',text('restore')):'')+
+  '<hr>'+(status==='blocked'?'':(status==='suspended'?'':item('open-suspend',text('suspend')))+item('open-block',text('block')))+
+  item('open-delete',text('delete'))+'</div></details>';
 }
-function accountPanel(){
+function accountReview(p){
+ const v=accountView,mode=v.reviewMode;
+ if(mode==='view'||mode==='edit')return accountProfile(p);
+ const protectedLogin=['administrator','identity_restricted'].includes(p.blocked);
+ if(mode==='notify'){
+  const notice=v.noticeDraft;
+  if(!p.enabled||protectedLogin||p.kind!=='consumer'||p.status!=='active')return '<p role="status">'+ad('Notificarea nu este disponibilă.','Уведомление недоступно.','The inbox is unavailable for this account.')+'</p>';
+  return '<p>'+ad('Mesajul va apărea în notificările din contul acestui utilizator.','Сообщение появится в уведомлениях этого пользователя.','The message will appear in this user’s account inbox.')+'</p>'+
+   '<label class="field">'+ad('Titlu','Заголовок','Title')+'<input id="account-notice-title" maxlength="100" value="'+esc(notice?.title||'')+'"></label>'+
+   '<label class="field">'+ad('Mesaj','Сообщение','Message')+'<textarea id="account-notice-message" maxlength="600">'+esc(notice?.message||'')+'</textarea></label>'+
+   accountButton('notify',p.id,ad('Trimite notificarea','Отправить уведомление','Send notification'),v.busy);
+ }
+ const allowed=p.enabled&&!protectedLogin&&({
+  suspend:!['suspended','blocked'].includes(p.status),restore:p.can_restore&&p.status==='suspended',
+  block:p.can_block,unblock:p.can_unblock,delete:!p.blocked&&(p.kind!=='business'||p.worker)
+ })[mode];
+ const challenge=mode==='delete'?p.challenge:mode==='block'?p.block_challenge:'';
+ const reasons=['request','duplicate','policy','testing','other'];
+ return '<div class="account-review">'+
+  (p.blocked?'<p role="status">'+esc(accountText(p.blocked))+'</p>':'')+
+  (p.preserve_login?'<p>'+ad('Acțiunea se aplică acestui cont. Celelalte conturi rămân accesibile.','Действие применяется к выбранному аккаунту. Остальные аккаунты доступны.','This action applies to this account. Other accounts remain accessible.')+'</p>':'')+
+  (mode==='delete'?'<p>'+ad('Ștergerea este ireversibilă.','Удаление необратимо.','Deletion is permanent.')+'</p><div class="account-counts">'+Object.entries(p.counts||{}).map(([k,n])=>'<span>'+esc(accountText(k))+' <b>'+adminNum(n)+'</b></span>').join('')+'</div>':'')+
+  (allowed?'<label class="field">'+ad('Motiv','Причина','Reason')+'<select id="account-reason"><option value="">—</option>'+
+   reasons.map(k=>'<option value="'+k+'">'+esc(accountText(k))+'</option>').join('')+'</select></label>'+
+   (challenge?'<label class="field">'+ad('Pentru confirmare scrie','Для подтверждения введите','To confirm, type')+' <code>'+esc(challenge)+'</code><input id="account-confirm" autocomplete="off" spellcheck="false" autocapitalize="off"></label>':'')+
+   accountButton(mode,p.id,accountText(mode),v.busy):
+   '<p role="status">'+ad('Acțiunea nu este disponibilă pentru acest cont.','Действие недоступно для этого аккаунта.','This action is unavailable for this account.')+'</p>')+'</div>';
+}
+function accountOptions(items,value){
+ return items.map(([key,label])=>'<option value="'+esc(key)+'"'+(key===value?' selected':'')+'>'+esc(label)+'</option>').join('');
+}
+function accountSortOptions(value){
+ return accountOptions([['',ad('Nume A–Z','Имя А–Я','Name A–Z')],['name_desc',ad('Nume Z–A','Имя Я–А','Name Z–A')],['newest',ad('Cele mai noi','Сначала новые','Newest')]],value);
+}
+function accountHistoryRows(rows,compact=false){
+ return rows.map(row=>{
+  const kind=row.kind==='person'?'consumer':row.kind;
+  const fields=value=>Object.entries(value||{}).filter(([k])=>k!=='name_changed'||!Object.hasOwn(value,'name')).map(([k,v])=>k==='status'||k==='channel'?accountText(v):k==='name_changed'?ad('Nume modificat','Имя изменено','Name changed'):
+   k==='published'?(v?accountText('publish'):accountText('unpublish')):String(v)).join(' · ');
+  let link='';
+  if(!compact&&row.is_live&&row.target_id){
+   const label=ad('Deschide contul','Открыть аккаунт','Open account');
+   link=kind==='affiliate'?'<a class="btn secondary" href="/affiliate-admin?lang='+lang+'&account='+encodeURIComponent(row.target_id)+'">'+esc(label)+'</a>':
+    accountButton(kind==='business'?'go-business':'go-consumer',row.target_id,label,accountView.busy);
+  }
+  return '<article><div><b>'+esc(accountText(kind)+' · '+accountText(row.action))+'</b><small>'+esc(row.account_name||row.target_id||row.id)+'</small>'+
+   (row.account_name&&row.target_id?'<small>'+esc(row.target_id)+'</small>':'')+
+   '<small>'+esc(adminDate(row.created_at))+' · '+esc(accountText(row.reason))+'</small>'+
+   '<small>'+esc(ad('Administrator','Администратор','Administrator'))+' · '+esc(row.actor||'—')+'</small>'+
+   (row.previous_value||row.new_value?'<small>'+esc([fields(row.previous_value),fields(row.new_value)].filter(Boolean).join(' → '))+'</small>':'')+
+   '</div><div>'+esc(accountText(row.state))+(row.failure?'<small>'+esc(accountText(row.failure))+' ('+adminNum(row.attempts)+')</small>':'')+
+   (row.state==='failed'?accountButton('retry',row.id,accountText('retry'),accountView.busy):'')+link+'</div></article>';
+ }).join('');
+}
+function accountHistoryFilters(v){
+ const all=ad('Toate','Все','All');
+ const select=(name,label,keys)=>'<label>'+esc(label)+'<select id="account-'+name+'">'+accountOptions(keys.map(k=>[k,k?accountText(k):all]),accountDirectoryValue(v,name))+'</select></label>';
+ const field=(name,label,type)=>'<label>'+esc(label)+'<input id="account-'+name+'" type="'+type+'" value="'+esc(accountDirectoryValue(v,name))+'"></label>';
+ return select('kind',ad('Tip cont','Тип аккаунта','Account type'),['','business','consumer','affiliate'])+
+  select('action',ad('Acțiune','Действие','Action'),['','edit','suspend','restore','block','unblock','delete','notify','publish','unpublish','status'])+
+  field('actor',ad('ID administrator','ID администратора','Administrator ID'),'text')+
+  field('from',ad('De la','С','From'),'date')+field('to',ad('Până la','По','To'),'date')+
+  '<label>'+ad('Ordine','Порядок','Order')+'<select id="account-order">'+accountOptions([['',ad('Cele mai noi','Сначала новые','Newest first')],['oldest',ad('Cele mai vechi','Сначала старые','Oldest first')]],accountDirectoryValue(v,'order'))+'</select></label>';
+}
+function accountPanel(kind){
  loadAccountStyles();
- if(!accountView||accountView.uid!==session?.user?.id)resetAccountPanel();
- const v=accountView,history=v.kind==='history';
- if(!v.rows&&!v.busy&&!v.error)queueMicrotask(()=>{if(v===accountView&&!v.rows&&!v.busy)void accountAction('reload')});
- const nav=['business','person','affiliate','history'].map(k=>accountButton('tab',k,accountText(k),v.busy,k===v.kind)).join('');
- const paging=accountButton('previous','','← '+ad('Anterior','Назад','Previous'),v.busy||!v.offset)+
-  accountButton('next','',ad('Următor','Далее','Next')+' →',v.busy||!v.more);
- const toolbar=history?'':'<div class="account-bar"><input id="account-query" type="search" maxlength="100" aria-label="'+ad('Nume, e-mail sau ID','Имя, почта или ID','Name, email or ID')+'" placeholder="'+ad('Nume, e-mail sau ID','Имя, почта или ID','Name, email or ID')+'" value="'+esc(v.query)+'">'+accountButton('search','',ad('Caută','Поиск','Search'),v.busy)+'</div>';
- const cards=(v.rows||[]).map(row=>history?
-  '<article><div><b>'+esc(accountText(row.kind))+' · '+esc(accountText(row.action))+'</b><small>'+esc(adminDate(row.created_at))+' · '+esc(accountText(row.reason))+'</small><small>'+esc(row.id)+'</small></div><div>'+esc(accountText(row.state))+
-  (row.failure?'<small>'+esc(accountText(row.failure))+' ('+adminNum(row.attempts)+')</small>':'')+(row.state==='failed'?accountButton('retry',row.id,accountText('retry'),v.busy):'')+'</div></article>':
-  '<article><div><b>'+esc(row.label)+adminStatusMark(row.status)+'</b><small>'+esc(row.email)+' · '+esc(accountText(row.status))+'</small><small>'+esc(row.id)+'</small></div>'+'<div class="account-row-actions">'+accountButton('preview',row.id,accountText('preview'),v.busy)+
-  (row.status==='blocked'?'':accountButton('open-status',row.id,accountText(row.status==='suspended'?'restore':'suspend'),v.busy||!v.enabled))+
-  (v.kind==='person'&&v.emailBlocking&&row.status!=='blocked'?accountButton('open-block',row.id,accountText('block'),v.busy||!v.enabled):'')+
-  accountButton('open-delete',row.id,accountText('delete'),v.busy||!v.enabled)+'</div></article>').join('');
- return '<div class="account-panel"><div class="account-bar">'+nav+'</div>'+
-  (!history&&v.rows&&(!v.enabled||(!v.worker&&v.kind==='business'))?'<p role="status">'+ad('Unele acțiuni sunt dezactivate până la verificarea serviciului.','Часть действий отключена до проверки сервиса.','Some actions are disabled until the service is verified.')+'</p>':'')+
-  '<p role="status">'+esc(v.busy?ad('Se verifică…','Проверка…','Checking…'):v.message)+'</p>'+
-  (v.review?accountReview(v.review):toolbar+'<div class="sheet">'+(cards||(!v.busy&&!v.error?adminEmpty():''))+'</div><div class="account-bar">'+paging+'</div>')+'</div>';
+ const v=accountState(kind),history=kind==='history';
+ if(!v.rows&&!v.busy&&!v.error)queueMicrotask(()=>{if(v===accountView&&!v.rows&&!v.busy&&!v.error)void accountAction('reload')});
+ const queryLabel=history?ad('Nume sau ID cont','Имя или ID аккаунта','Account name or ID'):ad('Nume, e-mail sau ID','Имя, почта или ID','Name, email or ID');
+ const statusLabel=ad('Stare cont','Статус аккаунта','Account status');
+ const filters=history?accountHistoryFilters(v):
+  '<label>'+statusLabel+'<select id="account-status">'+accountOptions([['',ad('Toate','Все','All')],...['active','suspended','blocked'].map(k=>[k,accountText(k)])],accountDirectoryValue(v,'status'))+'</select></label>'+
+  '<label>'+ad('Ordine','Порядок','Order')+'<select id="account-order">'+accountSortOptions(accountDirectoryValue(v,'order'))+'</select></label>';
+ const cards=history?accountHistoryRows(v.rows||[]):(v.rows||[]).map(row=>
+  '<article><div><b>'+esc(row.label)+adminStatusMark(row.status)+'</b><small>'+esc(row.email)+' · '+esc(accountText(row.status))+'</small><small>'+esc(row.id)+'</small></div>'+
+  '<div class="account-row-actions">'+accountRowActions(row.id,row.status)+'</div></article>').join('');
+ return '<div class="account-panel"><form id="account-directory-search" class="account-bar"><label>'+queryLabel+
+  '<input id="account-query" type="search" maxlength="120" value="'+esc(accountDirectoryValue(v,'query'))+'"></label>'+filters+
+  '<button class="btn"'+(v.busy?' disabled':'')+'>'+ad('Caută','Поиск','Search')+'</button></form>'+
+  '<p role="status">'+esc(v.busy?ad('Se încarcă…','Загрузка…','Loading…'):v.message)+'</p>'+
+  '<div class="sheet">'+(cards||(!v.busy&&!v.error?adminEmpty():''))+'</div><div class="account-bar">'+
+  accountButton('previous','','← '+ad('Anterior','Назад','Previous'),v.busy||!v.offset)+
+  accountButton('next','',ad('Următor','Далее','Next')+' →',v.busy||!v.more)+'</div></div>';
+}
+function accountOverlay(){
+ const v=accountView;
+ if(!v||!v.review&&!v.individual)return '';
+ const p=v.review,h=v.individual;
+ queueMicrotask(()=>{
+  const dialog=document.getElementById('account-dialog');
+  if(!dialog||dialog.open||v!==accountView)return;
+  dialog.addEventListener('cancel',event=>{event.preventDefault();void accountAction('back')});
+  dialog.showModal();
+ });
+ return '<dialog id="account-dialog" class="account-dialog account-panel" aria-labelledby="account-dialog-title"><div class="account-dialog-heading">'+
+  '<div><h2 id="account-dialog-title">'+esc(accountText(v.reviewMode))+'</h2><small>'+esc(accountText(p?.kind||v.kind)+' · '+(p?.label||h?.name||h?.id))+'</small>'+
+  (p?'<small> · '+esc(p.id)+' · '+esc(accountText(p.status))+'</small>':'')+'</div>'+
+  accountButton('back','',ad('Închide','Закрыть','Close'),v.busy)+'</div>'+
+  (v.message?'<p role="status">'+esc(v.message)+'</p>':'')+
+  (p?accountReview(p):accountHistoryRows(h.rows,true)||adminEmpty())+
+  (h?accountButton('full-history',h.id,ad('Istoric complet','Полная история','Full history'),v.busy):'')+'</dialog>';
 }
 async function accountAction(action,key){
  const v=accountView;
- if(!v||v.busy||!adminAllowed||!session||session.user.id!==v.uid||path()!=='/admin'||adminArea!=='accounts')return;
- if(action==='tab'){resetAccountPanel(key);render();return}
- if(action==='back'){v.review=null;v.message='';render();return}
- const call=(p_action,p_data)=>designApi('rpc/admin_accounts','POST','',{p_action,p_data},true,'return=representation',25000);
- const current=()=>v===accountView&&session?.user?.id===v.uid&&adminAllowed&&adminArea==='accounts'&&path()==='/admin';
- if(action==='search'){v.query=$('#account-query')?.value.trim()||'';v.offset=0}
+ if(!v||v.busy||!adminAllowed||session?.user?.id!==v.uid||path()!=='/admin')return;
+ const current=()=>v===accountView&&session?.user?.id===v.uid&&adminAllowed&&path()==='/admin';
+ const position=window.scrollY;
+ const refresh=()=>{if(current()){render();window.scrollTo(0,position)}};
+ if(action==='back'){v.review=null;v.individual=null;v.noticeDraft=null;v.message='';refresh();return}
+ if(action==='go-business'){adminSearch=key;adminFilter='all';adminCatalogOffset=0;await adminDashboardAction('admin-area','businesses');return}
+ if(action==='go-consumer'){
+  const next=accountState('consumer');next.query=key;next.draft={};next.offset=0;next.status='';next.rows=null;next.error=false;
+  await adminDashboardAction('admin-area','users');return;
+ }
+ if(action==='full-history'){
+  const next=accountState('history');next.query=key;next.draft={};next.offset=0;next.filters={kind:v.kind};next.rows=null;next.error=false;
+  await adminDashboardAction('admin-area','history');return;
+ }
+ if(action==='search'){
+  v.query=$('#account-query')?.value.trim()||'';v.offset=0;v.order=$('#account-order')?.value||'';
+  v.status=$('#account-status')?.value||'';
+  for(const k of ['kind','action','actor','from','to'])v.filters[k]=$('#account-'+k)?.value.trim()||'';
+  v.draft={};
+ }
  if(action==='next'||action==='previous')v.offset=Math.max(0,v.offset+(action==='next'?20:-20));
+ const mode=action.startsWith('open-')?action.slice(5):action;
+ const opening=['view','edit'].includes(action)||action.startsWith('open-');
+ const mutation=['suspend','restore','block','unblock','delete'].includes(action);
+ const editing=action==='save', notifying=action==='notify';
  let body={kind:v.kind,id:key};
- const opening=['open-status','open-block','open-delete'].includes(action);
- const editing=action==='save';
- const mutation=['suspend','restore','delete','block'].includes(action);
- if(editing){const p=v.review;if(!p||p.id!==key||!p.can_edit)return;const name=$('#account-edit-name')?.value.trim();if(!name){toast(ad('Introdu numele.','Введите имя.','Enter a name.'));return}const fields={name};if(p.kind==='person')fields.language=$('#account-edit-language')?.value;if(p.kind==='business')fields.city=$('#account-edit-city')?.value.trim()||'';body={...body,token:p.token,fields};}
+ const p=v.review;
+ if(notifying){
+  if(p?.kind!=='consumer'||p.id!==key||v.reviewMode!=='notify')return;
+  const title=$('#account-notice-title')?.value.trim()||'',message=$('#account-notice-message')?.value.trim()||'';
+  if(!title||!message){
+   toast(ad('Completează titlul și mesajul.','Введите заголовок и сообщение.','Enter a title and message.'));
+   return;
+  }
+  if(!confirm(ad('Trimiți notificarea către ','Отправить уведомление для ','Send this notification to ')+p.label+' ('+p.id+')?'))return;
+  v.noticeDraft={title,message};
+  body={...body,token:p.token,title,message};
+ }
+ if(editing){
+  const name=$('#account-edit-name')?.value.trim();
+  if(!p?.can_edit||p.id!==key||!name){toast(ad('Introdu numele.','Введите имя.','Enter a name.'));return}
+  const fields={name};
+  if(v.kind==='consumer')fields.language=$('#account-edit-language')?.value;
+  if(v.kind==='business')fields.city=$('#account-edit-city')?.value.trim()||'';
+  body={...body,token:p.token,fields};
+ }
  if(mutation){
-  const p=v.review,reason=$('#account-reason')?.value,confirmation=$(action==='block'?'#account-block-confirm':'#account-confirm')?.value;
-  if(!p||p.id!==key||p.kind!==v.kind)return;
-  if(!reason||(action==='delete'&&confirmation!==p.challenge)||(action==='block'&&(!p.can_block||confirmation!==p.block_challenge))){
+  const reason=$('#account-reason')?.value,confirmation=$('#account-confirm')?.value;
+  if(p?.id!==key||!reason||(action==='delete'&&confirmation!==p.challenge)||(action==='block'&&confirmation!==p.block_challenge)){
    toast(ad('Alege motivul și verifică textul de confirmare.','Выберите причину и проверьте подтверждение.','Select a reason and check the confirmation text.'));return
   }
-  if(!confirm(accountText(action)+' — '+p.label+' ('+p.id+')?'))return;
+  if(!confirm(accountText(action)+' · '+accountText(v.kind)+' · '+p.label+' ('+p.id+')?'))return;
   body={...body,token:p.token,reason,confirmation};
  }
- v.busy=true;v.message='';v.error=false;render();
+ v.busy=true;v.message='';v.error=false;refresh();
  try{
-  if(action==='preview'||opening){const review=await call('preview',body);if(current()){v.review=review;v.reviewMode=action}return}
-  if(mutation||editing||action==='retry'){
-   const outcome=await call(editing?'edit':action,body);
-   if(!current())return;
-   v.message=editing?ad('Modificările au fost salvate.','Изменения сохранены.','Changes saved.'):outcome.state==='complete'?ad('Operațiune finalizată.','Операция завершена.','Operation complete.'):
-    ad('Curățarea fișierelor este în curs. Verifică istoricul.','Идёт очистка файлов. Проверьте журнал.','File cleanup pending. Check History.');
-   adminDash=null;adminUserData=null;adminBusinesses=[];adminItems=[];
+  if(opening){const result=await accountRpc('preview',body);if(current()){v.review=result;v.reviewMode=mode;v.noticeDraft=null}return}
+  if(action==='history'){
+   const result=await accountRpc('history',body);
+   if(current()){v.individual={id:key,name:result.rows[0]?.account_name,rows:result.rows.slice(0,5)};v.reviewMode='history'}
+   return;
   }
-  v.review=null;
-  const res=await call(v.kind==='history'?'history':'list',{kind:v.kind,query:v.query,offset:v.offset});
-  if(current()){v.rows=res.rows.slice(0,20);v.more=!!res.more||res.rows.length>20;v.enabled=res.enabled;v.worker=res.worker;v.emailBlocking=res.email_blocking===true}
+  if(mutation||editing||notifying||action==='retry'){
+   const outcome=await accountRpc(editing?'edit':action,body);
+   if(!current())return;
+   v.review=null;v.individual=null;v.noticeDraft=null;
+   v.message=notifying?ad('Notificarea a fost trimisă.','Уведомление отправлено.','Notification sent.'):outcome.state==='complete'?ad('Modificare salvată.','Изменение сохранено.','Change saved.'):
+    ad('Cererea a fost acceptată. Consultă istoricul pentru starea curățării.','Запрос принят. Статус очистки доступен в журнале.','Request accepted. Check History for cleanup status.');
+   if(notifying)return;
+   if(v.kind==='business'){await loadAdminData(true);return}
+  }
+  const options={query:v.query,status:v.status,order:v.order,offset:v.offset,
+   ...(v.kind==='history'?v.filters:{kind:v.kind})};
+  const res=await accountRpc(v.kind==='history'?'history':'list',options);
+  if(!current())return;
+  if(v.offset>0&&!res.rows.length){
+   v.offset=Math.max(0,v.offset-20);
+   const prior=await accountRpc(v.kind==='history'?'history':'list',{...options,offset:v.offset});
+   if(current()){v.rows=prior.rows;v.more=!!prior.more}
+  }else{v.rows=res.rows.slice(0,20);v.more=!!res.more||res.rows.length>20}
  }catch{
-  if(current()){v.error=true;v.review=null;v.rows=null;v.message=ad('Nu s-a putut verifica rezultatul. Verifică istoricul și actualizează pagina.','Не удалось проверить результат. Проверьте журнал и обновите страницу.','Unable to verify the result. Check History and refresh.')}
- }finally{v.busy=false;if(current()){render();if(opening&&v.review){const target=$(action==='open-block'?'#account-block-confirm':action==='open-delete'?'#account-confirm':'#account-reason')||$('#account-reason');target?.focus();target?.scrollIntoView({block:'nearest'});}}}
+  if(current()){
+   v.error=true;
+   if(!notifying){v.review=null;v.individual=null}
+   v.message=ad('Nu s-a putut confirma rezultatul. Actualizează lista și verifică istoricul.','Результат не подтверждён. Обновите список и проверьте журнал.','Unable to confirm the result. Refresh the list and check History.');
+  }
+ }finally{v.busy=false;refresh()}
 }
 
 // Admin chunk only. One bounded snapshot on opening / explicit refresh; no polling.
@@ -287,15 +448,15 @@ function adminMfaGate(){
  if(!adminMfaState||adminMfaState.uid!==session?.user?.id||adminMfaState.token!==session?.access_token)adminMfaReset();
  const s=adminMfaState,d=s.status;
  const btn=(action,label)=>'<button type="button" class="btn secondary" data-action="admin-mfa-'+action+'" '+(s.busy?'disabled':'')+'>'+esc(label)+'</button>';
- const err=s.error?'<p role="alert">'+esc(s.error)+'</p>':'';
- if(!d){if(!s.busy&&!s.error)queueMicrotask(()=>{if(adminMfaCurrent(s)&&!s.status&&!s.busy)void adminMfaAction('status')});return '<section class="sheet"><h2>MFA</h2>'+err+'<p role="status">'+mfaWords('Se verifică protecția contului…','Проверяется защита аккаунта…','Checking account protection…')+'</p>'+btn('status',mfaWords('Reîncearcă','Повторить','Retry'))+' <button class="btn secondary" data-action="logout">'+mfaWords('Ieșire','Выход','Sign out')+'</button></section>'}
+ const err=s.error?'<p role="alert" class="admin-auth-error">'+esc(s.error)+'</p>':'';
+ if(!d){if(!s.busy&&!s.error)queueMicrotask(()=>{if(adminMfaCurrent(s)&&!s.status&&!s.busy)void adminMfaAction('status')});return '<section class="sheet admin-auth-card admin-auth-mfa">'+adminAuthHeading(mfaWords('Verificarea securității','Проверка безопасности','Security verification'))+err+'<p role="status">'+mfaWords('Se verifică protecția contului…','Проверяется защита аккаунта…','Checking account protection…')+'</p>'+btn('status',mfaWords('Reîncearcă','Повторить','Retry'))+' <button class="btn secondary" data-action="logout">'+mfaWords('Ieșire','Выход','Sign out')+'</button></section>'}
  const verified=d.factors.filter(f=>f.status==='verified');
  if(s.setup||d.required&&!d.elevated){
   const p=s.pending;
   const qr=p?.qr?.trim().startsWith('<svg')?'<img width="200" height="200" alt="QR" src="data:image/svg+xml,'+esc(encodeURIComponent(p.qr))+'">':'';
   const setup=p?'<p>'+mfaWords('Scanează codul QR sau adaugă manual cheia în aplicația Authenticator. Nu distribui cheia.','Отсканируйте QR или добавьте ключ вручную. Не передавайте ключ.','Scan the QR or enter the key manually in your authenticator app. Never share the key.')+'</p>'+qr+'<p><code style="overflow-wrap:anywhere;user-select:all">'+esc(p.secret)+'</code></p>':'';
   const choose=verified.length>1&&!p?'<label class="field">'+mfaWords('Dispozitiv','Устройство','Authenticator')+'<select id="admin-mfa-factor">'+verified.map(f=>'<option value="'+esc(f.id)+'">'+esc(f.name||'Authenticator')+'</option>').join('')+'</select></label>':'';
-  return '<section class="sheet"><h2>'+mfaWords('Autentificare în doi pași','Двухфакторная аутентификация','Two-factor authentication')+'</h2>'+err+setup+(p||verified.length?choose+'<label class="field">'+mfaWords('Cod de 6 cifre','Шестизначный код','Six-digit code')+'<input id="admin-mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></label>'+btn('verify',mfaWords('Verifică','Проверить','Verify')):btn('begin',mfaWords('Configurează Authenticator','Настроить Authenticator','Set up Authenticator')))+(d.required?'':btn('cancel',mfaWords('Anulează','Отмена','Cancel')))+' <button class="btn secondary" data-action="logout">'+mfaWords('Ieșire','Выход','Sign out')+'</button><p class="muted">'+mfaWords('Păstrează o copie sigură a autentificatorului. Pentru recuperare, folosește consola Supabase autorizată.','Сохраните безопасную копию аутентификатора. Для восстановления используйте авторизованную консоль Supabase.','Keep a secure authenticator backup. For recovery, use the authorized Supabase console.')+'</p></section>';
+  return '<section class="sheet admin-auth-card admin-auth-mfa">'+adminAuthHeading(mfaWords('Autentificare în doi pași','Двухфакторная аутентификация','Two-factor authentication'),p||verified.length?mfaWords('Introdu codul din aplicația Authenticator pentru a continua.','Введите код из приложения Authenticator, чтобы продолжить.','Enter the code from your Authenticator app to continue.'):'')+err+setup+(p||verified.length?choose+'<label class="field">'+mfaWords('Cod de 6 cifre','Шестизначный код','Six-digit code')+'<input id="admin-mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></label>'+btn('verify',mfaWords('Verifică','Проверить','Verify')):btn('begin',mfaWords('Configurează Authenticator','Настроить Authenticator','Set up Authenticator')))+(d.required?'':btn('cancel',mfaWords('Anulează','Отмена','Cancel')))+' <button class="btn secondary" data-action="logout">'+mfaWords('Ieșire','Выход','Sign out')+'</button><p class="muted">'+mfaWords('Păstrează o copie sigură a autentificatorului. Pentru recuperare, folosește consola Supabase autorizată.','Сохраните безопасную копию аутентификатора. Для восстановления используйте авторизованную консоль Supabase.','Keep a secure authenticator backup. For recovery, use the authorized Supabase console.')+'</p></section>';
  }
  const status='<section class="sheet"><p><b>'+ (d.activated&&d.elevated?mfaWords('MFA activă','MFA включена','MFA active'):d.elevated?mfaWords('Confirmă activarea MFA','Подтвердите включение MFA','Confirm MFA activation'):mfaWords('Protejează contul de administrator cu MFA','Защитите аккаунт администратора с MFA','Protect your administrator account with MFA'))+'</b></p>'+err+(d.activated&&d.elevated?'':btn(d.elevated?'activate':'begin',d.elevated?mfaWords('Activează','Включить','Activate'):mfaWords('Configurează MFA','Настроить MFA','Set up MFA')))+'</section>';
  return status+adminDashboard();

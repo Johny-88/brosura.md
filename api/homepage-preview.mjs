@@ -1,3 +1,4 @@
+import {indexingSite} from '../lib/indexing-site.mjs';
 import {previewConfig} from '../lib/preview-environment.mjs';
 import {homeSeo,injectSeo,publicLocale,prelaunchRobots} from '../lib/public-seo.mjs';
 import {buildApplication} from '../lib/application-assets.mjs';
@@ -28,6 +29,7 @@ export default async function handler(req,res){
  if(!['GET','HEAD'].includes(req.method)){res.setHeader('Allow','GET, HEAD');return res.status(405).end();}
  const url=new URL(req.url,'https://brosura.md');const locale=publicLocale(req.query?.lang??url.searchParams.get('lang'));const mode=req.query?.mode||url.searchParams.get('mode');const code=req.query?.code||url.searchParams.get('code');
  const host=(req.headers.host||'').split(':')[0].toLowerCase();
+ const {released:indexing}=indexingSite(host,{preview});
  const isPreviewBusiness=mode==='marketing'&&preview&&host.endsWith('.vercel.app');
  const isBusiness=(!preview&&host===new URL(businessOrigin).hostname)||isPreviewBusiness;
  const isHome=mode==='home'||mode==='marketing';
@@ -50,7 +52,7 @@ export default async function handler(req,res){
    if(state.paused&&!state.allowed)return res.status(200).send(holding());
    let html=shell??=buildApplication(preview).html,seo;
    if(isBusiness){
-    seo=homeSeo(isPreviewBusiness?preview.origin:businessOrigin,locale,{kind:'marketing',path:isPreviewBusiness?'/business':'/'});
+    seo=homeSeo(isPreviewBusiness?preview.origin:businessOrigin,locale,{kind:'marketing',path:isPreviewBusiness?'/business':'/',indexing});
     if(!marketingPages.has(locale))marketingPages.set(locale,renderBusinessLanding(preview,locale));
     html=injectHomePage(html,marketingPages.get(locale));
     res.setHeader('X-Brosura-Render','server-business');
@@ -59,11 +61,12 @@ export default async function handler(req,res){
     try{
      data=await loadFirstDiscovery({url:preview?.url||'https://eyzcrtrnpngixcpdvzlg.supabase.co',key:KEY,labels:discoveryLabels(preview)});
     }catch{}
-    seo=homeSeo(directoryOrigin,locale,{restricted:state.paused,businesses:data?.businesses||[]});
+    seo=homeSeo(directoryOrigin,locale,{restricted:state.paused,businesses:data?.businesses||[],indexing});
     html=injectHomePage(html,renderDiscoveryPage(data,preview,locale),data);
     res.setHeader('X-Brosura-Render',data?'server-discovery':'client-fallback');
    }
    const initial=state.paused?'preview':'live';
+   res.setHeader('X-Robots-Tag',seo.robots);
    if(req.method==='HEAD')return res.status(200).end();
    html=injectSeo(html,seo);
    return res.status(200).send(html.replace('<head>','<head><meta name="brosura-homepage-gate" content="'+initial+'">'));

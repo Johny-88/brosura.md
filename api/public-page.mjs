@@ -1,3 +1,4 @@
+import {indexingSite} from '../lib/indexing-site.mjs';
 import {previewConfig} from '../lib/preview-environment.mjs';
 import {buildApplication,readClientSource} from '../lib/application-assets.mjs';
 import {renderPublicPage,injectPublicPage} from '../lib/public-renderer.mjs';
@@ -19,6 +20,7 @@ export default async function handler(req,res){
  if(!['GET','HEAD'].includes(req.method)){res.setHeader('Allow','GET, HEAD');return res.status(405).end()}
  const u=new URL(req.url,'https://brosura.md'),raw=req.query?.route??u.searchParams.get('route'),mode=req.query?.mode??u.searchParams.get('mode');
  const host=(req.headers.host||'').split(':')[0].toLowerCase();
+ const indexing=indexingSite(host,{preview}).released&&host==='brosura.md';
  const route=typeof raw==='string'?raw.replace(/^\//,'').replace(/\/$/,''):'';
  const path='/'+route,segments=route.split('/'),slug=segments[0],asData=mode==='data',locale=publicLocale(req.query?.lang??u.searchParams.get('lang'));
  const localizedShell=shell.replace('<html lang="ro">','<html lang="'+locale+'">');
@@ -46,8 +48,8 @@ export default async function handler(req,res){
    // Missing item responses never expose sibling product data in the seed.
    const seed={path,businesses:rendered.found?businesses:[],items:rendered.found?items:[]};
    const document=injectPublicPage(localizedShell,rendered,seed);
-   const seo=publicSeo({origin:preview?.origin||'https://brosura.md',path,business:businesses[0],items,rendered,locale,now});
-   return {found:rendered.found,body:injectSeo(document,seo),validUntil:rendered.found?nextPublicOfferExpiry(items,now):Infinity};
+   const seo=publicSeo({origin:preview?.origin||'https://brosura.md',path,business:businesses[0],items,rendered,locale,now,indexing});
+   return {found:rendered.found,body:injectSeo(document,seo),robots:seo?.robots,validUntil:rendered.found?nextPublicOfferExpiry(items,now):Infinity};
   };
   let page=renderDocument(Date.now());
   const afterRender=Date.now();
@@ -55,6 +57,7 @@ export default async function handler(req,res){
   if(Date.now()>=page.validUntil)throw Error('Offer expired during render');
   res.setHeader('X-Brosura-Render','server');
   if(page.found){
+   if(page.robots)res.setHeader('X-Robots-Tag',page.robots);
    const h=publicCdnPolicy(req,{preview:!!preview,id:businesses[0]?.id,validUntil:page.validUntil});
    if(h)for(const [k,v] of Object.entries(h))res.setHeader(k,v);
   }

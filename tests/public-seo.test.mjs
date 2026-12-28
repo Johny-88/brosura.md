@@ -75,13 +75,17 @@ test('safe HTML metadata, JSON-LD and noindex preserved',()=>{
  assert(html.includes('noindex,nofollow'));assert(!html.includes('<script>alert(1)</script>'));assert(!html.includes('javascript:alert(1)'));assert(html.includes('application/ld+json'));assert(html.includes(origin+'/fixture'));
  assert.equal(homeSeo(origin).canonical,origin+'/');
 });
-test('sitemap index splits oversized shard, preserves absolute canonical URLs',()=>{
- const index=sitemapIndex(origin,[{kind:'item',prefix:'77',count:20001}]);
- assert(index.includes('/sitemap-item-77-3.xml'));assert(index.includes('/sitemap-home.xml'));assert(!index.includes('/sitemap-item-77-4.xml'));
+test('sitemap index splits brochure inventory, preserving only canonical paths',()=>{
+ const index=sitemapIndex(origin,[{kind:'business',prefix:'77',count:9},{kind:'item',prefix:'41',count:20001}]);
+ assert(index.includes('/sitemap-catalogue-77-3.xml'));
+ assert(index.includes('/sitemap-home.xml'));
+ assert(!index.includes('/sitemap-catalogue-77-4.xml'));
+ assert(!index.includes('/sitemap-catalogue-41-'));
  const page=sitemapPage(origin,['/fixture','/fixture/'+item.id]);assert(page.includes(origin+'/fixture/'+item.id));
- assert.throws(()=>sitemapPage(origin,['/fixture','/fixture']));assert.throws(()=>sitemapPage(origin,['/evil?x=1']));
+ assert.throws(()=>sitemapPage(origin,['/fixture','/fixture']));
+ assert.throws(()=>sitemapPage(origin,['/evil?x=1']));
  assert.throws(()=>sitemapIndex(origin,[{kind:'item',prefix:'zz',count:1}]));
- assert.equal(sitemapRoute('item-77-3').page,3);assert.equal(sitemapRoute('item-77-0'),null);
+ assert.equal(sitemapRoute('catalogue-77-3').page,3);assert.equal(sitemapRoute('catalogue-77-0'),null);
 });
 
 test('home website and organization graph, truthful item and category breadcrumbs',()=>{
