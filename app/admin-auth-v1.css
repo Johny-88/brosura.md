@@ -1,0 +1,35 @@
+/* Administration: a compact, branded authentication card. No shared form rules. */
+.sheet.admin-auth-card {
+  width:100%;max-width:440px;margin:clamp(16px,5vh,48px) auto 24px;
+  padding:clamp(22px,5vw,36px);border-radius:20px;
+  border:1px solid var(--line);border-top:3px solid #ad8b54;
+  background:var(--white);box-shadow:0 16px 48px #3225170d;
+  text-align:left;overflow-wrap:anywhere;
+}
+.admin-auth-card .admin-auth-heading{text-align:center;margin-bottom:24px}
+.admin-auth-card .admin-auth-emblem{display:block;width:56px;height:56px;object-fit:contain;margin:0 auto 12px}
+.admin-auth-card .admin-auth-kicker{display:block;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#826332;margin-bottom:10px}
+.admin-auth-card .admin-auth-heading h2{font-size:clamp(25px,5vw,32px);line-height:1.15;letter-spacing:-.035em;margin:0}
+.admin-auth-card .admin-auth-heading p{font-size:14px;line-height:1.55;margin:10px 0 0}
+.admin-auth-card .field{font-size:13px;font-weight:600;gap:8px;margin:16px 0;color:var(--ink)}
+.admin-auth-card .field input,.admin-auth-card .field select{min-height:48px;padding:12px 14px;border-radius:10px;background:var(--paper);font-size:16px;min-width:0}
+.admin-auth-card .btn{width:100%;min-height:46px;border-radius:10px}
+.admin-auth-card #auth-form>.btn,
+.admin-auth-card [data-action="admin-mfa-verify"],
+.admin-auth-card [data-action="admin-mfa-begin"],
+.admin-auth-card [data-action="admin-mfa-status"]{background:var(--accent);color:white;border-color:var(--accent);margin-top:6px}
+.admin-auth-card .btn:disabled{opacity:.55;cursor:wait}
+.admin-auth-card .social-divider{margin-top:22px}
+.admin-auth-card.admin-auth-mfa #admin-mfa-code{max-width:100%;min-height:62px;font-size:26px;font-variant-numeric:tabular-nums;letter-spacing:.38em;text-align:center;padding-left:calc(14px + .38em)}
+.admin-auth-card.admin-auth-mfa [data-action="logout"],
+.admin-auth-card.admin-auth-mfa [data-action="admin-mfa-cancel"]{margin-top:10px}
+.admin-auth-card.admin-auth-mfa>p:not(.admin-auth-error){font-size:14px;margin:12px 0;text-align:center}
+.admin-auth-card.admin-auth-mfa>p.muted{font-size:12px;line-height:1.55;margin:20px 0 0;padding-top:14px;border-top:1px solid var(--line)}
+.admin-auth-card.admin-auth-mfa>img{display:block;width:min(200px,100%);height:auto;margin:14px auto;background:#fff;border-radius:8px}
+.admin-auth-card .admin-auth-error{background:#fff1ef;color:#8d3026;border:1px solid #efc2ba;border-radius:10px;padding:12px;font-size:13px;line-height:1.5;margin:0 0 16px}
+:root[data-theme="dark"] .admin-auth-card .admin-auth-kicker{color:#d6b778}
+:root[data-theme="dark"] .admin-auth-card .admin-auth-error{background:#452d27;color:#ffc6b9;border-color:#8d6456}
+:root[data-theme="dark"] .admin-auth-card #auth-form>.btn,
+:root[data-theme="dark"] .admin-auth-card [data-action="admin-mfa-verify"],
+:root[data-theme="dark"] .admin-auth-card [data-action="admin-mfa-begin"],
+:root[data-theme="dark"] .admin-auth-card [data-action="admin-mfa-status"]{color:#2b1a15}
