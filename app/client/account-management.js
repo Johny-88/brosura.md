@@ -10,7 +10,7 @@ function loadAccountStyles(){
 .account-panel article{justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
 .account-panel article>div{min-width:0;flex:1 1 230px}
 .account-panel article small{display:block;line-height:1.65}
-.account-panel .account-bar input,.account-panel select,.account-panel .field input{width:100%;min-width:0;max-width:100%;font:inherit;color:inherit;background:var(--paper,#fff);padding:12px;border:1px solid var(--line);border-radius:10px}
+.account-panel .account-bar input,.account-panel select,.account-panel .field input,.account-panel .field textarea{width:100%;min-width:0;max-width:100%;font:inherit;color:inherit;background:var(--paper,#fff);padding:12px;border:1px solid var(--line);border-radius:10px}
 .account-panel .account-bar input{flex:1 1 200px}
 .account-panel .btn{min-width:0;width:auto;min-height:32px;padding:6px 10px;font-size:12px;line-height:1.35;white-space:normal}
 .account-panel .account-bar{gap:7px}.account-panel article>.account-row-actions{gap:6px}
@@ -76,6 +76,7 @@ function accountText(key){
  const labels={
   business:ad('Afaceri','Компании','Businesses'),person:ad('Conturi personale','Личные аккаунты','Personal logins'),
   consumer:ad('Utilizatori','Пользователи','Users'),affiliate:ad('Afiliați','Партнёры','Affiliates'),
+  notify:ad('Notifică','Уведомить','Notify'),inbox:ad('Notificări în cont','Уведомления в аккаунте','Account inbox'),
   history:ad('Istoric','Журнал','History'),view:ad('Vezi datele','Открыть данные','View details'),
   actions:ad('Acțiuni','Действия','Actions'),unblock:ad('Deblochează','Разблокировать','Unblock'),
   publish:ad('Publică','Опубликовать','Publish'),unpublish:ad('Retrage publicarea','Снять с публикации','Unpublish'),
@@ -137,7 +138,7 @@ function accountRowActions(id,status,extra=''){
  const text=accountText;
  const item=(action,label=text(action))=>accountButton(action,id,label,accountView.busy);
  return '<details class="account-menu"><summary class="btn secondary" aria-label="'+esc(text('actions'))+'">'+esc(text('actions'))+' ▾</summary><div class="account-menu-content">'+
-  item('view')+item('edit')+item('history')+extra+
+  item('view')+item('edit')+item('history')+(accountView.kind==='consumer'&&status==='active'?item('open-notify',text('notify')):'')+extra+
   (status==='blocked'?item('open-unblock',text('unblock')):status==='suspended'?item('open-restore',text('restore')):'')+
   '<hr>'+(status==='blocked'?'':(status==='suspended'?'':item('open-suspend',text('suspend')))+item('open-block',text('block')))+
   item('open-delete',text('delete'))+'</div></details>';
@@ -146,6 +147,14 @@ function accountReview(p){
  const v=accountView,mode=v.reviewMode;
  if(mode==='view'||mode==='edit')return accountProfile(p);
  const protectedLogin=['administrator','identity_restricted'].includes(p.blocked);
+ if(mode==='notify'){
+  const notice=v.noticeDraft;
+  if(!p.enabled||protectedLogin||p.kind!=='consumer'||p.status!=='active')return '<p role="status">'+ad('Notificarea nu este disponibilă.','Уведомление недоступно.','The inbox is unavailable for this account.')+'</p>';
+  return '<p>'+ad('Mesajul va apărea în notificările din contul acestui utilizator.','Сообщение появится в уведомлениях этого пользователя.','The message will appear in this user’s account inbox.')+'</p>'+
+   '<label class="field">'+ad('Titlu','Заголовок','Title')+'<input id="account-notice-title" maxlength="100" value="'+esc(notice?.title||'')+'"></label>'+
+   '<label class="field">'+ad('Mesaj','Сообщение','Message')+'<textarea id="account-notice-message" maxlength="600">'+esc(notice?.message||'')+'</textarea></label>'+
+   accountButton('notify',p.id,ad('Trimite notificarea','Отправить уведомление','Send notification'),v.busy);
+ }
  const allowed=p.enabled&&!protectedLogin&&({
   suspend:!['suspended','blocked'].includes(p.status),restore:p.can_restore&&p.status==='suspended',
   block:p.can_block,unblock:p.can_unblock,delete:!p.blocked&&(p.kind!=='business'||p.worker)
@@ -171,7 +180,7 @@ function accountSortOptions(value){
 function accountHistoryRows(rows,compact=false){
  return rows.map(row=>{
   const kind=row.kind==='person'?'consumer':row.kind;
-  const fields=value=>Object.entries(value||{}).map(([k,v])=>k==='status'?accountText(v):k==='name_changed'?ad('Nume modificat','Имя изменено','Name changed'):
+  const fields=value=>Object.entries(value||{}).filter(([k])=>k!=='name_changed'||!Object.hasOwn(value,'name')).map(([k,v])=>k==='status'||k==='channel'?accountText(v):k==='name_changed'?ad('Nume modificat','Имя изменено','Name changed'):
    k==='published'?(v?accountText('publish'):accountText('unpublish')):String(v)).join(' · ');
   let link='';
   if(!compact&&row.is_live&&row.target_id){
@@ -193,7 +202,7 @@ function accountHistoryFilters(v){
  const select=(name,label,keys)=>'<label>'+esc(label)+'<select id="account-'+name+'">'+accountOptions(keys.map(k=>[k,k?accountText(k):all]),accountDirectoryValue(v,name))+'</select></label>';
  const field=(name,label,type)=>'<label>'+esc(label)+'<input id="account-'+name+'" type="'+type+'" value="'+esc(accountDirectoryValue(v,name))+'"></label>';
  return select('kind',ad('Tip cont','Тип аккаунта','Account type'),['','business','consumer','affiliate'])+
-  select('action',ad('Acțiune','Действие','Action'),['','edit','suspend','restore','block','unblock','delete','publish','unpublish','status'])+
+  select('action',ad('Acțiune','Действие','Action'),['','edit','suspend','restore','block','unblock','delete','notify','publish','unpublish','status'])+
   field('actor',ad('ID administrator','ID администратора','Administrator ID'),'text')+
   field('from',ad('De la','С','From'),'date')+field('to',ad('Până la','По','To'),'date')+
   '<label>'+ad('Ordine','Порядок','Order')+'<select id="account-order">'+accountOptions([['',ad('Cele mai noi','Сначала новые','Newest first')],['oldest',ad('Cele mai vechi','Сначала старые','Oldest first')]],accountDirectoryValue(v,'order'))+'</select></label>';
@@ -242,7 +251,7 @@ async function accountAction(action,key){
  const current=()=>v===accountView&&session?.user?.id===v.uid&&adminAllowed&&path()==='/admin';
  const position=window.scrollY;
  const refresh=()=>{if(current()){render();window.scrollTo(0,position)}};
- if(action==='back'){v.review=null;v.individual=null;v.message='';refresh();return}
+ if(action==='back'){v.review=null;v.individual=null;v.noticeDraft=null;v.message='';refresh();return}
  if(action==='go-business'){adminSearch=key;adminFilter='all';adminCatalogOffset=0;await adminDashboardAction('admin-area','businesses');return}
  if(action==='go-consumer'){
   const next=accountState('consumer');next.query=key;next.draft={};next.offset=0;next.status='';next.rows=null;next.error=false;
@@ -262,9 +271,20 @@ async function accountAction(action,key){
  const mode=action.startsWith('open-')?action.slice(5):action;
  const opening=['view','edit'].includes(action)||action.startsWith('open-');
  const mutation=['suspend','restore','block','unblock','delete'].includes(action);
- const editing=action==='save';
+ const editing=action==='save', notifying=action==='notify';
  let body={kind:v.kind,id:key};
  const p=v.review;
+ if(notifying){
+  if(p?.kind!=='consumer'||p.id!==key||v.reviewMode!=='notify')return;
+  const title=$('#account-notice-title')?.value.trim()||'',message=$('#account-notice-message')?.value.trim()||'';
+  if(!title||!message){
+   toast(ad('Completează titlul și mesajul.','Введите заголовок и сообщение.','Enter a title and message.'));
+   return;
+  }
+  if(!confirm(ad('Trimiți notificarea către ','Отправить уведомление для ','Send this notification to ')+p.label+' ('+p.id+')?'))return;
+  v.noticeDraft={title,message};
+  body={...body,token:p.token,title,message};
+ }
  if(editing){
   const name=$('#account-edit-name')?.value.trim();
   if(!p?.can_edit||p.id!==key||!name){toast(ad('Introdu numele.','Введите имя.','Enter a name.'));return}
@@ -283,18 +303,19 @@ async function accountAction(action,key){
  }
  v.busy=true;v.message='';v.error=false;refresh();
  try{
-  if(opening){const result=await accountRpc('preview',body);if(current()){v.review=result;v.reviewMode=mode}return}
+  if(opening){const result=await accountRpc('preview',body);if(current()){v.review=result;v.reviewMode=mode;v.noticeDraft=null}return}
   if(action==='history'){
    const result=await accountRpc('history',body);
    if(current()){v.individual={id:key,name:result.rows[0]?.account_name,rows:result.rows.slice(0,5)};v.reviewMode='history'}
    return;
   }
-  if(mutation||editing||action==='retry'){
+  if(mutation||editing||notifying||action==='retry'){
    const outcome=await accountRpc(editing?'edit':action,body);
    if(!current())return;
-   v.review=null;v.individual=null;
-   v.message=outcome.state==='complete'?ad('Modificare salvată.','Изменение сохранено.','Change saved.'):
+   v.review=null;v.individual=null;v.noticeDraft=null;
+   v.message=notifying?ad('Notificarea a fost trimisă.','Уведомление отправлено.','Notification sent.'):outcome.state==='complete'?ad('Modificare salvată.','Изменение сохранено.','Change saved.'):
     ad('Cererea a fost acceptată. Consultă istoricul pentru starea curățării.','Запрос принят. Статус очистки доступен в журнале.','Request accepted. Check History for cleanup status.');
+   if(notifying)return;
    if(v.kind==='business'){await loadAdminData(true);return}
   }
   const options={query:v.query,status:v.status,order:v.order,offset:v.offset,
@@ -308,7 +329,8 @@ async function accountAction(action,key){
   }else{v.rows=res.rows.slice(0,20);v.more=!!res.more||res.rows.length>20}
  }catch{
   if(current()){
-   v.error=true;v.review=null;v.individual=null;
+   v.error=true;
+   if(!notifying){v.review=null;v.individual=null}
    v.message=ad('Nu s-a putut confirma rezultatul. Actualizează lista și verifică istoricul.','Результат не подтверждён. Обновите список и проверьте журнал.','Unable to confirm the result. Refresh the list and check History.');
   }
  }finally{v.busy=false;refresh()}

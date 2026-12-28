@@ -1464,6 +1464,34 @@ test('affiliate banned sign-in shows red error dialog',async({page})=>{
  await page.getByRole('alertdialog').getByRole('button').click();await expect(page.getByRole('alertdialog')).toHaveCount(0);expect(errors).toEqual([]);
 });
 
+test('Notify sends one in-app message from an active consumer record',async({page})=>{
+ const verify=await setup(page,{authenticatedRole:'admin',adminCatalogue:[]});
+ const id=business.id,actions=[];
+ const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
+ await page.route('**/rpc/admin_accounts',async route=>{
+  if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+  const {p_action:action,p_data:data}=route.request().postDataJSON();
+  actions.push([action,data]);
+  const account={kind:'consumer',id,label:'Inbox fixture',email:'inbox@example.invalid',status:'active'};
+  const json=action==='preview'?{...account,enabled:true,token:'review-only'}:action==='notify'?{state:'complete'}:{rows:[account]};
+  return route.fulfill({headers,json});
+ });
+ await mockSignIn(page,'/admin');
+ await page.locator('[data-action="admin-area"][data-key="users"]').click();
+ const row=page.locator('.account-panel article').filter({hasText:'Inbox fixture'});
+ await row.locator('summary').click();
+ await row.locator('[data-action="admin-account-open-notify"]').click();
+ const dialog=page.locator('#account-dialog');
+ await expect(dialog).toContainText('Inbox fixture');
+ await dialog.locator('#account-notice-title').fill('Synthetic notice');
+ await dialog.locator('#account-notice-message').fill('One inbox only');
+ page.once('dialog',request=>request.accept());
+ await dialog.locator('[data-action="admin-account-notify"]').click();
+ await expect(page.locator('.account-panel [role="status"]')).toContainText('Notificarea a fost trimisă');
+ expect(actions.filter(([action])=>action==='notify')).toEqual([['notify',{kind:'consumer',id,token:'review-only',title:'Synthetic notice',message:'One inbox only'}]]);
+ verify();
+});
+
 test('Businesses and Users show status icons next to account names',async({page})=>{
  const businessStatuses=['active','suspended','paused','pending','blocked'];
  const consumerStatuses=['active','suspended','blocked'];
