@@ -2035,7 +2035,7 @@ for(const width of [390,1440]){
   await expect(page.locator('.landing-hero-copy')).not.toContainText(/\d+ lei/);
   await expect(page.locator('.landing-plan-price strong')).toHaveText('99 lei');
   await expect(page.locator('.landing-plan-price s')).toHaveText('169 lei');
-  await expect(page.locator('.landing-plan-value')).toHaveText('O cafea + un croissant pe lună pentru afacerea ta.');
+  await expect(page.locator('.landing-plan-value')).toHaveText('Cam cât o cafea + un croissant pe lună, pentru afacerea ta.');
   await expect(page.locator('.landing-plan-coffee-art')).toBeVisible();
   const priceComposition=await page.locator('.landing-plan-price-group').evaluate(group=>{
    const bounds=group.getBoundingClientRect(),price=group.querySelector('.landing-plan-price').getBoundingClientRect(),art=group.querySelector('.landing-plan-coffee-art').getBoundingClientRect(),caption=group.querySelector('.landing-plan-value').getBoundingClientRect();
