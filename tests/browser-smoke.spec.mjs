@@ -3779,3 +3779,68 @@ test('admin dashboard is compact and action menus stay inside mobile and desktop
  }
  verify();
 });
+
+test('affiliate administration uses readable responsive records and floating action menus',async({page})=>{
+ test.setTimeout(90000);
+ const {portalHtml,portalScript,portalCss}=await import('../api/affiliate-portal.mjs');
+ const accounts=[
+  {id:'77000000-0000-4000-8000-000000000123',display_name:'Fixture partner one',status:'active',referral_code:'fixture-one',referrals:3,terms:{model:'recurring',rate_bps:2500,paid_months:12},totals:{balance_bani:1800}},
+  {id:'77000000-0000-4000-8000-000000000124',display_name:'Fixture partner two',status:'pending',referrals:0,totals:{balance_bani:0}}
+ ];
+ const data={account:accounts[0],is_admin:true,terms:accounts[0].terms,totals:{balance_bani:1800},referral_count:1,converted_count:1,referrals:[{business_id:'77000000-0000-4000-8000-000000000125',business_name:'Synthetic studio',access_status:'active',paid_months:1,earned_bani:1800}],commissions:[{business_name:'Synthetic studio',service_month:'2026-12',subscription_bani:9900,amount_bani:1800}],payout_requests:[],payouts:[],adjustments:[]};
+ const requests=[];
+ await page.addInitScript(()=>localStorage.setItem('brosura-auth-v1',JSON.stringify({access_token:'fixture',expires_at:4102444800,user:{id:'77000000-0000-4000-8000-000000000099'}})));
+ await page.context().route('**/*',async route=>{
+  const u=new URL(route.request().url());
+  if(u.origin===origin){
+   if(u.searchParams.get('asset')==='js')return route.fulfill({contentType:'application/javascript',body:portalScript});
+   if(u.searchParams.get('asset')==='css')return route.fulfill({contentType:'text/css',body:portalCss});
+   return route.fulfill({contentType:'text/html',body:portalHtml({url:backend,key:env.BROSURA_TEST_SUPABASE_KEY,businessUrl:origin+'/business',lang:u.searchParams.get('lang')},true)});
+  }
+  if(u.origin!==backend)return route.abort();
+  const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, GET, OPTIONS'};
+  if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+  if(u.pathname.endsWith('/admin_mfa_status'))return route.fulfill({headers,json:{is_admin:true,required:true,elevated:true,activated:true,factors:[]}});
+  if(u.pathname.endsWith('/affiliate_click_count'))return route.fulfill({headers,json:7});
+  if(u.pathname.endsWith('/affiliate_link_report'))return route.fulfill({headers,json:{total:1,rows:[{referral_code:'fixture-one',clicks:7,registrations:1,converted:1,commission_bani:1800}],totals:{clicks:7,registrations:1,converted:1,commission_bani:1800}}});
+  if(u.pathname.endsWith('/affiliate_portal')){
+   const {p_action}=route.request().postDataJSON();requests.push(p_action);
+   if(p_action==='admin_list')return route.fulfill({headers,json:{total:2,accounts,pending_payout_count:1,pending_payout_requests:[{affiliate_id:accounts[0].id,display_name:accounts[0].display_name,amount_bani:20000,requested_at:'2026-12-28T17:00:00Z'}]}});
+   return route.fulfill({headers,json:data});
+  }
+  return route.abort();
+ });
+ const row=page.getByRole('row').filter({hasText:accounts[0].display_name,has:page.locator('.affiliate-account-menu')});
+ await page.goto(origin+'/affiliate-admin?lang=ro');
+ await expect(row).toBeVisible();
+ for(const width of [320,390,768,1440]){
+  await page.setViewportSize({width,height:844});
+  const summary=row.locator('summary'),menu=row.locator('.affiliate-account-actions');
+  await summary.scrollIntoViewIfNeeded();
+  const before=await row.boundingBox(),open=await row.getByRole('button',{name:'Deschide',exact:true}).boundingBox();
+  await summary.click();await expect(menu).toBeVisible();
+  const after=await row.boundingBox(),popup=await menu.boundingBox(),trigger=await summary.boundingBox();
+  expect(after.height).toBeCloseTo(before.height,0);expect(after.width).toBeCloseTo(before.width,0);
+  expect(Math.abs(trigger.height-open.height)).toBeLessThanOrEqual(1);
+  expect(popup.x).toBeGreaterThanOrEqual(0);expect(popup.x+popup.width).toBeLessThanOrEqual(width+1);
+  if(await page.evaluate(()=>CSS.supports('anchor-scope: --affiliate-actions'))){expect(popup.y).toBeGreaterThanOrEqual(0);expect(popup.y+popup.height).toBeLessThanOrEqual(845)}
+  await expect(menu.getByRole('button',{name:'Șterge definitiv',exact:true})).toBeVisible();
+  const menuButton=await menu.getByRole('button',{name:'Șterge definitiv',exact:true}).boundingBox();
+  expect(menuButton.width).toBeGreaterThanOrEqual(popup.width-16);
+  expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy();
+  await summary.click();
+ }
+ await page.setViewportSize({width:390,height:844});
+ await row.getByRole('button',{name:'Deschide',exact:true}).click();
+ await expect(page.getByRole('heading',{name:accounts[0].display_name})).toBeVisible();
+ const scope=page.locator('#main>.affiliate-account-menu'),nav=page.locator('nav.tabs');
+ await expect(nav.getByRole('button')).toHaveCount(5);
+ const before=await nav.boundingBox();await scope.locator('summary').click();await expect(scope.locator('.affiliate-account-actions')).toBeVisible();
+ expect((await nav.boundingBox()).y).toBeCloseTo(before.y,0);
+ await scope.locator('summary').click();
+ for(const [label,heading] of [['Afaceri','Afaceri recomandate'],['Rapoarte','Rapoarte'],['Comisioane','Istoric comisioane'],['Plăți','Plăți și ajustări']]){
+  await nav.getByRole('button',{name:label,exact:true}).click();await expect(page.getByRole('heading',{name:heading,exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy();
+ }
+ expect(requests.every(action=>['me','admin_list','admin_detail'].includes(action))).toBeTruthy();
+});
