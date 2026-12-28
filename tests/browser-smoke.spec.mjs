@@ -1214,7 +1214,7 @@ test('normal admin business list displays a red A only for affiliate-referred bu
 });
 
 test('business management confirms the selected account and shows pending cleanup in History',async({page})=>{
- const record={...business,name:'<b>Demo A</b>',access_status:'active',item_total:0,items:[]};
+ const record={...business,name:'<b>Demo A</b>',custom_slug:'current-fixture-url',access_status:'active',item_total:0,items:[]};
  const verify=await setup(page,{authenticatedRole:'admin',adminCatalogue:[record]});
  const id=record.id,actions=[];
  const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
@@ -1224,9 +1224,9 @@ test('business management confirms the selected account and shows pending cleanu
   actions.push([action,data]);
   let json={rows:[]};
   if(action==='preview')json={kind:'business',id,label:record.name,status:'active',token:'review-only',challenge:'DELETE 00000011',
-   counts:{items:7},preserve_login:true,enabled:true,worker:true};
+   counts:{items:7},preserve_login:true,enabled:true,worker:true,details:{name:record.name,slug:record.slug,custom_slug:record.custom_slug}};
   if(action==='delete')json={state:'pending'};
-  if(action==='history')json={rows:[{id,kind:'business',target_id:id,action:'delete',state:'pending',reason:'request'}]};
+  if(action==='history')json={rows:[{id,kind:'business',target_id:id,action:'delete',state:'pending',reason:'request',account_name:record.name,new_value:{status:'deleted'}}]};
   return route.fulfill({headers,json});
  });
  await mockSignIn(page,'/admin');
@@ -1234,7 +1234,13 @@ test('business management confirms the selected account and shows pending cleanu
  const dialog=page.locator('#account-dialog');
  await expect(nav('accounts')).toHaveCount(0);
  await nav('businesses').click();
- await page.locator('.admin-business .account-menu summary').click();
+ const menu=page.locator('.admin-business .account-menu summary');
+ await menu.click();
+ await page.locator('[data-action="admin-account-view"]').click();
+ await expect(dialog.getByLabel('Adresă broșură')).toHaveValue(origin+'/current-fixture-url');
+ await dialog.locator('[data-action="admin-account-back"]').click();
+ await expect(dialog).toHaveCount(0);
+ await menu.click();
  await page.locator('[data-action="admin-account-open-delete"]').click();
  await expect(dialog).toBeVisible();
  await expect(dialog).toContainText('<b>Demo A</b>');
@@ -1248,7 +1254,12 @@ test('business management confirms the selected account and shows pending cleanu
  page.once('dialog',d=>d.accept());await remove.click();
  await expect(dialog).toHaveCount(0);
  expect(actions.filter(([action])=>action==='delete')).toEqual([['delete',{id,kind:'business',reason:'request',token:'review-only',confirmation:'DELETE 00000011'}]]);
- await nav('history').click();await expect(page.locator('.account-panel article')).toContainText('În așteptare');
+ await nav('history').click();
+ const history=page.locator('.account-panel article');
+ await expect(history).toContainText('În așteptare');
+ await expect(history).toContainText(record.name);
+ await expect(history).toContainText(id);
+ await expect(history).toContainText('Șters');
  await page.locator('#account-kind').selectOption('business');
  await page.locator('#account-directory-search button').click();
  await expect(page.locator('.account-panel article')).toContainText('În așteptare');
@@ -1597,9 +1608,10 @@ test('affiliate admin verifies existing authenticator on the same page and gates
  await expect(row.locator('.admin-status-mark')).toHaveAttribute('data-status','blocked');
 });
 
-test('affiliate referral history shows deleted and suspended business names without deleted-business actions',async({page})=>{
+test('affiliate referrals, commissions and reports show the retained business name',async({page})=>{
  const {portalHtml,portalScript,portalCss}=await import('../api/affiliate-portal.mjs');
  const account={id:'77000000-0000-4000-8000-000000000123',display_name:'History Fixture',status:'active',referral_code:'history-fixture'};
+ let linkReports=0;
  const referrals=[{business_id:null,business_name:'Former Studio',archived:true,access_status:'deleted',status_changed_at:'2026-12-14T12:00:00Z',status_reason:'policy',paid_months:1},{business_id:'77000000-0000-4000-8000-000000000124',business_name:'Current Studio',access_status:'suspended',status_changed_at:'2026-12-13T12:00:00Z'}];
  await page.addInitScript(()=>{for(const key of ['brosura-auth-v1','brosura-affiliate-auth-v1'])localStorage.setItem(key,JSON.stringify({access_token:'fixture',expires_at:4102444800}))});
  await page.context().route('**/*',async route=>{
@@ -1614,9 +1626,16 @@ test('affiliate referral history shows deleted and suspended business names with
   if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
   if(u.pathname.endsWith('/admin_mfa_status'))return route.fulfill({headers,json:{is_admin:true,required:true,elevated:true,activated:true,factors:[]}});
   if(u.pathname.endsWith('/affiliate_click_count'))return route.fulfill({headers,json:0});
+  if(u.pathname.endsWith('/affiliate_link_report')){
+   linkReports++;
+   return route.fulfill({headers,json:{rows:[],totals:{}}});
+  }
   if(u.pathname.endsWith('/affiliate_portal')){
-   const {p_action}=route.request().postDataJSON();
-   return route.fulfill({headers,json:p_action==='admin_list'?{total:1,accounts:[account]}:{account,is_admin:true,totals:{},referrals,referral_count:2}});
+   const {p_action,p_data}=route.request().postDataJSON();
+   if(p_action==='admin_list')return route.fulfill({headers,json:{total:1,accounts:[account]}});
+   const businesses=p_data?.offset===50?[{...referrals[0],business_name:'Another Former Studio'}]:referrals;
+   return route.fulfill({headers,json:{account,is_admin:true,totals:{},referrals:businesses,referral_count:51,
+    commissions:[{...referrals[0],service_month:'2026-12-01',amount_bani:12345}]}});
   }
   return route.abort();
  });
@@ -1625,6 +1644,19 @@ test('affiliate referral history shows deleted and suspended business names with
  const former=page.getByRole('row').filter({hasText:'Former Studio (Deleted)'});
  await expect(former).toBeVisible();await expect(former).toContainText('Policy violation');await expect(former.getByRole('button')).toHaveCount(0);
  await expect(page.getByRole('row').filter({hasText:'Current Studio (Suspended)'})).toBeVisible();
+ await page.getByRole('button',{name:'Commissions',exact:true}).click();
+ await expect(former).toBeVisible();
+ await page.getByRole('button',{name:'Reports',exact:true}).click();
+ await expect(former).toBeVisible();
+ await expect.poll(()=>linkReports).toBe(1);
+ const from=page.locator('input[name="from"]');
+ await from.fill('2026-12-01');
+ await page.locator('form').filter({has:from}).locator('button[type="submit"]').click();
+ await expect.poll(()=>linkReports).toBe(2);
+ await page.getByRole('button',{name:'Next',exact:true}).click();
+ await expect(page.getByRole('row').filter({hasText:'Another Former Studio (Deleted)'})).toBeVisible();
+ await expect(from).toHaveValue('2026-12-01');
+ expect(linkReports).toBe(2);
 });
 
 test('product and service share a single photo picker, with checkout just above visibility',async({page})=>{
