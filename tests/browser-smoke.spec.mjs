@@ -1454,20 +1454,28 @@ test('affiliate banned sign-in shows red error dialog',async({page})=>{
  await page.getByRole('alertdialog').getByRole('button').click();await expect(page.getByRole('alertdialog')).toHaveCount(0);expect(errors).toEqual([]);
 });
 
-test('account directory shows status icons next to names for each account category',async({page})=>{
- const verify=await setup(page,{authenticatedRole:'admin',adminCatalogue:[]});
- const states={business:['active','suspended','paused','pending'],person:['active','suspended','blocked'],affiliate:['active','suspended','pending']};
+test('Businesses and Users show status icons next to account names',async({page})=>{
+ const businessStatuses=['active','suspended','paused','pending','blocked'];
+ const consumerStatuses=['active','suspended','blocked'];
+ const catalogue=businessStatuses.map((status,i)=>({...business,id:business.id.slice(0,-1)+i,name:'Business '+status,access_status:status,items:[]}));
+ const verify=await setup(page,{authenticatedRole:'admin',adminCatalogue:catalogue});
  await page.route('**/rpc/admin_accounts',async route=>{
   const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
   if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
-  const {p_data:p}=route.request().postDataJSON();return route.fulfill({headers,json:{enabled:true,worker:true,email_blocking:true,rows:(states[p.kind]||[]).map((status,i)=>({kind:p.kind,id:business.id.slice(0,-1)+i,label:'Fixture '+status,email:'fixture@example.invalid',status}))}});
+  expect(route.request().postDataJSON().p_data.kind).toBe('consumer');
+  const rows=consumerStatuses.map((status,i)=>({kind:'consumer',id:business.id.slice(0,-1)+i,label:'Consumer '+status,email:'fixture@example.invalid',status}));
+  return route.fulfill({headers,json:{rows}});
  });
- await mockSignIn(page,'/admin');await page.locator('[data-action="admin-area"][data-key="accounts"]').click();
- for(const [kind,statuses] of Object.entries(states)){
-  if(kind!=='business')await page.locator('[data-action="admin-account-tab"][data-key="'+kind+'"]').click();
-  for(const status of statuses){
-   const mark=page.locator('.account-panel article b .admin-status-mark[data-status="'+status+'"]');await expect(mark).toBeVisible();await expect(mark).toHaveAttribute('aria-label',/\S+/);
-  }
+ await mockSignIn(page,'/admin');
+ await page.locator('[data-action="admin-area"][data-key="businesses"]').click();
+ for(const status of businessStatuses){
+  const mark=page.locator('.admin-business h2 .admin-status-mark[data-status="'+status+'"]');
+  await expect(mark).toBeVisible();await expect(mark).toHaveAttribute('aria-label',/\S+/);
+ }
+ await page.locator('[data-action="admin-area"][data-key="users"]').click();
+ for(const status of consumerStatuses){
+  const mark=page.locator('.account-panel article b .admin-status-mark[data-status="'+status+'"]');
+  await expect(mark).toBeVisible();await expect(mark).toHaveAttribute('aria-label',/\S+/);
  }
  verify();
 });
@@ -1484,13 +1492,14 @@ test('administrator edits profile information without destructive action reason'
   if(a==='edit'){name=p.fields.name;json={state:'complete'}}
   return route.fulfill({headers,json});
  });
- await mockSignIn(page,'/admin');await page.locator('[data-action="admin-area"][data-key="accounts"]').click();
- await page.locator('[data-action="admin-account-tab"][data-key="person"]').click();
- await page.locator('[data-action="admin-account-preview"]').click();
+ await mockSignIn(page,'/admin');await page.locator('[data-action="admin-area"][data-key="users"]').click();
+ await page.locator('.account-panel article summary').click();
+ await page.locator('[data-action="admin-account-edit"]').click();
+ await expect(page.locator('#account-dialog #account-reason')).toHaveCount(0);
  await expect(page.locator('#account-edit-name')).toHaveValue('Initial customer');await expect(page.locator('#account-edit-email')).toHaveAttribute('readonly','');
  await page.locator('#account-edit-name').fill('Corrected customer');await page.locator('#account-edit-language').selectOption('en');
  await page.locator('[data-action="admin-account-save"]').click();await expect(page.locator('.account-panel article')).toContainText('Corrected customer');
- expect(actions.filter(([a])=>a==='edit')).toEqual([['edit',{kind:'person',id,token:'review-only',fields:{name:'Corrected customer',language:'en'}}]]);verify();
+ expect(actions.filter(([a])=>a==='edit')).toEqual([['edit',{kind:'consumer',id,token:'review-only',fields:{name:'Corrected customer',language:'en'}}]]);verify();
 });
 
 test('affiliate admin verifies existing authenticator on the same page and gates privileged data',async({page})=>{
