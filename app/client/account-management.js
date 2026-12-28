@@ -54,10 +54,21 @@ function resetAccountPanel(){
 function accountState(kind){
  const uid=session?.user?.id;
  if(accountViews[kind]?.uid!==uid||!accountViews[kind]){
-  accountViews[kind]={uid,kind,offset:0,query:'',status:'',order:'',rows:null,review:null,busy:false,message:'',error:false,filters:{}};
+  accountViews[kind]={uid,kind,offset:0,query:'',status:'',order:'',rows:null,review:null,busy:false,message:'',error:false,filters:{},draft:{}};
  }
  accountView=accountViews[kind];
  return accountView;
+}
+function rememberAccountDirectoryInput(event){
+ const field=event.target;
+ if(accountView&&field.form?.id==='account-directory-search'){
+  accountView.draft[field.id.slice('account-'.length)]=field.value;
+ }
+}
+document.addEventListener('input',rememberAccountDirectoryInput);
+document.addEventListener('change',rememberAccountDirectoryInput);
+function accountDirectoryValue(v,key){
+ return v.draft[key]??v[key]??v.filters[key]??'';
 }
 const accountRpc=(p_action,p_data={})=>designApi('rpc/admin_accounts','POST','',{p_action,p_data},true,'return=representation',25000);
 function accountText(key){
@@ -178,13 +189,13 @@ function accountHistoryRows(rows,compact=false){
 }
 function accountHistoryFilters(v){
  const all=ad('Toate','Все','All');
- const select=(name,label,keys)=>'<label>'+esc(label)+'<select id="account-'+name+'">'+accountOptions(keys.map(k=>[k,k?accountText(k):all]),v.filters[name]||'')+'</select></label>';
- const field=(name,label,type)=>'<label>'+esc(label)+'<input id="account-'+name+'" type="'+type+'" value="'+esc(v.filters[name]||'')+'"></label>';
+ const select=(name,label,keys)=>'<label>'+esc(label)+'<select id="account-'+name+'">'+accountOptions(keys.map(k=>[k,k?accountText(k):all]),accountDirectoryValue(v,name))+'</select></label>';
+ const field=(name,label,type)=>'<label>'+esc(label)+'<input id="account-'+name+'" type="'+type+'" value="'+esc(accountDirectoryValue(v,name))+'"></label>';
  return select('kind',ad('Tip cont','Тип аккаунта','Account type'),['','business','consumer','affiliate'])+
   select('action',ad('Acțiune','Действие','Action'),['','edit','suspend','restore','block','unblock','delete','publish','unpublish','status'])+
   field('actor',ad('ID administrator','ID администратора','Administrator ID'),'text')+
   field('from',ad('De la','С','From'),'date')+field('to',ad('Până la','По','To'),'date')+
-  '<label>'+ad('Ordine','Порядок','Order')+'<select id="account-order">'+accountOptions([['',ad('Cele mai noi','Сначала новые','Newest first')],['oldest',ad('Cele mai vechi','Сначала старые','Oldest first')]],v.order)+'</select></label>';
+  '<label>'+ad('Ordine','Порядок','Order')+'<select id="account-order">'+accountOptions([['',ad('Cele mai noi','Сначала новые','Newest first')],['oldest',ad('Cele mai vechi','Сначала старые','Oldest first')]],accountDirectoryValue(v,'order'))+'</select></label>';
 }
 function accountPanel(kind){
  loadAccountStyles();
@@ -193,13 +204,13 @@ function accountPanel(kind){
  const queryLabel=history?ad('Nume sau ID cont','Имя или ID аккаунта','Account name or ID'):ad('Nume, e-mail sau ID','Имя, почта или ID','Name, email or ID');
  const statusLabel=ad('Stare cont','Статус аккаунта','Account status');
  const filters=history?accountHistoryFilters(v):
-  '<label>'+statusLabel+'<select id="account-status">'+accountOptions([['',ad('Toate','Все','All')],...['active','suspended','blocked'].map(k=>[k,accountText(k)])],v.status)+'</select></label>'+
-  '<label>'+ad('Ordine','Порядок','Order')+'<select id="account-order">'+accountSortOptions(v.order)+'</select></label>';
+  '<label>'+statusLabel+'<select id="account-status">'+accountOptions([['',ad('Toate','Все','All')],...['active','suspended','blocked'].map(k=>[k,accountText(k)])],accountDirectoryValue(v,'status'))+'</select></label>'+
+  '<label>'+ad('Ordine','Порядок','Order')+'<select id="account-order">'+accountSortOptions(accountDirectoryValue(v,'order'))+'</select></label>';
  const cards=history?accountHistoryRows(v.rows||[]):(v.rows||[]).map(row=>
   '<article><div><b>'+esc(row.label)+adminStatusMark(row.status)+'</b><small>'+esc(row.email)+' · '+esc(accountText(row.status))+'</small><small>'+esc(row.id)+'</small></div>'+
   '<div class="account-row-actions">'+accountRowActions(row.id,row.status)+'</div></article>').join('');
  return '<div class="account-panel"><form id="account-directory-search" class="account-bar"><label>'+queryLabel+
-  '<input id="account-query" type="search" maxlength="120" value="'+esc(v.query)+'"></label>'+filters+
+  '<input id="account-query" type="search" maxlength="120" value="'+esc(accountDirectoryValue(v,'query'))+'"></label>'+filters+
   '<button class="btn"'+(v.busy?' disabled':'')+'>'+ad('Caută','Поиск','Search')+'</button></form>'+
   '<p role="status">'+esc(v.busy?ad('Se încarcă…','Загрузка…','Loading…'):v.message)+'</p>'+
   '<div class="sheet">'+(cards||(!v.busy&&!v.error?adminEmpty():''))+'</div><div class="account-bar">'+
@@ -233,17 +244,18 @@ async function accountAction(action,key){
  if(action==='back'){v.review=null;v.individual=null;v.message='';refresh();return}
  if(action==='go-business'){adminSearch=key;adminFilter='all';adminCatalogOffset=0;await adminDashboardAction('admin-area','businesses');return}
  if(action==='go-consumer'){
-  const next=accountState('consumer');next.query=key;next.offset=0;next.status='';next.rows=null;next.error=false;
+  const next=accountState('consumer');next.query=key;next.draft={};next.offset=0;next.status='';next.rows=null;next.error=false;
   await adminDashboardAction('admin-area','users');return;
  }
  if(action==='full-history'){
-  const next=accountState('history');next.query=key;next.offset=0;next.filters={kind:v.kind};next.rows=null;next.error=false;
+  const next=accountState('history');next.query=key;next.draft={};next.offset=0;next.filters={kind:v.kind};next.rows=null;next.error=false;
   await adminDashboardAction('admin-area','history');return;
  }
  if(action==='search'){
   v.query=$('#account-query')?.value.trim()||'';v.offset=0;v.order=$('#account-order')?.value||'';
   v.status=$('#account-status')?.value||'';
   for(const k of ['kind','action','actor','from','to'])v.filters[k]=$('#account-'+k)?.value.trim()||'';
+  v.draft={};
  }
  if(action==='next'||action==='previous')v.offset=Math.max(0,v.offset+(action==='next'?20:-20));
  const mode=action.startsWith('open-')?action.slice(5):action;

@@ -1376,11 +1376,13 @@ test('recovery without token never opens a reset form or dashboard',async({page}
 
 test('Users blocks and unblocks a consumer account from its own record',async({page})=>{
  const verify=await setup(page,{authenticatedRole:'admin',adminCatalogue:[]});
- const id=business.id,actions=[];let status='active';
+ const id=business.id,actions=[];let status='active',releaseInitialList;
+ const initialList=new Promise(resolve=>{releaseInitialList=resolve});
  const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
  await page.route('**/rpc/admin_accounts',async route=>{
   if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
   const {p_action:action,p_data:data}=route.request().postDataJSON();actions.push([action,data]);
+  if(action==='list'&&actions.length===1)await initialList;
   const row={kind:data.kind,id,label:'Test account',email:'demo@example.invalid',status};
   let json={enabled:true,worker:true,rows:[row]};
   if(action==='preview')json={...row,token:'review-only',challenge:'DELETE 00000011',block_challenge:'BLOCK 00000011',
@@ -1398,6 +1400,9 @@ test('Users blocks and unblocks a consumer account from its own record',async({p
  };
  await page.locator('[data-action="admin-area"][data-key="users"]').click();
  await page.locator('#account-query').fill('demo@example.invalid');
+ releaseInitialList();
+ await expect(row).toBeVisible();
+ await expect(page.locator('#account-query')).toHaveValue('demo@example.invalid');
  await page.locator('#account-directory-search button').click();
  await open('block');
  await expect(dialog).toContainText('Utilizatori');
@@ -1413,6 +1418,7 @@ test('Users blocks and unblocks a consumer account from its own record',async({p
  await dialog.locator('#account-reason').selectOption('testing');
  page.once('dialog',d=>d.accept());await dialog.locator('[data-action="admin-account-unblock"]').click();
  await expect(row.locator('.admin-status-mark')).toHaveAttribute('data-status','active');
+ expect(actions.some(([action,data])=>action==='list'&&data.query==='demo@example.invalid')).toBe(true);
  expect(actions.find(([action])=>action==='block')[1].kind).toBe('consumer');
  expect(actions.find(([action])=>action==='unblock')[1].kind).toBe('consumer');
  expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy();verify();
