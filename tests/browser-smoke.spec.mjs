@@ -2961,8 +2961,12 @@ test('packages filter, badge, details, checkout and expiry',async({page})=>{
   expect(font.slice(1)).toEqual([font[0],font[0]]);
  }
  await expect(page.locator('.detail .pkg-list .pkg-promotion-head [data-countdown]')).toHaveCount(1);
- await page.evaluate(()=>{Date.now=()=>Date.parse('2100-01-01T00:00:00Z');tickOffers()});
+ const offers=()=>page.locator('head script[type="application/ld+json"]').evaluate(el=>JSON.parse(el.textContent)['@graph'].find(node=>node['@type']==='Product').offers);
+ expect((await offers()).map(offer=>offer.price)).toEqual([100,180,320]);
+ await page.evaluate(end=>{Date.now=()=>Date.parse(end);tickOffers()},packageFixture.end);
  await expect(page.locator('.pkg-list')).toHaveCount(0);
+ await expect(page.locator('.detail [data-item-price]')).toHaveText('100 lei');
+ await expect.poll(async()=>(await offers()).price).toBe(100);
  await page.goto(origin+'/architecture-fixture');
  expect(await badgeStyle(page.locator('.discount-label'))).toEqual(sizing);
  verify();
@@ -3049,6 +3053,24 @@ test('discount countdowns only appear with a deadline',async({page})=>{
  await page.goto(origin+'/'+key);
  await expect(page.locator('.detail .discount-label')).toBeVisible();
  await expect(page.locator('.detail [data-offer-timing]')).toHaveCount(0);
+ verify();
+});
+
+test('item discount expires from the visible price and metadata in the same open tab',async({page})=>{
+ const verify=await setup(page);
+ await page.goto(origin+'/architecture-fixture/'+item.id);
+ const price=page.locator('.detail [data-item-price]'),description=page.locator('head meta[name="description"]');
+ const offer=()=>page.locator('head script[type="application/ld+json"]').evaluate(el=>JSON.parse(el.textContent)['@graph'].find(node=>node['@type']==='Product').offers);
+ await expect(price.locator('del')).toHaveText('100 lei');
+ await expect(description).toHaveAttribute('content',/80 MDL$/);
+ expect((await offer()).price).toBe(80);
+ await page.evaluate(end=>{Date.now=()=>Date.parse(end);tickOffers()},item.offer_ends_at);
+ await expect(price).toHaveText('100 lei');
+ await expect(price.locator('del')).toHaveCount(0);
+ await expect(description).toHaveAttribute('content',/100 MDL$/);
+ expect((await offer()).price).toBe(100);
+ expect((await offer()).validThrough).toBeUndefined();
+ await expect(page).toHaveURL(origin+'/architecture-fixture/'+item.id);
  verify();
 });
 

@@ -219,7 +219,12 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-template-
 function normalizedDesign(d={}){const cover=coverPreset(d.cover),inside=preset(d.inside),customTextBlocks=cleanCustomTextBlocks(d.customTextBlocks),sections=normalizeSectionOrder(d.sections,customTextBlocks);if(d.socialSectionConfigured!==true&&!sections.includes('social'))sections.splice(sections.indexOf('profile')+1,0,'social');return {socialSectionConfigured:true,cover:cover.id,inside:inside.id,layout:inside.layout,showBanner:inside.banner&&d.showBanner!==false,coverColors:cover.palette.map((v,i)=>hex(d.coverColors?.[i],v)),insideColors:inside.palette.map((v,i)=>hex(d.insideColors?.[i],v)),announcementBackground:hex(d.announcementBackground,null),announcementForeground:hex(d.announcementForeground,null),sections,customTextBlocks,templateText:cleanTemplateTextMap(d.templateText,designCopyKeys),coverTextAlignment:cleanCoverTextAlignment(d.coverTextAlignment),templateItemText:{},featuredIds:designItemIds(d.featuredIds),popularIds:designItemIds(d.popularIds),coverImage:safeWeb(d.coverImage)||'',logo:safeWeb(d.logo)||'',banner:safeWeb(d.banner)||''}}
 function styleVars(p,colors){const [bg,fg,accent,paper]=colors;return '--design-bg:'+bg+';--design-ink:'+readable(fg,bg)+';--design-paper-ink:'+readable(fg,paper)+';--design-accent:'+accent+';--design-paper:'+paper+';--design-font:'+p.font}
 let ownedItemRows=[],ownedBusinesses=[],designDraft=null,designBusiness=null,designSide=sessionStorage.getItem('brosura-design-side')==='inside'?'inside':'cover',designLoading=false,designLoadError=false,designStatus='';
-function activeOffer(i){return i.offer_price!=null&&i.price!=null&&Number(i.offer_price)<Number(i.price)&&(!i.offer_ends_at||Date.parse(i.offer_ends_at)>Date.now())}
+let serverOfferTime=null;
+function offerClock(){return serverOfferTime??Date.now()}
+function activeOffer(i){
+ const price=publicSeoEngine.publicItemPrice(i,offerClock());
+ return !!price&&price.price<price.regular;
+}
 /* BROSURA_CLIENT_PART:catalogue-data */
 let ownedLoadGeneration=0;
 async function loadOwnedDesign(keepDraft=false){const previousDraft=designDraft,previousId=designBusiness?.id,uid=session?.user?.id;if(!uid||!businessHost)return;const generation=++ownedLoadGeneration,isCurrent=()=>session?.user?.id===uid&&generation===ownedLoadGeneration;designLoading=true;designLoadError=false;designStatus='';if(path()==='/business/cabinet'&&(!previousId||!previousDraft))render();try{await ensureMediaSession();if(!isCurrent())return;const bs=await designApi('businesses','GET','?select='+businessColumns+'&owner_id=eq.'+uid+'&order=created_at.asc',null,true,'return=representation',12000);if(!Array.isArray(bs))throw Error('Invalid businesses');if(!isCurrent())return;if(!bs.length){ownedItemRows=[];ownedBusinesses=[];designBusiness=null;designDraft=null;return}const selected=bs.find(b=>b.id===previousId)||bs[0],ids=bs.map(b=>b.id).join(',');notifyBusinessRestriction(selected);const [workspace,rows,billing]=await Promise.all([workspaceDraftApi('get',{},selected.id),designApi('brochure_design_drafts','GET','?select=design&business_id=eq.'+selected.id,null,true,'return=representation',12000),billingRpc('get',selected.id).catch(()=>null)]);if(!workspace?.business||!Array.isArray(workspace.items)||!Array.isArray(rows))throw Error('Invalid workspace data');if(!isCurrent())return;const is=workspace.items,mapped=bs.map(b=>localizeBusiness(b.id===selected.id?workspace.business:b,is)),nextBusiness=mapped.find(b=>b.id===selected.id),nextDraft=keepDraft&&previousId===nextBusiness.id&&previousDraft?previousDraft:normalizedDesign({...(!Object.hasOwn(rows[0]?.design||nextBusiness.design||{},'logo')?{logo:nextBusiness.logo}:{}),...(!Object.hasOwn(rows[0]?.design||nextBusiness.design||{},'banner')?{banner:nextBusiness.coverPhoto}:{}),...(rows[0]?.design||nextBusiness.design)});ownedItemRows=is;ownedBusinesses=mapped;designBusiness=nextBusiness;designBusiness.publishedSlug=workspace.published_slug;designBusiness.hasPendingDraft=workspace.pending===true;designBusiness.billing=billing;designDraft=nextDraft}catch(err){if(!isCurrent())return;designLoadError=true;designStatus=tr('Nu am putut încărca afacerea. Încearcă din nou.','Не удалось загрузить компанию. Повторите попытку.','Could not load your business. Please try again.');if(err.status===401||err.status===403){const restricted=authRestrictionMessage(err);if(restricted)showAuthError(restricted);designStatus=tr('Sesiunea nu mai este validă. Autentifică-te din nou.','Сессия недействительна. Войдите снова.','Your session is no longer valid. Sign in again.');authRestoreError=true}}finally{if(isCurrent()){designLoading=false;if(path()==='/business/cabinet')render()}}}
@@ -337,11 +342,11 @@ function startSmsClickRedirect(){const m=location.pathname.match(/^\/r\/([0-9a-f
 
 /* BROSURA_CLIENT_PART:business-editor */
 function tile(b){const cat=text(categories[b.cat]||categories.other),city=b.city||'Chișinău';return '<article class="tile brochure-card"><div class="brochure-card-cover">'+route('/'+(b.customSlug||b.slug),cover(b,(path()==='/'&&usePagedDiscovery()?discoveryState.rows:catalog).indexOf(b)))+'</div><div class="tile-info brochure-card-info">'+route('/'+(b.customSlug||b.slug),'<h3 title="'+esc(b.name)+'">'+esc(b.name)+'</h3>'+(!b.id?'<span class="demo-brochure-label">'+tr('Demo','Демо','Demo')+'</span>':'')+'<small class="brochure-card-category" title="'+esc(cat)+'">'+esc(cat)+'</small><small class="brochure-card-city" title="'+esc(city)+'">'+esc(city)+'</small>')+buttons(b.slug)+'</div>'+directoryOfferFooter(b)+'</article>'}
-function itemHasOffer(i,now=Date.now()){return !!(i?.[7]&&i[10]!=null&&i[3]!=null&&i[3]<i[10]&&(!i[14]||Date.parse(i[14])>now))}
+function itemHasOffer(i,now=offerClock()){return !!(i?.[7]&&i[10]!=null&&i[3]!=null&&i[3]<i[10]&&(!i[14]||Date.parse(i[14])>now))}
 function offerItems(b){return (b?.items||[]).filter(i=>itemHasOffer(i))}
 function itemPrice(i){const offer=itemHasOffer(i),price=i[7]&&!offer?i[10]:i[3];return price==null?tr('Preț la cerere','Цена по запросу','Price on request'):(offer?'<del class="old-price">'+money(i[10])+'</del> ':'')+money(price)}
 function discountPercent(i){return itemHasOffer(i)&&i[10]>0?Math.floor(100*(i[10]-i[3])/i[10]+1e-9):0}
-function offerTimeLeft(end,now=Date.now()){const seconds=Math.max(0,Math.ceil((Date.parse(end)-now)/1000)),d=Math.floor(seconds/86400),h=Math.floor(seconds%86400/3600),m=Math.floor(seconds%3600/60),sec=seconds%60,pad=n=>String(n).padStart(2,'0');return (d?d+' '+tr('z','д','d')+' ':'')+pad(h)+':'+pad(m)+':'+pad(sec)}
+function offerTimeLeft(end,now=offerClock()){const seconds=Math.max(0,Math.ceil((Date.parse(end)-now)/1000)),d=Math.floor(seconds/86400),h=Math.floor(seconds%86400/3600),m=Math.floor(seconds%3600/60),sec=seconds%60,pad=n=>String(n).padStart(2,'0');return (d?d+' '+tr('z','д','d')+' ':'')+pad(h)+':'+pad(m)+':'+pad(sec)}
 function offerDate(end){return new Intl.DateTimeFormat(lang==='ro'?'ro-MD':lang==='ru'?'ru-MD':'en-GB',{timeZone:'Europe/Chisinau',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(end))}
 function offerCountdown(i,key,compact=false){if(!i?.[14]||!itemHasOffer(i))return '';return '<span class="offer-timing '+(compact?'offer-timing-compact':'')+'" data-offer-timing="'+esc(key)+'"><span class="offer-time-label">'+tr('Oferta expiră în','До конца акции','Offer ends in')+'</span><strong class="offer-countdown" data-countdown="'+esc(i[14])+'">'+offerTimeLeft(i[14])+'</strong>'+(compact?'':'<small class="offer-end-date">'+esc(offerDate(i[14]))+'</small>')+'</span>'}
 function discountLabel(i){return itemHasOffer(i)?(discountPercent(i)>0?'−'+discountPercent(i)+'%':'−<1%'):''}function paymentButtonCaption(kind){return kind==='service'?tr('Plătește','Оплатить','Pay'):tr('Cumpără','Купить','Buy')}
@@ -391,33 +396,38 @@ function tickOffers(){const now=Date.now();expirePackages(now);for(const el of d
  }
  const filters=el.querySelector('.fixed-brochure-filters');
  if(filters&&!el.querySelector('[data-offer-item]')&&!filters.querySelector('.sig-empty'))filters.insertAdjacentHTML('beforeend','<p class="sig-empty">'+tr('Nu există reduceri active.','Нет действующих скидок.','No active discounts.')+'</p>');
-}for(const el of document.querySelectorAll('[data-offer-list]'))if(!el.children.length)el.innerHTML='<p>'+tr('Nu există oferte active.','Нет действующих акций.','No active offers.')+'</p>'}
+}for(const el of document.querySelectorAll('[data-offer-list]'))if(!el.children.length)el.innerHTML='<p>'+tr('Nu există oferte active.','Нет действующих акций.','No active offers.')+'</p>'
+ if(publicSeoOfferExpiry<=now){
+  const p=path(),{b}=get(p.slice(1));
+  syncPublicSeo(p,b,renderPublicBrochureRoute(p));
+ }
+}
 
 // Package totals are final prices. Compare in bani to avoid rounding differences.
 function packageLabel(){return tr('Pachete','Пакеты','Packages')}
-function packageUnits(){return {
- piece:tr('bucăți','штуки','items'),session:tr('ședințe','сеансы','sessions'),procedure:tr('proceduri','процедуры','procedures'),
- consultation:tr('consultații','консультации','consultations'),hour:tr('ore','часы','hours'),
- day:tr('zile','дни','days'),lesson:tr('lecții','уроки','lessons')
-}}
+function packageUnits(){return publicSeoEngine.publicPackageUnits(lang)}
 function packageQuantity(unit,n){
  const ru={piece:['штука','штуки','штук'],session:['сеанс','сеанса','сеансов'],procedure:['процедура','процедуры','процедур'],consultation:['консультация','консультации','консультаций'],hour:['час','часа','часов'],day:['день','дня','дней'],lesson:['урок','урока','уроков']};
  const one={piece:['bucată','item'],session:['ședință','session'],procedure:['procedură','procedure'],consultation:['consultație','consultation'],hour:['oră','hour'],day:['zi','day'],lesson:['lecție','lesson']};
  const suffix=lang==='ru'?ru[unit][n%100>=11&&n%100<=14?2:n%10===1?0:n%10>=2&&n%10<=4?1:2]:n===1?one[unit][lang==='ro'?0:1]:packageUnits()[unit];
  return n+(lang==='ro'&&(n%100>=20||n%100===0)?' de ':' ')+suffix;
 }
-function packageDeal(price,qty,total){
- const base=Math.round(price*100)*qty,cost=Math.round(total*100);
- if(!Number.isInteger(qty)||qty<2||qty>9999||!Number.isFinite(base)||!Number.isFinite(cost)||cost<=0||cost>=base)return null;
- const ratio=(base-cost)/base,percent=Math.floor(ratio*10000+1e-8)/100;
- return {saving:(base-cost)/100,ratio,percent:percent?String(percent).replace('.',lang==='en'?'.':',')+'%':'<1%'};
+function formatPackageDeal(deal){
+ const percent=Math.floor(deal.ratio*10000+1e-8)/100;
+ return {...deal,percent:percent?String(percent).replace('.',lang==='en'?'.':',')+'%':'<1%'};
 }
-function activePackages(i,now=Date.now()){
- const p=i?.[18];
- if(!p||i[7]||!Object.hasOwn(packageUnits(),p.unit)||!Array.isArray(p.rows)||!p.rows.length||p.rows.length>5||p.end&&!(Date.parse(p.end)>now))return null;
- const rows=p.rows.map(r=>({...r,...packageDeal(i[3],r.qty,r.total)}));
- if(rows.some(r=>!r.saving))return null;
- return {...p,rows,best:rows.reduce((a,b)=>a.ratio>=b.ratio?a:b)};
+function packageDeal(price,qty,total){
+ const deal=publicSeoEngine.publicPackagePrice(price,qty,total);
+ return deal?formatPackageDeal(deal):null;
+}
+function activePackages(i,now=offerClock()){
+ if(!i?.[18])return null;
+ const price={regular:i[10],price:itemHasOffer(i,now)?i[3]:i[10]};
+ if(price.regular==null)return null;
+ const pack=publicSeoEngine.publicItemPackages(i[18],price,now);
+ if(!pack)return null;
+ const rows=pack.rows.map(formatPackageDeal);
+ return {...pack,rows,best:rows.reduce((a,b)=>a.ratio>=b.ratio?a:b)};
 }
 function packageExpiry(p){return p.end?' data-package-end="'+esc(p.end)+'"':''}
 function packageBadge(key,p){
@@ -444,8 +454,7 @@ function packageOptions(b,i,p,popup){
  const best=p.rows.length>1&&p.rows.filter(r=>r.ratio===p.best.ratio).length===1;
  return p.rows.map(r=>{
   const url=paymentDestination(r.url),savings=tr('Economisești','Экономия','Save')+' '+money(r.saving),badge='−'+r.percent;
-  const original=Math.round(i[3]*100)*r.qty/100;
-  const previous='<del class="old-price">'+esc(money(original))+'</del> ';
+  const previous='<del class="old-price">'+esc(money(r.original))+'</del> ';
   const savingBadge='<span class="discount-label" title="'+esc(savings)+'" aria-label="'+esc(savings+' · '+badge)+'">'+esc(badge)+'</span>';
   const bestTag=best&&p.best===r?'<small class="pkg-best offer-best">'+tr('Cel mai avantajos','Самый выгодный','Best value')+'</small>':'';
   const checkout=!url?'':popup?'<a class="offer-visit offer-checkout" data-package-checkout href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(paymentButtonCaption(i[13]))+' <span aria-hidden="true">↗</span></a>':itemPaymentButton(b,{13:i[13],17:url});
@@ -1747,6 +1756,7 @@ function deferredPanel(name,draw){
 }
 
 function isBusinessLandingRoute(p){return businessHost&&(p==='/'||p==='/business')}
+let publicSeoOfferExpiry=Infinity;
 function syncPublicSeo(p,b,rendered){
  const existing=document.head.querySelector('link[rel="canonical"][data-brosura-seo]');
  const origin=document.querySelector('meta[name="brosura-environment"]')?(existing?new URL(existing.href).origin:location.origin):'https://brosura.md';
@@ -1760,9 +1770,10 @@ function syncPublicSeo(p,b,rendered){
  }
  else if(!businessHost&&rendered?.found&&b){
   const business={id:b.id,slug:b.slug,custom_slug:b.customSlug,name:b.name,city:b.city,published:b.published,access_status:b.access_status,design:b.design,logo_url:b.logo,cover_url:b.coverPhoto,category_key:b.cat,contact_details:b.contacts,brochure_content:b.content,...Object.fromEntries(['ro','ru','en'].flatMap(l=>[['description_'+l,b.desc?.[l]],['headline_'+l,b.headline?.[l]]]))};
-  const items=b.items.map(i=>({id:i[0],business_id:b.id,title_ro:i[1],title_ru:i[2],title_en:i[5],description_ro:i[9]?.ro,description_ru:i[9]?.ru,description_en:i[9]?.en,price:i[10],offer_price:i[7]?i[3]:null,offer_ends_at:i[14],image_url:i[6],kind:i[13],category:i[8],item_note:i[16],destination_url:i[17],packages:i[18],extra_images:i[19],published:i[11]!==false,moderation_hidden:!!i[12]}));
+  const items=b.items.map(i=>({id:i[0],business_id:b.id,title_ro:i[1],title_ru:i[2],title_en:i[5],description_ro:i[9]?.ro,description_ru:i[9]?.ru,description_en:i[9]?.en,price:i[10],offer_price:i[20]??(i[7]?i[3]:null),offer_ends_at:i[14],image_url:i[6],kind:i[13],category:i[8],item_note:i[16],destination_url:i[17],packages:i[18],extra_images:i[19],published:i[11]!==false,moderation_hidden:!!i[12]}));
   seo=publicSeoEngine.publicSeo({origin,path:p,business,items,rendered,locale:lang});
  }
+ publicSeoOfferExpiry=seo?.offerExpiresAt??Infinity;
  for(const n of document.head.querySelectorAll('[data-brosura-seo]'))n.remove();
  if(!seo)return;
  document.title=seo.title;

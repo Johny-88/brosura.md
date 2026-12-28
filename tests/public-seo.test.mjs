@@ -13,10 +13,62 @@ test('canonical public URL, profile duplicate and category metadata',()=>{
 });
 test('product structured data matches active and expired prices without invented ratings',()=>{
  const path='/fixture/'+item.id,seo=make(path),product=seo.graph['@graph'].find(x=>x['@type']==='Product');
- assert.equal(product.offers.price,80);assert.equal(product.offers.priceCurrency,'MDL');assert.equal(product.aggregateRating,undefined);assert.equal(product.offers.availability,undefined);
- const expired=make(path,{now:Date.parse('2031-01-01')}).graph['@graph'].find(x=>x['@type']==='Product');assert.equal(expired.offers.price,100);
+ assert.equal(product.offers.price,80);
+ assert.equal(product.offers.priceCurrency,'MDL');
+ assert.equal(product.offers.priceSpecification.price,100);
+ assert.equal(product.offers.priceSpecification.priceType,'https://schema.org/StrikethroughPrice');
+ assert.equal(product.offers.validThrough,'2030-01-01T00:00:00.000Z');
+ assert.equal(product.aggregateRating,undefined);
+ assert.equal(product.offers.availability,undefined);
+ const expired=make(path,{now:Date.parse(item.offer_ends_at)}).graph['@graph'].find(x=>x['@type']==='Product');
+ assert.equal(expired.offers.price,100);
+ assert.equal(expired.offers.priceSpecification,undefined);
+ assert.equal(expired.offers.validThrough,undefined);
  const service=make(path,{items:[{...item,kind:'service',price:null,offer_price:null}]}).graph['@graph'].find(x=>x['@type']==='Service');assert(service.provider);assert.equal(service.offers,undefined);
 });
+test('package prices are totals for explicit quantities on their owning product or service',()=>{
+ const end='2030-01-01T00:00:00.000Z';
+ const pack={unit:'session',end,rows:[{qty:2,total:149.99},{qty:4,total:269.99}]};
+ const service={...item,kind:'service',offer_price:null,offer_ends_at:null,packages:pack};
+ const path='/fixture/'+service.id;
+ const read=(row,extra={})=>make(path,{items:[row],...extra}).graph['@graph'].find(n=>n['@type']===(row.kind==='service'?'Service':'Product'));
+ for(const kind of ['service','product']){
+  const entity=read({...service,kind});
+  const [regular,...packages]=entity.offers;
+  assert.equal(regular.price,100);
+  assert.equal(regular.validThrough,undefined);
+  assert.equal(regular.availability,undefined);
+  assert.deepEqual(packages.map(x=>[x.price,x.priceSpecification.price,x.includesObject.amountOfThisGood]),[[149.99,200,2],[269.99,400,4]]);
+  for(const pack of packages){
+   assert.equal(pack.url,origin+path);
+   assert.equal(pack.priceCurrency,'MDL');
+   assert.equal(pack.validThrough,end);
+   assert.equal(pack.availability,undefined);
+   assert.deepEqual(pack.itemOffered,{'@id':entity['@id']});
+   assert.equal(pack.includesObject.unitText,'ședințe');
+   assert.deepEqual(pack.includesObject.typeOfGood,pack.itemOffered);
+  }
+ }
+ assert.equal(read(service,{now:Date.parse(end)}).offers.price,100);
+ assert.equal(read({...service,packages:{...pack,rows:[{qty:2,total:220}]}}).offers.price,100);
+ assert.equal(read({...service,packages:{...pack,rows:[{qty:2,total:149.99},{qty:2,total:139.99}]}}).offers.price,100);
+ assert.equal(read({...service,offer_price:90}).offers.price,90);
+ assert.equal(read({...service,price:null}).offers,undefined);
+});
+
+test('promotion filters stay shareable without becoming independent indexed pages',()=>{
+ for(const key of ['discount','packages']){
+  const path='/fixture/category/filter-'+key;
+  const seo=make(path);
+  assert.equal(seo.canonical,origin+path);
+  assert.equal(seo.sitemapCandidate,false);
+  assert.ok(seoHead(seo).some(entry=>entry.attrs.name==='robots'&&entry.attrs.content==='noindex'));
+ }
+ const active=make('/fixture/category/filter-discount',{rendered:{found:true,pageName:'Reduceri',categoryItemIds:[item.id]}});
+ assert.equal(active.offerExpiresAt,Date.parse(item.offer_ends_at));
+ assert.equal(make('/fixture/category/group-cafea').pageNoindex,false);
+});
+
 test('safe HTML metadata, JSON-LD and noindex preserved',()=>{
  const seo=make('/fixture',{business:{...business,name:'</script><script>alert(1)</script>',logo_url:'javascript:alert(1)'}});
  const html=injectSeo('<html><head><title>Original</title><meta name="robots" content="noindex,nofollow"></head></html>',seo);
@@ -265,4 +317,34 @@ test('raw brochure metadata shares the public snapshot and is withdrawn when vis
  assert.equal(unrelated.status,200);
  assert.match(unrelated.body,/<title>Other public business/);
  assert.deepEqual(requestedRevisions,[null,revision1,revision1,revision1,revision2]);
+ const expires=Date.parse(item.offer_ends_at);
+ let clock=expires-9000;
+ t.mock.method(Date,'now',()=>clock);
+ const packageId='77000000-0000-4000-8000-000000000024';
+ snapshot={status:'full',revision:revision1,business:{...business,id:businessId},items:[
+  {...item,business_id:businessId},
+  {...item,id:packageId,business_id:businessId,kind:'service',offer_price:null,offer_ends_at:null,packages:{unit:'session',rows:[{qty:2,total:155}],end:item.offer_ends_at}}
+ ]};
+ const parse=(page,type)=>JSON.parse(page.body.match(/<script type="application\/ld\+json" data-brosura-seo>(.*?)<\/script>/s)[1])['@graph'].find(node=>node['@type']===type);
+ const saleBefore=await getRoute('fixture/'+item.id),packageBefore=await getRoute('fixture/'+packageId);
+ assert.match(saleBefore.body,/<del class="old-price">100 lei<\/del> 80 lei/);
+ assert.match(saleBefore.body,/name="description" content="Cafea — Café &amp; Co · 80 MDL"/);
+ assert.equal(parse(saleBefore,'Product').offers.price,80);
+ assert.match(packageBefore.body,/class="pkg-current-price">155 lei/);
+ assert.equal(parse(packageBefore,'Service').offers[1].price,155);
+ for(const page of [saleBefore,packageBefore])assert.equal(page.headers['Vercel-CDN-Cache-Control'],'public, s-maxage=8, must-revalidate');
+ clock=expires-500;
+ assert.equal((await getRoute('fixture/'+item.id)).headers['Vercel-CDN-Cache-Control'],undefined);
+ clock=expires;
+ const saleAfter=await getRoute('fixture/'+item.id),packageAfter=await getRoute('fixture/'+packageId);
+ assert.doesNotMatch(saleAfter.body,/<del class="old-price">|data-offer-timing=/);
+ assert.match(saleAfter.body,/name="description" content="Cafea — Café &amp; Co · 100 MDL"/);
+ assert.equal(parse(saleAfter,'Product').offers.price,100);
+ assert.equal(parse(saleAfter,'Product').offers.validThrough,undefined);
+ assert.doesNotMatch(packageAfter.body,/class="pkg-current-price">155 lei/);
+ assert.equal(parse(packageAfter,'Service').offers.price,100);
+ for(const page of [saleAfter,packageAfter]){
+  assert.equal(page.headers['X-Brosura-Snapshot'],'validated-hit');
+  assert.equal(page.headers['Vercel-CDN-Cache-Control'],'public, s-maxage=15, must-revalidate');
+ }
 });

@@ -4,6 +4,7 @@ import {renderPublicPage,injectPublicPage} from '../lib/public-renderer.mjs';
 import {createSnapshotRequest,createAliasRequest} from '../lib/public-snapshot.mjs';
 import {publicSeo,injectSeo,publicLocale,brochureRouteKind,isReservedBrochureSlug,seoRoutePolicy,prelaunchRobots} from '../lib/public-seo.mjs';
 import {createPublicSnapshotCache,publicCdnPolicy} from '../lib/public-snapshot-cache.mjs';
+import {nextPublicOfferExpiry} from '../lib/public-seo-core.mjs';
 const preview=previewConfig(),shell=buildApplication(preview).html;
 const productionKey=preview?null:readClientSource().match(/const AUTH_KEY=["'](sb_publishable_[A-Za-z0-9_-]+)["']/)?.[1];
 const backend=preview||{url:'https://eyzcrtrnpngixcpdvzlg.supabase.co',key:productionKey};
@@ -40,13 +41,24 @@ export default async function handler(req,res){
   }
   const businesses=data.status==='full'?[data.business]:[],items=data.status==='full'?data.items:[];
   if(asData){if(data.status==='full'){const h=publicCdnPolicy(req,{preview:!!preview,id:data.business.id});if(h)for(const [k,v] of Object.entries(h))res.setHeader(k,v)}return res.status(data.status==='full'?200:missingStatus).json({businesses,items})}
-  const rendered=renderPublicPage(path,businesses,items,preview,locale);
-  // Missing item responses never expose sibling product data in the seed.
-  const seed={path,businesses:rendered.found?businesses:[],items:rendered.found?items:[]};
+  const renderDocument=now=>{
+   const rendered=renderPublicPage(path,businesses,items,preview,locale,now);
+   // Missing item responses never expose sibling product data in the seed.
+   const seed={path,businesses:rendered.found?businesses:[],items:rendered.found?items:[]};
+   const document=injectPublicPage(localizedShell,rendered,seed);
+   const seo=publicSeo({origin:preview?.origin||'https://brosura.md',path,business:businesses[0],items,rendered,locale,now});
+   return {found:rendered.found,body:injectSeo(document,seo),validUntil:rendered.found?nextPublicOfferExpiry(items,now):Infinity};
+  };
+  let page=renderDocument(Date.now());
+  const afterRender=Date.now();
+  if(afterRender>=page.validUntil)page=renderDocument(afterRender);
+  if(Date.now()>=page.validUntil)throw Error('Offer expired during render');
   res.setHeader('X-Brosura-Render','server');
-  const document=injectPublicPage(localizedShell,rendered,seed);
-  const seo=publicSeo({origin:preview?.origin||'https://brosura.md',path,business:businesses[0],items,rendered,locale});
-  if(rendered.found){const h=publicCdnPolicy(req,{preview:!!preview,id:businesses[0]?.id});if(h)for(const [k,v] of Object.entries(h))res.setHeader(k,v)}return send(rendered.found?200:missingStatus,injectSeo(document,seo));
+  if(page.found){
+   const h=publicCdnPolicy(req,{preview:!!preview,id:businesses[0]?.id,validUntil:page.validUntil});
+   if(h)for(const [k,v] of Object.entries(h))res.setHeader(k,v);
+  }
+  return send(page.found?200:missingStatus,page.body);
  }catch(e){
   console.error('Public page unavailable',e?.name||'Error');
   res.setHeader('Retry-After','30');
