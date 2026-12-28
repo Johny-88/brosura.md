@@ -3597,27 +3597,29 @@ test('Ledger expandable price list opens categories, keeps all controls and matc
  verify();
 });
 
-test('Ratecard price-first board is readable and retains all product actions and the cover',async({page})=>{
+test('Pocket List shows every name and price, expands item actions and retains its matching cover',async({page})=>{
  const verify=await setup(page);await page.setViewportSize({width:390,height:844});await page.goto(origin+'/business');
  await page.getByRole('button',{name:'Explorează toate șabloanele'}).click();
- await page.getByRole('dialog',{name:'Toate șabloanele'}).locator('[data-key="inside:ratecard"]').click();
+ const gallery=page.getByRole('dialog',{name:'Toate șabloanele'});await expect(gallery.locator('[data-key="inside:ratecard"]')).toContainText('Pocket List');await gallery.locator('[data-key="inside:ratecard"]').click();
  const preview=page.locator('.brochure-preview-overlay'),root=preview.locator('.signature-ratecard'),rows=root.locator('.premium-item-ratecard');
- await expect(root.locator('.sig-brand')).toHaveText('MILO & CO.');
+ await expect(root.locator('.sig-brand')).toHaveText('MILO PAWS');
  await expect(preview.locator('[data-landing-template-start]')).toHaveAttribute('href',/template=ratecard$/);
- await expect(root.locator('.rate-group-heading h3')).toHaveText(['Tuns & îngrijire','Baie & periaj','Servicii suplimentare']);
- await expect(root.locator('.rate-group-heading small').first()).toHaveCSS('color','rgb(243, 234, 231)');
+ await expect(root.locator('.pocket-group-heading h3')).toHaveText(['Tuns & îngrijire','Baie & periaj','Servicii suplimentare']);
  await expect(rows).toHaveCount(8);await expect(rows.locator('img,.sig-item-photo')).toHaveCount(0);
  await expect(rows.locator('.pkg-badge')).toHaveCount(1);await expect(rows.locator('.old-price')).toHaveCount(1);
  await expect(rows.nth(2).locator('.price')).toHaveText('Preț la cerere');
+ await expect(rows.first().locator('.pocket-panel')).toBeVisible();await expect(rows.nth(1).locator('.pocket-panel')).toBeHidden();
+ await rows.nth(1).locator('[data-pocket-toggle]').click();await expect(rows.nth(1).locator('.pocket-panel')).toBeVisible();
+ await rows.nth(1).locator('[data-pocket-toggle]').click();await expect(rows.nth(1).locator('.pocket-panel')).toBeHidden();
  for(const width of [320,390,1440]){
   await page.setViewportSize({width,height:844});
-  assertSeparatedToolbar(await root.locator('.brochure-header-tools').evaluate(measureSeparatedToolbar),'Ratecard at '+width);
-  expect(await rows.evaluateAll(cards=>cards.every(c=>{const a=c.querySelector('.rate-value').getBoundingClientRect(),b=c.querySelector('.rate-entry-copy').getBoundingClientRect();return a.right<=b.left+1&&c.scrollWidth<=c.clientWidth+1&&c.querySelectorAll('.page-actions button').length===4}))).toBe(true);
+  assertSeparatedToolbar(await root.locator('.brochure-header-tools').evaluate(measureSeparatedToolbar),'Pocket List at '+width);
+  expect(await rows.evaluateAll(cards=>cards.every(c=>{const a=c.querySelector('.pocket-toggle').getBoundingClientRect(),b=c.querySelector('.pocket-price').getBoundingClientRect();return a.right<=b.left+1&&c.scrollWidth<=c.clientWidth+1&&c.querySelectorAll('.page-actions button').length===4}))).toBe(true);
  }
  await page.setViewportSize({width:390,height:844});
  await rows.first().locator('.pkg-badge').click();await expect(page.locator('#preview-dialog-layer .pkg-tier-line strong')).toHaveText(['1 ședință','3 ședințe','5 ședințe']);await page.goBack();
  await rows.first().locator('.item-details-link').click();await expect(preview.locator('.sig-detail.signature-ratecard h1')).toHaveText('Tuns talie mică');await expect(preview.locator('.brochure-header-tools')).toBeVisible();
  const matches=await page.evaluate(()=>{const old=lang,out=[];try{for(const l of ['ro','ru','en']){lang=l;const b=templateExampleBusiness('inside','ratecard'),c=templateExampleBusiness('cover','cv-ratecard'),el=document.createElement('div');el.innerHTML=cover(c,0);const photo=b.items[1].slice();photo[6]='https://example.invalid/photo.jpg';const card=document.createElement('div');card.innerHTML=sigItem(b,photo,0,'ratecard');out.push({matching:b.name===c.name&&JSON.stringify(b.items)===JSON.stringify(c.items),photo:el.querySelector('.mc-photo img')?.getAttribute('src')?.endsWith('/assets/ratecard-grooming-cover.webp'),title:el.querySelector('.mc-title')?.textContent,details:!!card.querySelector('.item-details-link'),noListPhoto:!card.querySelector('img')})}}finally{lang=old}return out});
- expect(matches).toEqual(Array.from({length:3},()=>({matching:true,photo:true,title:'MILO & CO.',details:true,noListPhoto:true})));
+ expect(matches).toEqual(Array.from({length:3},()=>({matching:true,photo:true,title:'MILO PAWS',details:true,noListPhoto:true})));
  verify();
 });

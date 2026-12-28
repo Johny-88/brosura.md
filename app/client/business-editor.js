@@ -973,7 +973,7 @@ function ratecardDemo(b){
   ['ears','service',['Curățare urechi','Чистка ушей','Ear cleaning'],['Igienă delicată, externă.','Бережная наружная гигиена.','Gentle external cleaning.'],add,80,80,''],
   ['paw','service',['Îngrijire lăbuțe','Уход за лапами','Paw care'],['Curățare și balsam pentru pernuțe.','Очистка и бальзам для подушечек.','Cleaning and paw-pad balm.'],add,120,120,'']
  ];
- b.name='MILO & CO.';b.cat='pet-grooming';b.city='Chișinău';b.logo='';b.coverPhoto='';b.headline=L(['Salon de îngrijire pentru câini','Груминг-салон для собак','Dog grooming salon']);b.desc=L(['Îngrijire atentă, adaptată fiecărui câine. Tarife demonstrative.','Бережный уход с учётом особенностей каждой собаки. Примерные цены.','Thoughtful care tailored to each dog. Example prices.']);b.coverExampleCategory=b.headline;
+ b.name='MILO PAWS';b.cat='pet-grooming';b.city='Chișinău';b.logo='';b.coverPhoto='';b.headline=L(['Salon de îngrijire pentru câini','Груминг-салон для собак','Dog grooming salon']);b.desc=L(['Îngrijire atentă, adaptată fiecărui câine. Tarife demonstrative.','Бережный уход с учётом особенностей каждой собаки. Примерные цены.','Thoughtful care tailored to each dog. Example prices.']);b.coverExampleCategory=b.headline;
  b.contacts={...b.contacts,slogan:L(['Cu blândețe, de la nas la coadă.','С заботой, от носа до хвоста.','Gentle care, nose to tail.'])};
  // Illustrative cover-only photo: Yaroslav Shuraev, Pexels 8498547.
  b.design={...b.design,logo:'',banner:'',coverImage:location.origin+'/assets/ratecard-grooming-cover.webp',showBanner:false,templateText:{...b.design.templateText,coverSubtitle:b.contacts.slogan},customTextBlocks:{},sections:['profile','services','products','about','social']};
