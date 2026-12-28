@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {publicSeo,homeSeo,injectSeo,seoRoutePolicy} from '../lib/public-seo.mjs';
+import {publicSeo,homeSeo,injectSeo,seoRoutePolicy,seoHead} from '../lib/public-seo.mjs';
 import {sitemapIndex,sitemapPage,sitemapRoute} from '../lib/sitemaps.mjs';
 const origin='https://fixture-preview.vercel.app',business={id:'b',slug:'old',custom_slug:'fixture',name:'Café & Co',published:true,access_status:'active',description_ro:'Descriere',logo_url:'https://example.com/logo.png'},item={id:'77000000-0000-4000-8000-000000000021',business_id:'b',kind:'product',title_ro:'Cafea',price:100,offer_price:80,offer_ends_at:'2030-01-01T00:00:00Z',published:true,moderation_hidden:false,image_url:'https://example.com/cafea.png'};
 const make=(path,extra={})=>publicSeo({origin,path,business,items:[item],rendered:{found:true,title:'Categorie · Broșura.md'},now:Date.parse('2029-01-01'),...extra});
@@ -91,10 +91,64 @@ test('blank or malformed fields fall back to published text and media',()=>{
  assert.equal(brochure.image,business.logo_url);
  const blankItem={...item,description_ru:' ',description_ro:{invalid:true},image_url:'https://user:pass@example.com/image.jpg'};
  const product=make('/fixture/'+item.id,{business:malformed,items:[blankItem],locale:'ru',rendered:{found:true,pageName:'Cafea'}});
- assert.equal(product.description,'Cafea — Café & Co');
+ assert.equal(product.description,'Товар — Café & Co · 80 MDL');
  assert.equal(product.image,business.logo_url);
  assert.equal(product.graph['@graph'].find(e=>e['@type']==='Product').image,undefined);
  assert.equal(make('/fixture/'+item.id,{items:[{...item,moderation_hidden:true}]}),null);
+});
+
+test('item metadata uses public text and photos, with a business card fallback',()=>{
+ const publicBusiness={...business,id:'77000000-0000-4000-8000-000000000001'};
+ const description='Cafea de origine unică, prăjită săptămânal în loturi mici.';
+ const second='https://example.com/coffee-bag.png';
+ const base={...item,business_id:publicBusiness.id,description_ro:description,extra_images:[second]};
+ const path='/fixture/'+item.id;
+ const product=(seo)=>seo.graph['@graph'].find(entity=>entity['@type']==='Product');
+ const show=row=>make(path,{business:publicBusiness,items:[row]});
+ const full=show(base);
+ assert.equal(full.title,'Cafea · Café & Co | Broșura.md');
+ assert.equal(full.description,description);
+ assert.equal(full.sitemapCandidate,true);
+ assert.equal(full.image,item.image_url);
+ assert.equal(full.imageAlt,'Cafea');
+ assert.deepEqual(product(full).image,[item.image_url,second]);
+ const spare=show({...base,image_url:'http://example.com/cafea.png'});
+ assert.equal(spare.image,second);
+ assert.deepEqual(product(spare).image,[second]);
+ const notes=show({...base,description_ro:'Lorem ipsum',image_url:null,extra_images:null,item_note:{text:'Boabele sunt măcinate la cerere.'}});
+ assert.equal(notes.description,'Cafea — Café & Co · Boabele sunt măcinate la cerere. · 80 MDL');
+ assert.equal(notes.sitemapCandidate,true);
+ const businessCard=make('/fixture',{business:publicBusiness,items:[base]});
+ assert.equal(notes.image,businessCard.image);
+ assert.equal(notes.imageHeight,630);
+ assert.equal(product(notes).image,undefined);
+ assert.equal(seoHead(notes).find(entry=>entry.attrs.name==='twitter:image').attrs.content,businessCard.image);
+ const service=show({...base,kind:'service',title_ro:'Consultație cafea',description_ro:null,item_note:null,price:' ',offer_price:null});
+ const serviceEntity=service.graph['@graph'].find(entity=>entity['@type']==='Service');
+ assert.equal(service.description,'Consultație cafea — Café & Co');
+ assert.equal(serviceEntity.offers,undefined);
+});
+
+test('sparse items stay shareable and only exact repeats share a canonical URL',()=>{
+ const regular={...item,description_ro:'Cafea de origine unică prăjită săptămânal în loturi mici'};
+ const id='77000000-0000-4000-8000-000000000020',older={...regular,id};
+ const path='/fixture/'+item.id;
+ const duplicate=make(path,{items:[regular,older]});
+ assert.equal(duplicate.canonical,origin+'/fixture/'+id);
+ assert.equal(duplicate.pageNoindex,false);
+ assert.equal(duplicate.sitemapCandidate,false);
+ assert.equal(make('/fixture/'+id,{items:[regular,older]}).sitemapCandidate,true);
+ for(const variant of [{price:107},{category:'Cadouri'},{kind:'service'},{description_ro:'Cutie pentru cadou'},{moderation_hidden:true},{business_id:'foreign'},{destination_url:'https://shop.example.com/'},{extra_images:['https://example.com/alt.jpg']}]){
+  const distinct=make(path,{items:[{...older,...variant},regular]});
+  assert.equal(distinct.canonical,origin+path);
+  assert.equal(distinct.sitemapCandidate,true);
+ }
+ const thin=make(path,{items:[{...item,description_ro:'Test',image_url:null}]});
+ assert.equal(thin.canonical,origin+path);
+ assert.equal(thin.sitemapCandidate,false);
+ assert.equal(thin.robots,'noindex, nofollow');
+ assert.ok(seoHead(thin).some(entry=>entry.attrs.name==='robots'&&entry.attrs.content==='noindex'));
+ assert.ok(!seoHead(duplicate).some(entry=>entry.attrs.name==='robots'));
 });
 
 test('brochure metadata uses public local context and deduplicates nearby wording',()=>{
@@ -188,6 +242,9 @@ test('raw brochure metadata shares the public snapshot and is withdrawn when vis
  const detail=await getRoute('fixture/'+item.id);
  assert.equal(detail.status,200);
  assert.match(detail.body,/<title>Cafea · Café &amp; Co \| Broșura.md<\/title>/);
+ assert.match(detail.body,/<h1>Cafea<\/h1>/);
+ assert.match(detail.body,/<meta property="og:image" content="https:\/\/example.com\/cafea.png"/);
+ assert.match(detail.body,/<meta name="description" content="Cafea — Café &amp; Co · 80 MDL"/);
  assert.match(detail.body,/<script type="application\/ld\+json" data-brosura-seo>/);
  const malformed=await getRoute('fixture/invalid-path');
  assert.equal(malformed.status,404);

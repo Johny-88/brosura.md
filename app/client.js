@@ -1760,7 +1760,7 @@ function syncPublicSeo(p,b,rendered){
  }
  else if(!businessHost&&rendered?.found&&b){
   const business={id:b.id,slug:b.slug,custom_slug:b.customSlug,name:b.name,city:b.city,published:b.published,access_status:b.access_status,design:b.design,logo_url:b.logo,cover_url:b.coverPhoto,category_key:b.cat,contact_details:b.contacts,brochure_content:b.content,...Object.fromEntries(['ro','ru','en'].flatMap(l=>[['description_'+l,b.desc?.[l]],['headline_'+l,b.headline?.[l]]]))};
-  const items=b.items.map(i=>({id:i[0],business_id:b.id,title_ro:i[1],title_ru:i[2],title_en:i[5],description_ro:i[9]?.ro,description_ru:i[9]?.ru,description_en:i[9]?.en,price:i[10],offer_price:i[7]?i[3]:null,offer_ends_at:i[14],image_url:i[6],kind:i[13],published:i[11]!==false,moderation_hidden:!!i[12]}));
+  const items=b.items.map(i=>({id:i[0],business_id:b.id,title_ro:i[1],title_ru:i[2],title_en:i[5],description_ro:i[9]?.ro,description_ru:i[9]?.ru,description_en:i[9]?.en,price:i[10],offer_price:i[7]?i[3]:null,offer_ends_at:i[14],image_url:i[6],kind:i[13],category:i[8],item_note:i[16],destination_url:i[17],packages:i[18],extra_images:i[19],published:i[11]!==false,moderation_hidden:!!i[12]}));
   seo=publicSeoEngine.publicSeo({origin,path:p,business,items,rendered,locale:lang});
  }
  for(const n of document.head.querySelectorAll('[data-brosura-seo]'))n.remove();

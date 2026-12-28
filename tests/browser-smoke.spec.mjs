@@ -1670,7 +1670,9 @@ test('standard Business owner can enable, publish, and remove a checkout link',a
 
 for(const kind of ['product','service'])test('public item details use the merchant checkout URL for '+kind,async({page})=>{
  const link='https://shop.example.invalid/pay?item=fixture&currency=MDL';
- const verify=await setup(page,{discoveryItems:[{...item,kind,destination_url:link}]});
+ const title=kind==='product'?'Cafea de origine':'Consultație pentru cafea';
+ const description='Descoperă metode de preparare pentru cafeaua de origine.';
+ const verify=await setup(page,{discoveryItems:[{...item,kind,title_ro:title,description_ro:description,destination_url:link}]});
  await page.goto(origin+'/architecture-fixture');
  const checkout=page.locator('a.item-payment-button');
  await expect(checkout).toHaveCount(0);
@@ -1679,8 +1681,15 @@ for(const kind of ['product','service'])test('public item details use the mercha
  await expect(checkout).toHaveAttribute('target','_blank');
  await expect(checkout).toHaveAttribute('rel','noopener noreferrer');
  await expect(checkout).toContainText(kind==='product'?'Cumpără':'Plătește');
- await page.goto(origin+'/architecture-fixture/'+item.id);
+ const url=origin+'/architecture-fixture/'+item.id;
+ const canonical=page.locator('head link[rel="canonical"]');
+ await expect(canonical).toHaveAttribute('href',url);
+ await expect(page).toHaveTitle(title+' · '+business.name+' | Broșura.md');
+ await expect(page.locator('head meta[name="description"]')).toHaveAttribute('content',description);
+ await expect(page.locator('head meta[property="og:image"]')).toHaveAttribute('content',/\/api\/business-og\?slug=architecture-fixture&v=/);
+ await page.goto(url);
  await expect(checkout).toHaveAttribute('href',link);
+ await expect(canonical).toHaveAttribute('href',url);
  verify();
 });
 
