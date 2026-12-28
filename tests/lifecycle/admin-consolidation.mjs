@@ -41,6 +41,12 @@ before(async()=>{
  await run(affiliate.slice(affiliate.indexOf('CREATE OR REPLACE FUNCTION private.affiliate_portal_api'),affiliate.lastIndexOf('commit;')));
  await run(migration('20261228152500_admin_account_consolidation.sql'));
  await run(`
+  alter table auth.users add column is_anonymous boolean not null default false;
+  alter table private.notification_campaigns add constraint notification_campaigns_scope_check
+   check(scope in ('all','business','category','item'));
+ `);
+ await run(migration('20261228164500_admin_notice_and_name_history.sql'));
+ await run(`
   insert into public.businesses(id,owner_id,slug,name,access_status) values
    ('${id(55)}','${id(2)}','shared-triple','Shared Triple','active');
   insert into auth.sessions(id,user_id) values ('${id(56)}','${id(1)}');
@@ -210,4 +216,48 @@ scenario('business and consumer directories search by email and paginated consum
  assert.equal(first.rows.some(row=>second.rows.some(other=>other.id===row.id)),false);
  const catalog=await scalar("select private.admin_catalog_page('shared-owner@example.invalid','all:name',0,20,null,0)");
  assert.deepEqual(catalog.businesses.map(b=>b.id),[id(55)]);
+});
+
+
+scenario('a private service notice has one consumer recipient and admin-only history',async()=>{
+ const preview=await review('consumer',2);
+ const notice=await apply('notify',preview,{title:'Synthetic notice',message:'One consumer inbox.'});
+ assert.equal(notice.state,'complete');
+ const sent=await scalar('select to_jsonb(c) from private.notification_campaigns c where id=$1',[notice.notice]);
+ assert.equal(sent.scope,'account');
+ assert.equal(sent.notice_type,'service');
+ assert.equal(sent.status,'sent');
+ assert.equal(sent.business_id,null);
+ const recipients=(await db.query('select user_id from private.notification_recipients where campaign_id=$1',[notice.notice])).rows;
+ assert.deepEqual(recipients,[{user_id:id(2)}]);
+ assert.equal(await scalar('select count(*)::int from private.notification_recipient_queue where campaign_id=$1',[notice.notice]),0);
+ assert.equal(await scalar('select count(*)::int from private.notification_delivery_queue where campaign_id=$1',[notice.notice]),0);
+ const log=await admin('history',{kind:'consumer',id:id(2),action:'notify'});
+ assert.equal(log.rows.length,1);
+ assert.deepEqual(log.rows[0].new_value,{channel:'inbox'});
+ assert.equal(log.rows[0].actor,id(31));
+ assert.equal(await scalar("select has_function_privilege('authenticated','private.admin_send_consumer_notice(uuid,uuid,text,text,text)','execute')"),false);
+ await assert.rejects(apply('notify',preview,{title:'Duplicate',message:'Must not be sent.'}),/Review expired/);
+});
+
+scenario('a business record cannot be used to address a consumer inbox',async()=>{
+ await assert.rejects(apply('notify',await review('business',55),{title:'Wrong role',message:'Do not deliver.'}),/Consumer inbox unavailable/);
+});
+
+scenario('consumer deletion removes direct notices and redacts only that role’s historic names',async()=>{
+ await apply('edit',await review('consumer',2),{fields:{name:'Renamed Synthetic Consumer',language:'en'}});
+ await apply('edit',await review('affiliate',11),{fields:{name:'Renamed Synthetic Affiliate'}});
+ const before=(await admin('history',{kind:'consumer',id:id(2),action:'edit'})).rows[0];
+ assert.deepEqual(before.previous_value,{name:'Consumer Original',language:'ro'});
+ assert.deepEqual(before.new_value,{name:'Renamed Synthetic Consumer',name_changed:true,language:'en'});
+ const notice=await apply('notify',await review('consumer',2),{title:'Synthetic notice',message:'Remove during erasure.'});
+ await apply('delete',await review('consumer',2));
+ const after=(await admin('history',{kind:'consumer',id:id(2),action:'edit'})).rows[0];
+ assert.equal(after.id,before.id);
+ assert.equal(after.previous_value.name,undefined);
+ assert.equal(after.new_value.name,undefined);
+ assert.equal(after.new_value.name_changed,true);
+ const affiliate=(await admin('history',{kind:'affiliate',id:id(11),action:'edit'})).rows[0];
+ assert.equal(affiliate.new_value.name,'Renamed Synthetic Affiliate');
+ assert.equal(await scalar('select count(*)::int from private.notification_campaigns where id=$1',[notice.notice]),0);
 });

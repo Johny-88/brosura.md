@@ -13,8 +13,10 @@ test('affiliate feature preview is restricted to the approved non-production dat
 test('launch batch preview is approved only against the isolated backend',()=>{const feature={...env,VERCEL_GIT_COMMIT_REF:'feature/launch-improvements-batch'};assert.equal(previewConfig(feature).url,env.BROSURA_TEST_SUPABASE_URL);assert.throws(()=>previewConfig({...feature,BROSURA_TEST_SUPABASE_URL:'https://eyzcrtrnpngixcpdvzlg.supabase.co'}));assert.throws(()=>previewConfig({...feature,VERCEL_ENV:'production'}));});
 
 test('admin consolidation preview can only build against its isolated Supabase branch',()=>{
- const feature={...env,VERCEL_GIT_COMMIT_REF:'feature/admin-account-consolidation'};
- assert.equal(previewConfig(feature).url,env.BROSURA_TEST_SUPABASE_URL);
- assert.throws(()=>previewConfig({...feature,BROSURA_TEST_SUPABASE_URL:'https://eyzcrtrnpngixcpdvzlg.supabase.co'}));
- assert.throws(()=>previewConfig({...feature,VERCEL_ENV:'production'}));
+ for(const branch of ['feature/admin-account-consolidation','feature/admin-account-checkpoints']){
+  const feature={...env,VERCEL_GIT_COMMIT_REF:branch};
+  assert.equal(previewConfig(feature).url,env.BROSURA_TEST_SUPABASE_URL);
+  assert.throws(()=>previewConfig({...feature,BROSURA_TEST_SUPABASE_URL:'https://eyzcrtrnpngixcpdvzlg.supabase.co'}));
+  assert.throws(()=>previewConfig({...feature,VERCEL_ENV:'production'}));
+ }
 });
