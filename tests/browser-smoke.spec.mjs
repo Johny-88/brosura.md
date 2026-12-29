@@ -115,14 +115,17 @@ test('directory introduction uses real action icons, localized copy and responsi
    await expect(intro.locator('.directory-intro-step')).toHaveCount(3);
    await expect(intro.locator('.directory-intro-icon svg.heart')).toHaveCount(1);
    await expect(intro.locator('.directory-intro-icon svg.bell')).toHaveCount(1);
-   await expect(intro.locator('.directory-intro-icon svg.sms')).toHaveCount(1);
+   await expect(intro.locator('.directory-intro-icon svg.sms')).toHaveCount(0);
    await expect(intro.locator('.directory-intro-steps')).toHaveCSS('display','grid');
    const rows=await intro.locator('.directory-intro-step').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect(),i=n.querySelector('.directory-intro-icons').getBoundingClientRect(),p=n.querySelector('p').getBoundingClientRect();return {x:r.x,top:r.top,bottom:r.bottom,width:r.width,iconX:i.x,iconY:i.y,iconWidth:i.width,iconHeight:i.height,textX:p.x}}));
    expect(rows.every(r=>r.iconWidth===rows[0].iconWidth&&r.iconHeight===rows[0].iconHeight)).toBe(true);
    if(width<=760){expect(rows.every(r=>r.x===rows[0].x&&r.width===rows[0].width&&r.iconX===rows[0].iconX&&r.textX===rows[0].textX)).toBe(true);expect(rows[1].top).toBeGreaterThanOrEqual(rows[0].bottom);expect(rows[2].top).toBeGreaterThanOrEqual(rows[1].bottom)}
    else expect(rows.every(r=>r.top===rows[0].top&&r.iconY===rows[0].iconY&&Math.abs(r.width-rows[0].width)<1)).toBe(true);
-   const notificationIcons=intro.locator('.directory-intro-step:last-child .directory-intro-icons');await expect(notificationIcons).toHaveCSS('flex-direction','column');
-   const icons=await notificationIcons.locator('.directory-intro-icon').evaluateAll(nodes=>nodes.map(n=>({x:n.getBoundingClientRect().x,y:n.getBoundingClientRect().y,h:n.getBoundingClientRect().height})));expect(icons).toHaveLength(2);expect(Math.abs(icons[0].x-icons[1].x)).toBeLessThan(1);expect(icons[1].y).toBeGreaterThanOrEqual(icons[0].y+icons[0].h);
+   const notificationIcons=intro.locator('.directory-intro-step:last-child .directory-intro-icons');
+   await expect(notificationIcons.locator('.directory-intro-icon')).toHaveCount(1);
+   await expect(notificationIcons.locator('svg.bell')).toHaveCSS('width','20px');
+   const badge=await notificationIcons.locator('.directory-intro-icon').evaluate(el=>{const s=getComputedStyle(el,'::after');return {color:s.backgroundColor,width:s.width,height:s.height,position:s.position,content:s.content}});
+   expect(badge).toEqual({color:'rgb(197, 46, 56)',width:'9px',height:'9px',position:'absolute',content:'""'});
    await expect(page.locator('#gallery')).toContainText(business.name);
    await expect(page.locator('#home-filters [data-filter="beauty"]')).toBeVisible();
    expect(await intro.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&[...el.querySelectorAll('.directory-intro-step')].every(n=>n.scrollWidth<=n.clientWidth+1))).toBe(true);
