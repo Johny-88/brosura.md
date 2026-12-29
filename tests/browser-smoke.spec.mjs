@@ -792,7 +792,10 @@ test('directory search and brochure links stay usable when offer enrichment fail
  });
  await page.setViewportSize({width:390,height:844});
  await page.goto(origin+'/?lang=ro');
- await expect(page.getByRole('heading',{level:1})).toHaveText('Descoperă afaceri din Moldova');
+ await expect(page.getByRole('heading',{level:1})).toHaveText('Catalogul afacerilor și serviciilor din Moldova');
+ const browse=page.getByRole('navigation',{name:'Explorează directorul'});
+ await expect(browse.getByRole('link',{name:'Categorii'})).toHaveAttribute('href','/director/categorii');
+ await expect(browse.getByRole('link',{name:'Localități'})).toHaveAttribute('href','/director/localitati');
  await expect(page.locator('#gallery a[href="/architecture-fixture"]').first()).toBeVisible();
  const initial=failures;
  await page.getByRole('searchbox',{name:'Caută'}).fill('Architecture');
