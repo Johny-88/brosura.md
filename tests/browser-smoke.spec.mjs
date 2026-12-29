@@ -128,6 +128,7 @@ test('directory introduction uses the approved visual guide and responsive local
    await expect(page.locator('#gallery')).toContainText(business.name);
    await expect(page.locator('#home-filters [data-filter="beauty"]')).toBeVisible();
    expect(await intro.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+   await expect(intro.locator('#search')).toHaveAttribute('placeholder',{ro:'Caută afaceri, servicii sau produse…',ru:'Найти компании, услуги или товары…',en:'Search businesses, services or products…'}[locale]);
    const searchBar=intro.locator('.home-search');await expect(searchBar).toHaveCSS('border-top-color','rgb(178, 150, 101)');
    await expect(intro.locator('.directory-intro-caption')).toHaveCSS('color','rgb(85, 70, 59)');
    if(locale==='ro'&&width===390){await page.evaluate(()=>document.documentElement.dataset.theme='dark');await expect(searchBar).toHaveCSS('border-top-color','rgb(155, 128, 86)');await expect(intro.locator('.directory-intro-caption')).toHaveCSS('color','rgb(221, 209, 192)');await testInfo.attach('directory-dark',{body:await intro.screenshot(),contentType:'image/png'});await page.evaluate(()=>document.documentElement.removeAttribute('data-theme'))}
@@ -272,10 +273,17 @@ test('unknown direct brochure does not request unrelated products',async({page})
 });
 
 test('discovery search is server scoped and clears without losing brochure card',async({page})=>{
- const catalogueRequests=[];const verify=await setup(page,{catalogueRequests});
+ const catalogueRequests=[];const service={...item,id:'77000000-0000-4000-8000-000000000022',kind:'service',title_ro:'Masaj terapeutic',title_en:'Therapeutic massage',title_ru:'Лечебный массаж'};
+ const verify=await setup(page,{catalogueRequests,discoveryItems:[item,service]});
  await page.goto(origin+'/');
  await expect(page.locator('#gallery')).toContainText(business.name);
  const initial=catalogueRequests.length;
+ for(const term of ['Architecture','Produs','Masaj']){
+  const before=catalogueRequests.length;
+  await page.locator('#search').fill(term);
+  await expect.poll(()=>catalogueRequests.length).toBeGreaterThan(before);
+  await expect(page.locator('#gallery')).toContainText(business.name);
+ }
  await page.locator('#search').fill('missingterm');
  await expect(page.locator('#gallery')).toContainText('Nu am găsit broșuri.');
  await page.locator('[data-action="home-search-clear"]').click();
