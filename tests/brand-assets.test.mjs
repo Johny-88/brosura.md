@@ -51,16 +51,22 @@ test('homepage responses use separate approved share images without opening the 
  process.env.VERCEL_ENV='production';process.env.VERCEL_GIT_COMMIT_REF='main';
  t.after(()=>{for(const [k,v] of Object.entries(prior))v===undefined?delete process.env[k]:process.env[k]=v});
  const {default:handler}=await import('../api/homepage-preview.mjs');
- let state={paused:true,allowed:false},requests=0;
+ let state={paused:true,allowed:false},requests=0,discoveryAvailable=false;
  t.mock.method(globalThis,'fetch',async input=>{
   const url=String(input);
   requests++;
-  return url.endsWith('/homepage_preview_status')?Response.json(state):new Response('',{status:503});
+  if(url.endsWith('/homepage_preview_status'))return Response.json(state);
+  if(!discoveryAvailable)return new Response('',{status:503});
+  if(url.endsWith('/brosura_discovery_page_v2'))return Response.json({
+   businesses:[{id:'77000000-0000-4000-8000-000000000011',slug:'fixture',name:'Fixture shop',published:true,access_status:'active',city:'Chișinău',category_key:'other',design:{}}],
+   categories:['other'],total:1,has_more:false
+  });
+  return Response.json({code:'42703'},{status:400});
  });
- async function response(host,lang='ro'){
+ async function response(host,lang='ro',path='/'){
   let status,body;const headers={};
   const res={setHeader:(key,value)=>{headers[key]=value},status(code){status=code;return this},send(value){body=value;return this},json(value){body=value;return this}};
-  await handler({method:'GET',url:'/?mode=home&lang='+lang,headers:{host},query:{mode:'home',lang}},res);
+  await handler({method:'GET',url:path+'?mode=home&lang='+lang,headers:{host},query:{mode:'home',lang}},res);
   assert.equal(status,200);assert.equal(headers['X-Robots-Tag'],'noindex, nofollow');
   assert(body.includes('noindex,nofollow')||body.includes('noindex, nofollow'));
   const images=[...body.matchAll(/property="og:image" content="([^"]+)"/g)].map(x=>x[1]);
@@ -70,9 +76,81 @@ test('homepage responses use separate approved share images without opening the 
   assert.equal(images[0],'https://'+host+'/assets/share-'+(host.startsWith('business.')?'business':'directory')+'-v1.jpg');
   return body;
  }
- for(const lang of ['ro','ru','en'])await response('business.brosura.md',lang);
+ const titles=new Set();
+ for(const lang of ['ro','ru','en']){
+  const html=await response('business.brosura.md',lang);
+  titles.add(html.match(/<title>([^<]+)<\/title>/)[1]);
+  const canonical='https://business.brosura.md/'+(lang==='ro'?'':'?lang='+lang);
+  assert.ok(html.includes('<html lang="'+lang+'">'));
+  assert.ok(html.includes('<link rel="canonical" href="'+canonical+'"'));
+  assert.ok(html.includes('<meta name="description" content="'));
+  assert.ok(html.includes('<meta property="og:description" content="'));
+  assert.ok(html.includes('<meta property="og:url" content="'+canonical+'"'));
+  assert.ok(html.includes('<link rel="alternate" hreflang="ro" href="https://business.brosura.md/"'));
+  assert.ok(html.includes('<meta property="og:image:type" content="image/jpeg"'));
+  assert.ok(html.includes('<meta property="og:image:alt" content="'));
+  assert.ok(html.includes('<meta name="twitter:image:alt" content="'));
+  assert.equal([...html.matchAll(/property="og:locale:alternate"/g)].length,2);
+  assert.match(html,/<main id="app"><div class="business-landing">/);
+  assert.equal([...html.matchAll(/<h1[ >]/g)].length,1);
+  assert.ok(html.includes('href="/business/cabinet"'));
+  assert.ok(html.includes('<strong>99 lei</strong>'));
+  assert.ok(html.includes('<s>169 lei</s>'));
+  assert.ok(html.includes({ro:'40 de zile gratuite',ru:'40 дней бесплатно',en:'40 days free'}[lang]));
+  assert.ok(html.includes('class="landing-faq-list"'));
+  assert.doesNotMatch(html,/<a[^>]+href="\/template-preview/);
+  const schema=JSON.parse(html.match(/<script type="application\/ld\+json" data-brosura-seo>([^<]+)/)[1])['@graph'];
+  const entity=schema.find(entry=>entry['@type'].includes('SoftwareApplication'));
+  assert.ok(entity['@type'].includes('WebApplication'));
+  assert.equal(entity.url,'https://business.brosura.md/');
+  assert.equal(entity.offers.price,99);
+  assert.equal(entity.offers.priceCurrency,'MDL');
+  assert.equal(entity.offers.priceSpecification.billingDuration,'P1M');
+  assert.equal(entity.aggregateRating,undefined);
+  assert.equal(entity.review,undefined);
+ }
+ assert.equal(titles.size,3);
+ assert.ok(titles.has('Creează o broșură digitală pentru afacerea ta | Broșura.md'));
  assert.equal(requests,0,'business homepage does not require directory state');
  assert((await response('brosura.md')).includes('<h1>În curând</h1>'));
- state={paused:true,allowed:true};assert((await response('brosura.md')).includes('content="preview"'));
- state={paused:false,allowed:false};for(const lang of ['ro','ru','en'])assert((await response('brosura.md',lang)).includes('content="live"'));
+ state={paused:true,allowed:true};
+ const privatePreview=await response('brosura.md');
+ assert.ok(privatePreview.includes('content="preview"'));
+ assert.ok(!privatePreview.includes('rel="canonical"'));
+ assert.ok(!privatePreview.includes('hreflang='));
+ assert.ok(!privatePreview.includes('application/ld+json'));
+ state={paused:false,allowed:false};
+ const fallback=await response('brosura.md','ro');
+ assert.match(fallback,/<h1>Catalogul afacerilor și serviciilor din Moldova<\/h1>/);
+ assert.ok(!fallback.includes('id="brosura-home-seed"'));
+ discoveryAvailable=true;
+ const locales={ro:'Catalogul afacerilor și serviciilor din Moldova',ru:'Каталог компаний и услуг Молдовы',en:'Moldova’s business and service directory'};
+ for(const [lang,heading] of Object.entries(locales)){
+  const html=await response('brosura.md',lang,'/index.html');
+  const suffix=lang==='ro'?'':'?lang='+lang;
+  const canonical='https://brosura.md/'+suffix;
+  assert.ok(html.includes('content="live"'));
+  assert.ok(html.includes('<h1>'+heading+'</h1>'));
+  assert.ok(html.includes('href="/fixture'+suffix+'"'));
+  assert.ok(html.includes('href="/assets/brand-favicon-48-v2.png"'));
+  assert.ok(html.includes('<link rel="canonical" href="'+canonical+'"'));
+  assert.ok(html.includes('<meta property="og:url" content="'+canonical+'"'));
+  assert.ok(html.includes('<meta property="og:image:type" content="image/jpeg"'));
+  assert.ok(html.includes('<meta property="og:image:alt" content="'));
+  assert.ok(html.includes('<meta name="twitter:image:alt" content="'));
+  assert.equal([...html.matchAll(/property="og:locale:alternate"/g)].length,2);
+  const schema=JSON.parse(html.match(/<script type="application\/ld\+json" data-brosura-seo>([^<]+)/)[1])['@graph'];
+  const site=schema.find(entry=>entry['@type']==='WebSite');
+  const organization=schema.find(entry=>entry['@type']==='Organization');
+  assert.equal(site.url,'https://brosura.md/');
+  assert.equal(site.name,'Broșura.md');
+  assert.equal(site.publisher['@id'],organization['@id']);
+  const collection=schema.find(entry=>entry['@type']==='CollectionPage');
+  const list=schema.find(entry=>entry['@type']==='ItemList');
+  assert.equal(collection.mainEntity['@id'],list['@id']);
+  assert.equal(collection.url,canonical);
+  assert.equal(list.itemListElement[0].item.url,'https://brosura.md/fixture');
+  assert.equal(list.itemListElement.length,1);
+  assert.match(html,/<script type="application\/json" id="brosura-home-seed">/);
+ }
 });

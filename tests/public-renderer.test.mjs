@@ -1,13 +1,30 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {renderPublicPage,injectPublicPage,jsonForHtml,discoveryLabels,renderDiscoveryPage,injectDiscoveryPage} from '../lib/public-renderer.mjs';
+import {renderPublicPage,injectPublicPage,jsonForHtml,discoveryLabels,renderDiscoveryPage,injectHomePage} from '../lib/public-renderer.mjs';
 import {buildApplication} from '../lib/application-assets.mjs';
+import {publicSeo} from '../lib/public-seo-core.mjs';
 const business={id:'77000000-0000-4000-8000-000000000011',slug:'architecture-fixture',name:'Architecture Fixture Shop',category_key:'other',city:'Chișinău',published:true,access_status:'active',design:{},contact_details:{},brochure_content:{},description_ro:'Descriere de test',slug_aliases:[]};
 const item={id:'77000000-0000-4000-8000-000000000021',business_id:business.id,kind:'product',category:'',title_ro:'Produs de test',title_en:'Fixture product',price:100,offer_price:80,offer_ends_at:'2099-01-01T00:00:00Z',published:true,moderation_hidden:false,deleted_at:null,sort_position:0,created_at:'2026-01-01T00:00:00Z'};
 test('shared template server-renders brochure and item, without browser or network',()=>{
  const r=renderPublicPage('/architecture-fixture',[business],[item]);assert.equal(r.found,true);assert.match(r.html,/Architecture Fixture Shop/);assert.match(r.html,/Produs de test/);
  const i=renderPublicPage('/architecture-fixture/'+item.id,[business],[item]);assert.equal(i.found,true);assert.match(i.html,/<h1>Produs de test<\/h1>/);
 });
+test('item schema uses the visible catalogue trail and respects withheld profile fields',()=>{
+ const b={...business,logo_url:'https://example.com/hidden.png',design:{inside:'editorial',logo:''},
+  contact_details:{addressPublic:false,address:'Private address',phones:['12345','079123456']}};
+ const row={...item,category:'Cafea',title_ro:'Cafea de origine'};
+ const path='/architecture-fixture/'+row.id,origin='https://brosura.md';
+ const rendered=renderPublicPage(path,[b],[row]);
+ const graph=publicSeo({origin,path,business:b,items:[row],rendered}).graph['@graph'];
+ const publisher=graph.find(node=>node['@type']==='Organization');
+ assert.equal(publisher.address,undefined);
+ assert.equal(publisher.logo,undefined);
+ assert.equal(publisher.telephone,'+37379123456');
+ const category=graph.find(node=>node['@type']==='BreadcrumbList').itemListElement[2];
+ assert.equal(category.name,'Cafea');
+ assert.ok(rendered.html.includes('href="'+new URL(category.item['@id']).pathname+'"'));
+});
+
 test('customized brochure uses shared signature design',()=>{
  const r=renderPublicPage('/architecture-fixture',[{...business,design:{inside:'editorial',cover:'left-split'}}],[item]);assert(r.found);assert.match(r.html,/Produs de test/);
 });
@@ -27,7 +44,7 @@ test('first discovery page server renders shared cards and valid links with iner
  const data={businesses:[business],items:[item],categories:['other'],total:1,has_more:false};
  const r=renderDiscoveryPage(data);
  assert.match(r.html,/Architecture Fixture Shop/);assert.match(r.html,/href="\/architecture-fixture"/);assert.match(r.html,/Broșuri de descoperit/);assert.match(r.html,/Catalogul afacerilor și serviciilor din Moldova/);assert.match(r.html,/la serviciile care te interesează/);assert.match(r.html,/directory-intro-v8.css/);
- assert(discoveryLabels().other);const html=injectDiscoveryPage(buildApplication(null).html,r,data);
+ assert(discoveryLabels().other);const html=injectHomePage(buildApplication(null).html,r,data);
  assert.match(html,/id="brosura-home-seed"/);assert.match(html,/Architecture Fixture Shop/);
 });
 test('anonymous discovery loader scopes offer and package requests and refuses nonpublic data',async()=>{
@@ -79,4 +96,32 @@ test('details appear only for information or checkout missing from the card',()=
   assert(link({image_url:'https://example.com/product.jpg'},'pricelist'));
   assert(link({offer_price:80,offer_ends_at:item.offer_ends_at}));
  }
+});
+
+
+test('brochure search fields follow the shared public section and slogan rules',()=>{
+ const group='custom-text-public';
+ const hidden='custom-text-hidden';
+ const example={
+  ...business,category_key:'restaurants',
+  description_ro:'Old legacy public description.',
+  brochure_content:{about:{ro:'Mâncare de sezon pregătită în fiecare dimineață.'}},
+  contact_details:{slogan:{ro:'Gust local în fiecare farfurie.'}},
+  design:{sections:['profile','about',group],customTextBlocks:{
+   [group]:{text:'Rezervările se fac telefonic.'},[hidden]:{text:'Text scos din broșură.'}
+  }}
+ };
+ const bySections=(b)=>{
+  const rendered=renderPublicPage('/architecture-fixture',[b],[]);
+  return {rendered,seo:publicSeo({origin:'https://brosura.md',path:'/architecture-fixture',business:b,rendered})};
+ };
+ const published=bySections(example);
+ assert.match(published.rendered.html,/Mâncare de sezon/);
+ assert.match(published.seo.description,/Mâncare de sezon/);
+ assert.match(published.seo.title,/Restaurante · Chișinău/);
+ const filtered=bySections({...example,design:{...example.design,sections:['profile',group]}});
+ assert.match(filtered.seo.description,/Rezervările se fac telefonic/);
+ assert.doesNotMatch(filtered.seo.description,/Mâncare de sezon|Text scos|Old legacy/);
+ const slogan=bySections({...example,design:{...example.design,sections:['profile']}});
+ assert.match(slogan.seo.description,/Gust local în fiecare farfurie/);
 });

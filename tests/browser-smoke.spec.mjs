@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {buildApplication} from '../lib/application-assets.mjs';
-import {renderPublicPage,injectPublicPage} from '../lib/public-renderer.mjs';
+import {renderPublicPage,injectPublicPage,renderBusinessLanding,injectHomePage} from '../lib/public-renderer.mjs';
 import {previewConfig} from '../lib/preview-environment.mjs';
 const env={VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'architecture/development',VERCEL_URL:'fixture-preview.vercel.app',BROSURA_TEST_SUPABASE_URL:'https://qynruylnpbfahlswarbe.supabase.co',BROSURA_TEST_SUPABASE_KEY:'sb_publishable_fixture_not_a_real_key'};
 const origin='https://'+env.VERCEL_URL, backend=env.BROSURA_TEST_SUPABASE_URL;
@@ -147,6 +147,27 @@ test('paused homepage hides navigation and footer',async({page})=>{
  await expect(page.locator('#footer')).toBeEmpty();
  verify();
 });
+test.describe('server-rendered business offer',()=>{
+ test.use({javaScriptEnabled:false,viewport:{width:390,height:844}});
+ test('pricing, FAQ and signup link work in the initial page',async({page})=>{
+  const verify=await setup(page);
+  const serverPage=injectHomePage(html,renderBusinessLanding(previewConfig(env),'ro'));
+  await page.route(origin+'/business',route=>route.fulfill({contentType:'text/html; charset=utf-8',body:serverPage}));
+  await page.goto(origin+'/business');
+  await expect(page.getByRole('heading',{level:1})).toHaveText('Prezintă-ți afacerea în propriul stil.');
+  await expect(page.locator('.landing-plan-price strong')).toHaveText('99 lei');
+  await expect(page.locator('.landing-plan-summary')).toContainText('40 de zile gratuite');
+  await expect(page.getByRole('link',{name:'Creează broșura ta'}).first()).toHaveAttribute('href','/business/cabinet');
+  await expect(page.locator('.landing-phone-window a[href]')).toHaveCount(0);
+  const faq=page.locator('.landing-faq details').filter({hasText:'Ce se întâmplă după cele 40 de zile gratuite?'});
+  await faq.locator('summary').click();
+  await expect(faq.locator('p')).toContainText('prețul valabil în momentul în care ai activat perioada de probă');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
+  verify();
+ });
+});
+
+
 test('paused directory is accessible only in the permitted preview; business landing stays separate',async({page})=>{
  const verify=await setup(page,{paused:true,homepageAllowed:true});await page.goto(origin+'/');await expect(page.locator('#gallery')).toBeVisible();await expect(page.locator('.business-landing')).toHaveCount(0);
  await page.goto(origin+'/business');await expect(page.locator('.business-landing')).toBeVisible();await expect(page.locator('#gallery')).toHaveCount(0);verify();
@@ -275,11 +296,19 @@ test('discovery search is server scoped and clears without losing brochure card'
  const catalogueRequests=[];const verify=await setup(page,{catalogueRequests});
  await page.goto(origin+'/');
  await expect(page.locator('#gallery')).toContainText(business.name);
+ const listing=()=>page.locator('head script[type="application/ld+json"]').evaluateAll(nodes=>nodes.flatMap(el=>{
+  const list=JSON.parse(el.textContent)['@graph'].find(node=>node['@type']==='ItemList');
+  return (list?.itemListElement||[]).map(entry=>entry.item['@id']);
+ }));
+ const businessId=origin+'/#business-'+business.id;
+ await expect.poll(listing).toEqual([businessId]);
  const initial=catalogueRequests.length;
  await page.locator('#search').fill('missingterm');
  await expect(page.locator('#gallery')).toContainText('Nu am găsit broșuri.');
+ await expect.poll(listing).toEqual([]);
  await page.locator('[data-action="home-search-clear"]').click();
  await expect(page.locator('#gallery')).toContainText(business.name);
+ await expect.poll(listing).toEqual([businessId]);
  expect(catalogueRequests.length).toBeGreaterThan(initial);
  expect(catalogueRequests.filter(s=>new URL(s).pathname.endsWith('/items')).every(s=>new URL(s).searchParams.get('business_id')?.startsWith('in.('))).toBe(true);
  verify();
@@ -725,11 +754,11 @@ test('all matched brochure templates render published products and services at m
 });
 
 test('server rendered discovery hydrates without duplicate first page request and retains links',async({page})=>{
- const {renderDiscoveryPage,injectDiscoveryPage}=await import('../lib/public-renderer.mjs');
+ const {renderDiscoveryPage,injectHomePage}=await import('../lib/public-renderer.mjs');
  const catalogueRequests=[];const verify=await setup(page,{catalogueRequests});
  const data={businesses:[business],items:[item],categories:['other'],total:1,has_more:false};
  const rendered=renderDiscoveryPage(data,previewConfig(env));
- const document=injectDiscoveryPage(html,rendered,data).replace('<head>','<head><meta name="brosura-homepage-gate" content="live">');
+ const document=injectHomePage(html,rendered,data).replace('<head>','<head><meta name="brosura-homepage-gate" content="live">');
  await page.route(origin+'/',route=>route.fulfill({body:document,contentType:'text/html; charset=utf-8'}));
  await page.goto(origin+'/');
  await expect(page.locator('#gallery')).toContainText(business.name);
@@ -752,6 +781,31 @@ test('anonymous discovery and brochure do not load management bundles',async({pa
  verify();
 });
 
+test('directory search and brochure links stay usable when offer enrichment fails',async({page})=>{
+ const verify=await setup(page);
+ let failures=0;
+ await page.route('**/rest/v1/items?**',async route=>{
+  const url=new URL(route.request().url());
+  if(url.origin!==backend||!url.searchParams.get('or')?.includes('packages'))return route.fallback();
+  failures++;
+  await route.fulfill({status:400,headers:{'Access-Control-Allow-Origin':origin},json:{code:'42703'}});
+ });
+ await page.setViewportSize({width:390,height:844});
+ await page.goto(origin+'/?lang=ro');
+ await expect(page.getByRole('heading',{level:1})).toHaveText('Catalogul afacerilor și serviciilor din Moldova');
+ const browse=page.getByRole('navigation',{name:'Explorează directorul'});
+ await expect(browse.getByRole('link',{name:'Categorii'})).toHaveAttribute('href','/director/categorii');
+ await expect(browse.getByRole('link',{name:'Localități'})).toHaveAttribute('href','/director/localitati');
+ await expect(page.locator('#gallery a[href="/architecture-fixture"]').first()).toBeVisible();
+ const initial=failures;
+ await page.getByRole('searchbox',{name:'Caută'}).fill('Architecture');
+ await expect.poll(()=>failures).toBeGreaterThan(initial);
+ await expect(page.locator('#gallery a[href="/architecture-fixture"]').first()).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
+ verify();
+});
+
+
 test('localized public navigation synchronizes canonical and clears SEO on private routes',async({page})=>{
  const verify=await setup(page);
  await page.goto(origin+'/');
@@ -772,6 +826,23 @@ test('localized public navigation synchronizes canonical and clears SEO on priva
 });
 
 
+test('business landing metadata follows explicit locales and is cleared in the cabinet',async({page})=>{
+ const verify=await setup(page);
+ await page.goto(origin+'/business?lang=en');
+ await expect(page.locator('html')).toHaveAttribute('lang','en');
+ await expect(page).toHaveTitle('Create a digital brochure for your business | Broșura.md');
+ await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href',origin+'/business?lang=en');
+ await page.locator('#language').click();
+ await page.locator('[data-language="ru"]').click();
+ await expect(page).toHaveURL(origin+'/business?lang=ru');
+ await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href',origin+'/business?lang=ru');
+ await expect(page.locator('head meta[property="og:image"]')).toHaveAttribute('content',origin+'/assets/share-business-v1.jpg');
+ await page.evaluate(()=>go('/business/cabinet'));
+ await expect(page.locator('head [data-brosura-seo]')).toHaveCount(0);
+ verify();
+});
+
+
 test('signed-in discovery and cabinet do not download the entire public catalogue',async({page})=>{
  const catalogueRequests=[];const extra=Array.from({length:29},(_,n)=>({...business,id:'77000000-0000-4000-8000-'+String(100+n).padStart(12,'0'),slug:'other-fixture-'+n,name:'Other fixture '+n}));
  const saved=extra[28];const verify=await setup(page,{authenticatedRole:'consumer',savedSelections:[{target_key:saved.slug,kind:'favorite'}],catalogueRequests,discoveryBusinesses:[business,...extra]});
@@ -786,12 +857,27 @@ test('signed-in discovery and cabinet do not download the entire public catalogu
  verify();
 });
 
-test('client retains truthful LocalBusiness structured data after hydration',async({page})=>{
- const local={...business,category_key:'restaurants',contact_details:{addressPublic:true,address:'12 Example Street, Chișinău, Moldova'},brochure_content:{hours:[{open:true,from:'09:00',to:'18:00'}]}};
+test('client retains localized business metadata and truthful LocalBusiness structured data after hydration',async({page})=>{
+ const local={
+  ...business,category_key:'restaurants',city:'Chișinău',design:{sections:['profile','about','products']},
+  contact_details:{addressPublic:true,address:'12 Example Street, Chișinău, Moldova'},
+  brochure_content:{about:{ro:'Servim preparate de sezon, cu ingrediente locale.',en:'We serve seasonal dishes made with local ingredients.'},hours:[{open:true,from:'09:00',to:'18:00'},...Array(6).fill({open:false})]}
+ };
  const verify=await setup(page,{discoveryBusinesses:[local]});
- await page.goto(origin+'/architecture-fixture');
+ await page.goto(origin+'/architecture-fixture?lang=ro');
  await expect(page.locator('#app')).toContainText(business.name);
+ await expect(page).toHaveTitle('Architecture Fixture Shop · Restaurante · Chișinău | Broșura.md');
+ await expect(page.locator('head meta[name="description"]')).toHaveAttribute('content',/Servim preparate de sezon/);
+ await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href',origin+'/architecture-fixture');
  await expect.poll(async()=>page.locator('script[type="application/ld+json"][data-brosura-seo]').evaluateAll((nodes,address)=>nodes.some(n=>JSON.parse(n.textContent)['@graph'].some(e=>e['@type']==='Restaurant'&&e.address?.streetAddress===address&&e.openingHoursSpecification?.length===1)),local.contact_details.address)).toBe(true);
+ await page.locator('#language').click();
+ await page.locator('[data-language="en"]').click();
+ await expect(page).toHaveTitle('Architecture Fixture Shop · Restaurants · Chișinău | Broșura.md');
+ await expect(page.locator('head meta[property="og:description"]')).toHaveAttribute('content',/We serve seasonal dishes/);
+ await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href',origin+'/architecture-fixture?lang=en');
+ const restaurant=await page.locator('head script[type="application/ld+json"]').evaluate(el=>JSON.parse(el.textContent)['@graph'].find(e=>e['@type']==='Restaurant'));
+ expect(restaurant['@id']).toBe(origin+'/#business-'+local.id);
+ expect(restaurant.openingHoursSpecification[0].opens).toBe('09:00');
  verify();
 });
 
@@ -1766,7 +1852,9 @@ test('standard Business owner can enable, publish, and remove a checkout link',a
 
 for(const kind of ['product','service'])test('public item details use the merchant checkout URL for '+kind,async({page})=>{
  const link='https://shop.example.invalid/pay?item=fixture&currency=MDL';
- const verify=await setup(page,{discoveryItems:[{...item,kind,destination_url:link}]});
+ const title=kind==='product'?'Cafea de origine':'Consultație pentru cafea';
+ const description='Descoperă metode de preparare pentru cafeaua de origine.';
+ const verify=await setup(page,{discoveryItems:[{...item,kind,title_ro:title,description_ro:description,destination_url:link}]});
  await page.goto(origin+'/architecture-fixture');
  const checkout=page.locator('a.item-payment-button');
  await expect(checkout).toHaveCount(0);
@@ -1775,8 +1863,15 @@ for(const kind of ['product','service'])test('public item details use the mercha
  await expect(checkout).toHaveAttribute('target','_blank');
  await expect(checkout).toHaveAttribute('rel','noopener noreferrer');
  await expect(checkout).toContainText(kind==='product'?'Cumpără':'Plătește');
- await page.goto(origin+'/architecture-fixture/'+item.id);
+ const url=origin+'/architecture-fixture/'+item.id;
+ const canonical=page.locator('head link[rel="canonical"]');
+ await expect(canonical).toHaveAttribute('href',url);
+ await expect(page).toHaveTitle(title+' · '+business.name+' | Broșura.md');
+ await expect(page.locator('head meta[name="description"]')).toHaveAttribute('content',description);
+ await expect(page.locator('head meta[property="og:image"]')).toHaveAttribute('content',/\/api\/business-og\?slug=architecture-fixture&v=/);
+ await page.goto(url);
  await expect(checkout).toHaveAttribute('href',link);
+ await expect(canonical).toHaveAttribute('href',url);
  verify();
 });
 
@@ -3062,8 +3157,12 @@ test('packages filter, badge, details, checkout and expiry',async({page})=>{
   expect(font.slice(1)).toEqual([font[0],font[0]]);
  }
  await expect(page.locator('.detail .pkg-list .pkg-promotion-head [data-countdown]')).toHaveCount(1);
- await page.evaluate(()=>{Date.now=()=>Date.parse('2100-01-01T00:00:00Z');tickOffers()});
+ const offers=()=>page.locator('head script[type="application/ld+json"]').evaluate(el=>JSON.parse(el.textContent)['@graph'].find(node=>node['@type']==='Product').offers);
+ expect((await offers()).map(offer=>offer.price)).toEqual([100,180,320]);
+ await page.evaluate(end=>{Date.now=()=>Date.parse(end);tickOffers()},packageFixture.end);
  await expect(page.locator('.pkg-list')).toHaveCount(0);
+ await expect(page.locator('.detail [data-item-price]')).toHaveText('100 lei');
+ await expect.poll(async()=>(await offers()).price).toBe(100);
  await page.goto(origin+'/architecture-fixture');
  expect(await badgeStyle(page.locator('.discount-label'))).toEqual(sizing);
  verify();
@@ -3150,6 +3249,24 @@ test('discount countdowns only appear with a deadline',async({page})=>{
  await page.goto(origin+'/'+key);
  await expect(page.locator('.detail .discount-label')).toBeVisible();
  await expect(page.locator('.detail [data-offer-timing]')).toHaveCount(0);
+ verify();
+});
+
+test('item discount expires from the visible price and metadata in the same open tab',async({page})=>{
+ const verify=await setup(page);
+ await page.goto(origin+'/architecture-fixture/'+item.id);
+ const price=page.locator('.detail [data-item-price]'),description=page.locator('head meta[name="description"]');
+ const offer=()=>page.locator('head script[type="application/ld+json"]').evaluate(el=>JSON.parse(el.textContent)['@graph'].find(node=>node['@type']==='Product').offers);
+ await expect(price.locator('del')).toHaveText('100 lei');
+ await expect(description).toHaveAttribute('content',/80 MDL$/);
+ expect((await offer()).price).toBe(80);
+ await page.evaluate(end=>{Date.now=()=>Date.parse(end);tickOffers()},item.offer_ends_at);
+ await expect(price).toHaveText('100 lei');
+ await expect(price.locator('del')).toHaveCount(0);
+ await expect(description).toHaveAttribute('content',/100 MDL$/);
+ expect((await offer()).price).toBe(100);
+ expect((await offer()).validThrough).toBeUndefined();
+ await expect(page).toHaveURL(origin+'/architecture-fixture/'+item.id);
  verify();
 });
 

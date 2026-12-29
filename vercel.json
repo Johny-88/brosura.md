@@ -53,6 +53,18 @@
       "destination": "/api/homepage-preview?mode=home"
     },
     {
+      "source": "/business",
+      "destination": "/api/homepage-preview?mode=marketing"
+    },
+    {
+      "source": "/director/localitati/:parts*",
+      "destination": "/api/directory?route=localitati/:parts*"
+    },
+    {
+      "source": "/director/categorii/:parts*",
+      "destination": "/api/directory?route=categorii/:parts*"
+    },
+    {
       "source": "/:route((?!app-shell\\.html|sw\\.js|api/|assets/|admin(?:/|$)|login(?:/|$)|cabinet(?:/|$)|business(?:/|$)|privacy(?:/|$)|transparency(?:/|$)|r(?:/|$)).+)",
       "destination": "/api/public-page?route=:route"
     },
@@ -65,10 +77,6 @@
     {
       "source": "/(.*)",
       "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex, nofollow"
-        },
         {
           "key": "X-Content-Type-Options",
           "value": "nosniff"
@@ -84,6 +92,15 @@
         {
           "key": "Content-Security-Policy",
           "value": "script-src 'self'; script-src-attr 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+        }
+      ]
+    },
+    {
+      "source": "/((?:admin|login|cabinet|affiliate-admin|privacy|transparency|r|api|business/cabinet)(?:/.*)?|app-shell\\.html|sw\\.js)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
         }
       ]
     },
@@ -126,10 +143,16 @@
     "api/public-page.mjs": {
       "includeFiles": "{index.html,app/**}"
     },
+    "api/business-og.mjs": {
+      "includeFiles": "app/branding/og-font/**"
+    },
     "api/sitemap.mjs": {
       "includeFiles": "{index.html,app/**}"
     },
     "api/affiliate-portal.mjs": {
+      "includeFiles": "{index.html,app/**}"
+    },
+    "api/directory.mjs": {
       "includeFiles": "{index.html,app/**}"
     }
   },
