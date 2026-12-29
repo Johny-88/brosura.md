@@ -1,1 +1,1 @@
-{"name":"brosura-lifecycle-tests","private":true,"type":"module","devDependencies":{"@electric-sql/pglite":"0.6.3"},"scripts":{"test":"node --test integration.mjs admin-consolidation.mjs launch-content-guard.mjs welcome.mjs"}}
+{"name":"brosura-lifecycle-tests","private":true,"type":"module","devDependencies":{"@electric-sql/pglite":"0.6.3"},"scripts":{"test":"node --test integration.mjs admin-consolidation.mjs launch-content-guard.mjs welcome.mjs content-translation.mjs"}}

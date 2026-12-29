@@ -7,7 +7,7 @@ const origin='https://'+env.VERCEL_URL, backend=env.BROSURA_TEST_SUPABASE_URL;
 const {html,assets}=buildApplication(previewConfig(env));
 const business={id:'77000000-0000-4000-8000-000000000011',slug:'architecture-fixture',name:'Architecture Fixture Shop',category_key:'other',city:'Chișinău',published:true,access_status:'active',design:{},contact_details:{},brochure_content:{},description_ro:'Descriere de test',description_en:'Fixture description',slug_aliases:[]};
 const item={id:'77000000-0000-4000-8000-000000000021',business_id:business.id,kind:'product',category:'',title_ro:'Produs de test',title_en:'Fixture product',title_ru:'Тестовый товар',price:100,offer_price:80,offer_ends_at:'2099-01-01T00:00:00Z',published:true,moderation_hidden:false,deleted_at:null,sort_position:0,created_at:'2026-01-01T00:00:00Z'};
-async function setup(page,{paused=false,homepageAllowed=false,oauth=false,authRequests=[],catalogueRequests=[],discoveryBusinesses=[business],discoveryItems=[item],authenticatedRole=null,authMetadata={},signupAccepted=false,signupBodies=[],interests=['accessories','accounting','agriculture'],interestWrites=[],savedSelections=[],sessionRequests=[],ownerWorkspace=null,adminCatalogue=null}={}){
+async function setup(page,{paused=false,homepageAllowed=false,oauth=false,authRequests=[],catalogueRequests=[],discoveryBusinesses=[business],discoveryItems=[item],authenticatedRole=null,authMetadata={},signupAccepted=false,signupBodies=[],interests=['accessories','accounting','agriculture'],interestWrites=[],savedSelections=[],sessionRequests=[],ownerWorkspace=null,adminCatalogue=null,translationRequests=[],translationFixture=null}={}){
  const productionRequests=[];const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  await page.context().route('**/*',async route=>{
@@ -43,6 +43,16 @@ async function setup(page,{paused=false,homepageAllowed=false,oauth=false,authRe
     ownerWorkspace.actions.push('quick-packages');
     row.packages=p_packages;
     return route.fulfill({headers,json:{id:row.id,live:true}});
+   }
+   if(translationFixture&&url.pathname.endsWith('/rpc/brosura_manage_translations')){
+    const request=req.postDataJSON();translationRequests.push(request);
+    const row=translationFixture.row;
+    if(request.p_action==='manual'){
+     row.manual[request.p_data.language]={text:request.p_data.text,revision:row.revision};
+     row.translations[request.p_data.language]=request.p_data.text;
+    }
+    return route.fulfill({headers,json:request.p_action==='list'?{rows:[row],terms:[]}:
+     request.p_action==='preview'?translationFixture.preview:true});
    }
    if(ownerWorkspace&&url.pathname.endsWith('/rpc/brosura_workspace_v1')){
     const {p_action,p_data}=req.postDataJSON();ownerWorkspace.actions.push(p_action);
@@ -96,7 +106,7 @@ test('public catalogue, language and theme (mobile)',async({page})=>{
  const verify=await setup(page);
  await page.goto(origin+'/');
  await expect(page.locator('#gallery')).toContainText(business.name);
- await page.locator('#language').click();
+ await page.locator('[aria-controls="language-options"]').click();
  await page.locator('[data-language="en"]').click();
  await expect(page.locator('html')).toHaveAttribute('lang','en');
  await expect(page.locator('#gallery')).toContainText(business.name);
@@ -700,6 +710,16 @@ test('all matched brochure templates render published products and services at m
   const b={...business,contact_details:{addressPublic:true,address:'12 Example Street, Chișinău, Moldova'},design:{inside,cover,sections:['profile','products','services']}};
   const r=renderPublicPage('/architecture-fixture',[b],[product,service],previewConfig(env));
   expect(r.found,inside).toBe(true);
+  const translated={...b,translations:[
+   {item:product.id,path:['title'],values:{en:'Translated service fixture'}},
+   {item:product.id,path:['description'],values:{en:'Translated explanation for the item.'}},
+   {item:service.id,path:['title'],values:{en:'Translated second fixture'}}
+  ]};
+  const english=renderPublicPage('/architecture-fixture',[translated],[product,service],previewConfig(env),'en');
+  expect(english.html,inside).toContain('Translated service fixture');
+  expect(english.html,inside).toContain('Translated second fixture');
+  const details=renderPublicPage('/architecture-fixture/'+product.id,[translated],[product,service],previewConfig(env),'en');
+  expect(details.html,inside).toContain('Translated explanation for the item.');
   expect(r.html,inside).toContain(item.title_ro);
   expect(r.html,inside).toContain(service.title_ro);
   expect(r.html,inside).not.toContain('FULL DESCRIPTION END');
@@ -4042,5 +4062,65 @@ test('refresh preserves the public brochure position and normal item navigation'
  await expect.poll(()=>page.evaluate(()=>scrollY)).toBeLessThanOrEqual(2);
  await expect(page.locator('#app')).toContainText('Detalii despre produs.');
  await expectReloadSamePosition(page,600);
+ verify();
+});
+
+
+for(const width of [390,1440])test('stored translations switch without visitor translation API calls '+width,async({page})=>{
+ const requests=[];
+ const translations=[
+  {item:item.id,path:['title'],values:{ru:'Русское название из базы',en:'Stored English product name'}},
+  {item:item.id,path:['description'],values:{ru:'Русское описание из базы',en:'Stored English description'}},
+  {item:null,path:['contact_details','slogan'],values:{ru:'Русский девиз из базы',en:'Stored motto'}},
+  {item:null,path:['design','templateText','announcement'],values:{ru:'Русский анонс из базы',en:'Stored announcement'}},
+  {item:null,path:['@category','care'],values:{ru:'Русская категория из базы',en:'Stored category'}},
+  {item:item.id,path:['item_note','text'],values:{ru:'Русская заметка с 25 мл',en:'Stored note with 25 мл'}},
+  {item:null,path:['design','customTextBlocks','custom-text-demo','text'],values:{ru:'Русский блок',en:'Stored custom block'}}
+ ];
+ const b={...business,brochure_content:{itemCategories:[{key:'care',label:'Îngrijire'}]},contact_details:{slogan:{ro:'Motto original'}},
+  design:{inside:'opaline',sections:['profile','announcement','products','custom-text-demo'],templateText:{announcement:{ro:'Anunț original'}},
+   customTextBlocks:{'custom-text-demo':{text:'Bloc original'}}},translations};
+ const publicItem={...item,category:'care',title_en:'',title_ru:'',description_ro:'Descriere originală',item_note:{text:'Nota originală de 25 мл'}};
+ const verify=await setup(page,{discoveryBusinesses:[b],discoveryItems:[publicItem],catalogueRequests:requests});
+ const outgoing=[];
+ page.on('request',r=>{if(/translator|manage_translations|translation_worker/.test(r.url()))outgoing.push(r.url());});
+ await page.setViewportSize({width,height:844});
+ await page.goto(origin+'/architecture-fixture?lang=ru');
+ for(const copy of ['Русское название из базы','Русский девиз из базы','Русский анонс из базы','Русский блок'])
+  await expect(page.locator('#app')).toContainText(copy);
+ await page.locator('[aria-controls="language-options"]').click();
+ await page.locator('[data-language="en"]').click();
+ await expect(page.locator('#app')).toContainText('Stored English product name');
+ await expect(page.locator('#app')).toContainText('Stored custom block');
+ await page.goto(origin+'/architecture-fixture/'+item.id+'?lang=en');
+ for(const copy of ['Stored English description','Stored note with 25 мл'])
+  await expect(page.locator('#app')).toContainText(copy);
+ await expect(page.locator('#app')).toContainText('80');
+ expect(outgoing).toEqual([]);
+ expect(requests.length).toBeGreaterThan(0);
+ verify();
+});
+
+test('owner can save a manual translation without modifying the workspace source',async({page})=>{
+ const row={id:'77000000-0000-4000-8000-000000000091',revision:'source-version',edit_version:'edit-version',path:['title'],
+  item_id:item.id,item_title:item.title_ro,source:item.title_ro,language:'ro',source_language:'ro',
+  automatic:{en:'Automatic title'},manual:{},translations:{ro:item.title_ro,en:'Automatic title'},state:'ready'};
+ const ownerWorkspace={business:{...business},pending:{},items:[{...item}],actions:[],design:null};
+ const requests=[];
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace,translationFixture:{row,preview:[]},translationRequests:requests});
+ await mockSignIn(page,'/business/cabinet');
+ await page.locator('[data-action="biz-tab"][data-key="translations"]').click();
+ const field=page.locator('[data-translation-row]').first();
+ await expect(field).toBeVisible();
+ await field.locator('summary').click();
+ const english=field.locator('[data-translation-language="en"]');
+ await expect(english.locator('textarea')).toHaveValue('Automatic title');
+ await english.locator('textarea').fill('Owner-approved English title');
+ await english.getByRole('button',{name:'Salvează',exact:true}).click();
+ await expect(english.locator('textarea')).toHaveValue('Owner-approved English title');
+ await expect(english).toContainText('Manuală');
+ expect(requests.find(r=>r.p_action==='manual').p_data).toMatchObject({language:'en',version:'edit-version',text:'Owner-approved English title'});
+ expect(ownerWorkspace.actions).not.toContain('publish');
+ expect(ownerWorkspace.items[0].title_ro).toBe(item.title_ro);
  verify();
 });

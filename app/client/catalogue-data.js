@@ -1,5 +1,43 @@
 function sortedCatalogRows(rows){return rows.filter(i=>!i.deleted_at).slice().sort((a,b)=>(a.sort_position??Number.MAX_SAFE_INTEGER)-(b.sort_position??Number.MAX_SAFE_INTEGER)||String(a.created_at||'').localeCompare(String(b.created_at||''))||String(a.id).localeCompare(String(b.id)))}
-function localizeBusiness(r,rows=[]){let cat=Object.hasOwn(categories,r.category_key)?r.category_key:'other';const items=sortedCatalogRows(rows.filter(i=>i.business_id===r.id&&i.published&&!i.moderation_hidden)).map(i=>[i.id,i.title_ro||'',i.title_ru||'',activeOffer(i)?Number(i.offer_price):i.price!=null?Number(i.price):null,cat,i.title_en||'',safeWeb(i.image_url),activeOffer(i),i.category,{ro:i.description_ro||'',ru:i.description_ru||'',en:i.description_en||''},i.price==null?null:Number(i.price),i.published,i.moderation_hidden,i.kind,i.offer_ends_at||null,itemCategoryLabel({content:r.brochure_content},i.category),cleanItemNote(i.item_note),paymentDestination(i.destination_url),i.packages||null,i.extra_images||null]);return {id:r.id,slug:r.slug,customSlug:r.custom_slug||'',slugAliases:Array.isArray(r.slug_aliases)?r.slug_aliases:[],name:r.name,cat,bg:'#e6e9da',fg:'#374d3d',city:r.city,desc:{ro:r.description_ro||'',ru:r.description_ru||'',en:r.description_en||''},headline:{ro:r.headline_ro||'',ru:r.headline_ru||'',en:r.headline_en||''},contacts:{phones:r.contact_phone?[r.contact_phone]:[],website:r.website,...(r.contact_details||{})},content:displayMediaValues(r.brochure_content||{}),logo:safeWeb(r.logo_url),coverPhoto:safeWeb(r.cover_url),design:displayMediaValues(r.design||{}),items,access_status:r.access_status,published:r.published}}
+function localizeBusiness(r,rows=[],{preview=false}={}){
+ const engine=contentTranslationEngine,groups=engine.contentTranslationGroups(r.translations);
+ const businessPatches=groups.get(null),projectBusiness=()=>engine.translatedContentRow(r,businessPatches,lang,{preview});
+ let cachedLanguage='',cache;
+ const localeBusiness=()=>{if(cachedLanguage!==lang){cache=projectBusiness();cachedLanguage=lang}return cache};
+ const flat=projectBusiness().row,cat=Object.hasOwn(categories,r.category_key)?r.category_key:'other';
+ const items=sortedCatalogRows(rows.filter(i=>i.business_id===r.id&&i.published&&!i.moderation_hidden)).map(raw=>{
+  const patches=groups.get(raw.id),project=()=>engine.translatedContentRow(raw,patches,lang,{preview});
+  const i=project().row,active=activeOffer(i);
+  const item=[i.id,i.title_ro||'',i.title_ru||'',active?Number(i.offer_price):i.price!=null?Number(i.price):null,cat,
+   i.title_en||'',safeWeb(i.image_url),active,i.category,{ro:i.description_ro||'',ru:i.description_ru||'',en:i.description_en||''},
+   i.price==null?null:Number(i.price),i.published,i.moderation_hidden,i.kind,i.offer_ends_at||null,
+   itemCategoryLabel({content:r.brochure_content},i.category),cleanItemNote(i.item_note),paymentDestination(i.destination_url),
+   i.packages||null,i.extra_images||null];
+  if(groups.size)Object.defineProperties(item,{
+   15:{enumerable:true,get(){
+    const b=localeBusiness(),category=i.category;
+    return b.categories.get(category)||(itemCategoryLabel({content:b.row.brochure_content},category)!==category?
+     itemCategoryLabel({content:b.row.brochure_content},category):project().categories.get(category)||category);
+   }},
+   16:{enumerable:true,get:()=>cleanItemNote(project().row.item_note)}
+  });
+  return item;
+ });
+ const localized={
+  id:r.id,slug:r.slug,customSlug:r.custom_slug||'',slugAliases:Array.isArray(r.slug_aliases)?r.slug_aliases:[],name:r.name,cat,bg:'#e6e9da',
+  fg:'#374d3d',city:r.city,desc:{ro:flat.description_ro||'',ru:flat.description_ru||'',en:flat.description_en||''},
+  headline:{ro:flat.headline_ro||'',ru:flat.headline_ru||'',en:flat.headline_en||''},
+  contacts:{phones:r.contact_phone?[r.contact_phone]:[],website:r.website,...(localeBusiness().row.contact_details||{})},
+  content:displayMediaValues(r.brochure_content||{}),logo:safeWeb(r.logo_url),coverPhoto:safeWeb(r.cover_url),design:displayMediaValues(r.design||{}),
+  items,access_status:r.access_status,published:r.published
+ };
+ if(businessPatches)Object.defineProperties(localized,{
+  content:{enumerable:true,get:()=>displayMediaValues(localeBusiness().row.brochure_content||{})},
+  design:{enumerable:true,get:()=>displayMediaValues(localeBusiness().row.design||{})},
+  translatedCategories:{get:()=>localeBusiness().categories}
+ });
+ return localized;
+}
 async function designApi(table,method='GET',query='',body,authed=true,prefer='return=representation',timeout=0){const token=authed?session?.access_token:null,url=AUTH_URL.replace('/auth/v1','/rest/v1')+'/'+table+query,options={method,cache:'no-store',headers:{apikey:AUTH_KEY,Authorization:'Bearer '+(token||AUTH_KEY),'Content-Type':'application/json',Prefer:prefer},...(body?{body:JSON.stringify(canonicalMediaValues(body))}:{})};const result=timeout?await accountRequestJSON(url,options,timeout):null,res=result?result.res:await fetch(url,options);if(!res.ok){const details=(result?result.data:await res.json().catch(()=>({})))||{};const consumerStatus=/^Consumer account (suspended|blocked|deleted)$/.exec(details.message||'')?.[1];if(consumerStatus&&token===session?.access_token)applyConsumerRestriction(consumerStatus);const reason=['BROSURA_EXTERNAL_LINK','BROSURA_PAYMENT_NOT_AVAILABLE','BROSURA_INVALID_CHECKOUT_URL'].includes(details.message)?details.message:'Request failed ('+res.status+')';const err=new Error(reason);err.code=details.code||'';err.status=res.status;throw err}return result?result.data:res.status===204?null:await res.json()}
 const businessColumns='id,slug,custom_slug,slug_aliases,name,city,description_ro,description_ru,description_en,category_key,headline_ro,headline_ru,headline_en,logo_url,cover_url,contact_details,contact_phone,website,design,access_status,published,brochure_content';
 let publicCatalogReady=false,publicCatalogError=false,publicRefresh=null,publicCatalogUpdatedAt=0,publicCatalogScope='',publicRefreshScope='';
@@ -16,7 +54,21 @@ async function fetchSavedCatalogue(scope,pages=publicCataloguePages){
  const ids=[...businesses.keys()];for(let n=0;n<ids.length;n+=20){const rows=await pages('items',publicItemQuery+'&business_id=in.('+ids.slice(n,n+20).join(',')+')');for(const i of rows){if(businesses.has(i.business_id)&&i.published&&!i.moderation_hidden&&!i.deleted_at)items.set(i.id,i)}}
  return [[...businesses.values()],[...items.values()]];
 }
-async function resolvePendingCatalogueTarget(key){const slug=String(key||'').split('/')[0];if(!/^[a-z0-9-]{1,63}$/.test(slug)||slug==='all')return null;try{const [bs,is]=await fetchPublicCatalogue(slug);return bs.length===1?localizeBusiness(bs[0],is):null}catch{return null}}
+async function attachCatalogueTranslations(businesses,items){
+ for(let i=0;i<businesses.length;i+=24){
+  const group=businesses.slice(i,i+24),ids=new Set(group.map(b=>b.id));
+  const itemIds=items.filter(item=>ids.has(item.business_id)).map(item=>item.id);
+  try{
+   const requests=[];
+   for(let n=0;n<Math.max(1,itemIds.length);n+=2500)requests.push(designApi(
+    'rpc/brosura_content_translations','POST','',{p_business_ids:[...ids],p_item_ids:itemIds.slice(n,n+2500)},false,'return=representation',4500));
+   const results=await Promise.all(requests);
+   for(const b of group)b.translations=results.flatMap((data,n)=>Array.isArray(data?.[b.id])?
+    data[b.id].filter(patch=>n===0||patch.item!==null):[]);
+  }catch{/* Existing catalogue content remains usable during a translation database outage. */}
+ }
+}
+async function resolvePendingCatalogueTarget(key){const slug=String(key||'').split('/')[0];if(!/^[a-z0-9-]{1,63}$/.test(slug)||slug==='all')return null;try{const [bs,is]=await fetchPublicCatalogue(slug);if(bs.length!==1)return null;await attachCatalogueTranslations(bs,is);return localizeBusiness(bs[0],is)}catch{return null}}
 async function fetchPublicCatalogue(scope,pages=publicCataloguePages){const bq='?select='+businessColumns+'&published=eq.true&access_status=eq.active';if(scope==='all')return Promise.all([pages('businesses',bq),pages('items',publicItemQuery)]);if(!/^[a-z0-9-]{1,63}$/.test(scope))throw Error('Invalid brochure scope');const bs=await pages('businesses',bq+'&or='+encodeURIComponent('(slug.eq.'+scope+',custom_slug.eq.'+scope+',slug_aliases.cs.{'+scope+'})'));if(bs.length>1)throw Error('Ambiguous brochure URL');if(!bs.length)return [[],[]];const id=bs[0].id;if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id))throw Error('Invalid business id');return [bs,await pages('items',publicItemQuery+'&business_id=eq.'+id)]}
 
 const discoveryPageSize=24;
@@ -34,6 +86,7 @@ async function requestDiscoveryPage(category,words,after){
  for(const id of ids){if(typeof id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)||id<=prior)throw Error('Invalid discovery cursor');prior=id}
  if(!ids.length&&response.has_more)throw Error('Invalid empty discovery page');
  const items=ids.length?await publicCataloguePages('items',publicItemQuery+'&or=(offer_price.not.is.null,packages.not.is.null)&price=not.is.null&business_id=in.('+ids.join(',')+')'):[];
+ if(response.translation_ready===true)await attachCatalogueTranslations(response.businesses,items);
  const groups=catalogueItemsByBusiness(items);
  return {rows:response.businesses.map(b=>localizeBusiness(b,groups.get(b.id)||[])),categories:response.categories.filter(k=>Object.hasOwn(categories,k)),total:response.total,hasMore:response.has_more,cursor:ids.at(-1)||after};
 }
@@ -62,4 +115,4 @@ function refreshDiscovery(force=false,more=false){
 }
 function queueDiscoverySearch(){clearTimeout(discoveryTimer);++discoveryGeneration;discoveryPromise=null;discoveryState={...discoveryState,loading:false,error:false};updateDiscoveryGallery();discoveryTimer=setTimeout(()=>{if(path()==='/'&&usePagedDiscovery())void refreshDiscovery(true)},220)}
 async function fetchScopedPublicSnapshot(slug){if(!/^[a-z0-9-]{1,63}$/.test(slug))throw Error('Invalid public slug');const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);try{const res=await fetch('/api/public-page?mode=data&route='+encodeURIComponent(slug),{cache:'no-store',credentials:'omit',signal:controller.signal});if(res.status===404)return [[],[]];if(!res.ok)throw Error('Public snapshot unavailable');const d=await res.json();if(!Array.isArray(d.businesses)||d.businesses.length!==1||!Array.isArray(d.items)||d.items.length>5000||d.businesses[0].published!==true||d.businesses[0].access_status!=='active'||(d.businesses[0].custom_slug||d.businesses[0].slug)!==slug||d.items.some(i=>i.business_id!==d.businesses[0].id||i.published!==true||i.moderation_hidden||i.deleted_at))throw Error('Invalid public snapshot');return [d.businesses,d.items]}finally{clearTimeout(timer)}}
-async function refreshPublicCatalog(scope='all'){if(publicRefresh){if(publicRefreshScope===scope)return publicRefresh;await publicRefresh;return refreshPublicCatalog(scope)}publicRefreshScope=scope;publicRefresh=(async()=>{try{const [bs,is]=await (scope==='all'?fetchPublicCatalogue(scope):scope.startsWith('saved:')?fetchSavedCatalogue(scope):scope.startsWith('brochure:')?fetchScopedPublicSnapshot(scope.slice(9)):Promise.resolve([[],[]]));const groups=catalogueItemsByBusiness(is),mapped=bs.map(b=>localizeBusiness(b,groups.get(b.id)||[]));catalog.splice(0,catalog.length,...mapped);publicCatalogScope=scope;publicCatalogError=false;publicCatalogUpdatedAt=Date.now();if(scope==='all'&&filter!=='all'&&!catalog.some(b=>b.cat===filter&&available(b)))filter='all';return true}catch{if(scope!=='all'){catalog.splice(0);publicCatalogScope=scope}publicCatalogError=true;return false}finally{publicCatalogReady=true}})();try{return await publicRefresh}finally{publicRefresh=null;publicRefreshScope=''}}
+async function refreshPublicCatalog(scope='all'){if(publicRefresh){if(publicRefreshScope===scope)return publicRefresh;await publicRefresh;return refreshPublicCatalog(scope)}publicRefreshScope=scope;publicRefresh=(async()=>{try{const [bs,is]=await (scope==='all'?fetchPublicCatalogue(scope):scope.startsWith('saved:')?fetchSavedCatalogue(scope):scope.startsWith('brochure:')?fetchScopedPublicSnapshot(scope.slice(9)):Promise.resolve([[],[]]));if(scope==='all'||scope.startsWith('saved:'))await attachCatalogueTranslations(bs,is);const groups=catalogueItemsByBusiness(is),mapped=bs.map(b=>localizeBusiness(b,groups.get(b.id)||[]));catalog.splice(0,catalog.length,...mapped);publicCatalogScope=scope;publicCatalogError=false;publicCatalogUpdatedAt=Date.now();if(scope==='all'&&filter!=='all'&&!catalog.some(b=>b.cat===filter&&available(b)))filter='all';return true}catch{if(scope!=='all'){catalog.splice(0);publicCatalogScope=scope}publicCatalogError=true;return false}finally{publicCatalogReady=true}})();try{return await publicRefresh}finally{publicRefresh=null;publicRefreshScope=''}}

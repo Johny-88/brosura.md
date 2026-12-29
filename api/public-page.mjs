@@ -1,3 +1,4 @@
+import {contentTranslationGroups,translatedContentRow} from '../lib/content-translations.mjs';
 import {previewConfig} from '../lib/preview-environment.mjs';
 import {buildApplication,readClientSource} from '../lib/application-assets.mjs';
 import {renderPublicPage,injectPublicPage} from '../lib/public-renderer.mjs';
@@ -33,19 +34,22 @@ export default async function handler(req,res){
    if(target&&!reserved.has(target)){
     const next=await cache.load(target),nextPath='/'+[target,...segments.slice(1)].join('/');
     if(next.data.status==='oversize')throw Error('Oversized public snapshot');
-    if(next.data.status==='full'&&renderPublicPage(nextPath,[next.data.business],next.data.items,preview,locale).found){
+    if(next.data.status==='full'&&renderPublicPage(nextPath,[{...next.data.business,translations:next.data.translations}],next.data.items,preview,locale).found){
      res.setHeader('Location',nextPath+(locale==='ro'?'':'?lang='+locale));return res.status(301).end();
     }
    }
   }
-  const businesses=data.status==='full'?[data.business]:[],items=data.status==='full'?data.items:[];
+  const businesses=data.status==='full'?[{...data.business,translations:data.translations}]:[],items=data.status==='full'?data.items:[];
   if(asData){if(data.status==='full'){const h=publicCdnPolicy(req,{preview:!!preview,id:data.business.id});if(h)for(const [k,v] of Object.entries(h))res.setHeader(k,v)}return res.status(data.status==='full'?200:404).json({businesses,items})}
   const rendered=renderPublicPage(path,businesses,items,preview,locale);
   // Missing item responses never expose sibling product data in the seed.
   const seed={path,businesses:rendered.found?businesses:[],items:rendered.found?items:[]};
   res.setHeader('X-Brosura-Render','server');
   const document=injectPublicPage(localizedShell,rendered,seed);
-  const seo=publicSeo({origin:preview?.origin||'https://brosura.md',path,business:businesses[0],items,rendered,locale});
+  const translations=contentTranslationGroups(data.translations);
+  const seoBusiness=businesses[0]?translatedContentRow(businesses[0],translations.get(null),locale).row:null;
+  const seoItems=items.map(item=>translatedContentRow(item,translations.get(item.id),locale).row);
+  const seo=publicSeo({origin:preview?.origin||'https://brosura.md',path,business:seoBusiness,items:seoItems,rendered,locale});
   if(rendered.found){const h=publicCdnPolicy(req,{preview:!!preview,id:businesses[0]?.id});if(h)for(const [k,v] of Object.entries(h))res.setHeader(k,v)}return send(rendered.found?200:404,injectSeo(document,seo));
  }catch(e){
   console.error('Public page unavailable',e?.name||'Error');

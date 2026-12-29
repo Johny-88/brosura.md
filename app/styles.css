@@ -2897,3 +2897,7 @@ html.homepage-gate-only body>header,html.homepage-gate-only #footer,html.homepag
 .cover-v3.matched-cover.mc-cv-ratecard .mc-title{font-family:Inter,Arial,sans-serif;color:var(--design-bg);font-size:8.5cqw;font-weight:800;letter-spacing:-.03em}
 .mc-cv-ratecard .mc-category,.mc-cv-ratecard .mc-city,.mc-cv-ratecard .mc-sub{color:var(--design-bg)}
 .mc-cv-ratecard .mc-photo{aspect-ratio:1.8;min-height:0}
+
+.translation-field{overflow-wrap:anywhere;margin:12px 0}
+.translation-field summary span{display:block}
+.translation-actions{display:flex;gap:6px;flex-wrap:wrap}
