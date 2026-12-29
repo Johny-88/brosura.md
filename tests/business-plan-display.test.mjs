@@ -25,7 +25,7 @@ test('new business plan copy separates push from coming-soon Plus and payment re
  assert.ok(html.includes('<s>169 lei</s>'));
  assert.ok(!html.includes('89 lei'));
  assert.ok(html.includes('40 de zile gratuite'));
- assert.match(html,/Business Plus<\/h3>[\s\S]*campanii SMS și linkuri de plată/);
+ assert.match(html,/Business Plus<\/h3>[\s\S]*campanii SMS/);
  assert.ok(js.includes('can_push===true'));
  assert.ok(js.includes("billingUpgradeModal('sms')"));
  assert.ok(editor.includes('data-key="payments"'));

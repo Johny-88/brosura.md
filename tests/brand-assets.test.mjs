@@ -121,10 +121,10 @@ test('homepage responses use separate approved share images without opening the 
  assert.ok(!privatePreview.includes('application/ld+json'));
  state={paused:false,allowed:false};
  const fallback=await response('brosura.md','ro');
- assert.match(fallback,/<h1>Descoperă afaceri din Moldova<\/h1>/);
+ assert.match(fallback,/<h1>Catalogul afacerilor și serviciilor din Moldova<\/h1>/);
  assert.ok(!fallback.includes('id="brosura-home-seed"'));
  discoveryAvailable=true;
- const locales={ro:'Descoperă afaceri din Moldova',ru:'Откройте для себя компании Молдовы',en:'Discover businesses in Moldova'};
+ const locales={ro:'Catalogul afacerilor și serviciilor din Moldova',ru:'Каталог компаний и услуг Молдовы',en:'Moldova’s business and service directory'};
  for(const [lang,heading] of Object.entries(locales)){
   const html=await response('brosura.md',lang,'/index.html');
   const suffix=lang==='ro'?'':'?lang='+lang;

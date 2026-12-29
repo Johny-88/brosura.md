@@ -33,12 +33,10 @@ before(async()=>{
   create or replace function auth.jwt() returns jsonb language sql as
    $$select jsonb_build_object('session_id',current_setting('mock.session_id'),'aal',current_setting('mock.aal',true))$$;
   alter table private.affiliate_accounts add column if not exists application_answers jsonb;
-  create view private.affiliate_reporting_referrals as select * from private.affiliate_referrals;
   create function private.billing_snapshot(uuid) returns jsonb language sql as $$select '{}'::jsonb$$;
  `);
  await run(migration('20261213231000_admin_mfa.sql'));
- const affiliate=migration('20261214190000_affiliate_referral_history.sql');
- await run(affiliate.slice(affiliate.indexOf('CREATE OR REPLACE FUNCTION private.affiliate_portal_api'),affiliate.lastIndexOf('commit;')));
+ await run(migration('20261214190000_affiliate_referral_history.sql'));
  await run(migration('20261228152500_admin_account_consolidation.sql'));
  await run(`
   alter table auth.users add column is_anonymous boolean not null default false;
@@ -46,7 +44,10 @@ before(async()=>{
    check(scope in ('all','business','category','item'));
  `);
  await run(migration('20261228164500_admin_notice_and_name_history.sql'));
+ await run(migration('20261228194100_business_history_and_brochure_address.sql'));
  await run(`
+  update public.businesses set created_at=now() where id='${id(4)}';
+  update private.affiliate_referrals set attributed_at=now(),referral_code='exampleaffiliate' where business_id='${id(4)}';
   insert into public.businesses(id,owner_id,slug,name,access_status) values
    ('${id(55)}','${id(2)}','shared-triple','Shared Triple','active');
   insert into auth.sessions(id,user_id) values ('${id(56)}','${id(1)}');
@@ -94,7 +95,13 @@ scenario('three roles share a login and keep independent holds, edits and data',
  await access('/rpc/brosura_workspace_v1');
 });
 
-scenario('two roles share a login and business deletion removes only the chosen business',async()=>{
+scenario('deletion preserves the business name in admin and affiliate history and isolates the shared login',async()=>{
+ const businessName='Synthetic Studio';
+ await db.query('update public.businesses set name=$1,custom_slug=$2 where id=$3',[businessName,'synthetic-brochure',id(4)]);
+ await run(`update private.affiliate_commissions set amount_bani=12345 where receipt_id='${id(14)}'`);
+ const preview=await review('business',4);
+ assert.equal(preview.details.slug,'one');
+ assert.equal(preview.details.custom_slug,'synthetic-brochure');
  await apply('block',await review('consumer',1));
  await apply('suspend',await review('business',4));
  assert.equal((await apply('restore',await review('business',4))).status,'active');
@@ -107,7 +114,23 @@ scenario('two roles share a login and business deletion removes only the chosen 
  const history=await admin('history',{kind:'business',query:id(4),action:'delete',actor:id(31)});
  assert.equal(history.rows[0].target_id,id(4));
  assert.equal(history.rows[0].is_live,null);
+ assert.equal(history.rows[0].account_name,businessName);
  assert.deepEqual(history.rows[0].new_value,{status:'deleted'});
+ const searchable=(await admin('history',{kind:'business',query:'synthetic studio',action:'delete'})).rows;
+ assert.deepEqual(searchable.map(row=>row.target_id),[id(4)]);
+
+ const archived=await scalar('select business_name from private.affiliate_referral_history where affiliate_id=$1',[id(11)]);
+ assert.equal(archived,businessName);
+ await login(2,16);
+ const portal=await scalar("select private.affiliate_portal_api('me',null,'{}')");
+ assert.equal(portal.referrals[0].business_name,businessName);
+ assert.equal(portal.referrals[0].business_id,null);
+ assert.equal(portal.referrals[0].access_status,'deleted');
+ assert.equal(portal.commissions[0].business_name,businessName);
+ assert.equal(portal.commissions[0].amount_bani,12345);
+ const report=await scalar('select private.affiliate_link_report_api(null,null,null,0)');
+ assert.equal(report.totals.converted,1);
+ assert.equal(report.totals.commission_bani,12345);
 });
 
 scenario('shared consumer deletion preserves businesses, affiliate records and an authenticated session',async()=>{

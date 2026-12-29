@@ -1,3 +1,4 @@
+import {loadDirectoryCatalogue} from '../lib/directory-inventory.mjs';
 import {previewConfig} from '../lib/preview-environment.mjs';
 import {readClientSource} from '../lib/application-assets.mjs';
 import {prelaunchRobots,sitemapBrochurePaths} from '../lib/public-seo-core.mjs';
@@ -62,7 +63,14 @@ export default async function handler(req,res){
    ?xml(sitemapPage(site.origin,['/business'],{marketingPreview:true})):send(404,'Not found');
   if(!await directoryIsOpen())return send(404,'Not found');
   if(route.kind==='home')return xml(sitemapPage(site.origin,['/']));
-  if(route.kind==='index')return xml(sitemapIndex(site.origin,await sitemapInventory('index')));
+  if(route.kind==='index'){
+   const [counts,landings]=await Promise.all([sitemapInventory('index'),loadDirectoryCatalogue({url:base,key}).catch(()=>null)]);
+   return xml(sitemapIndex(site.origin,counts,{directoryLandings:!!landings?.paths.length}));
+  }
+  if(route.kind==='directories'){
+   const {paths}=await loadDirectoryCatalogue({url:base,key});
+   return paths.length?xml(sitemapPage(site.origin,paths,{directoryLandings:true})):send(404,'Not found');
+  }
   const paths=await cataloguePaths(site,route);
   return paths.length?xml(sitemapPage(site.origin,paths)):send(404,'Not found');
  }catch{return send(503,'Sitemap temporarily unavailable')}

@@ -1,0 +1,30 @@
+/* Public directory: the approved compact visual guide. */
+.intro.directory-intro{display:block;padding:8px 0 14px}
+.directory-intro{
+ --dir-copy:#55463b;--dir-icon:#8b6a34;--dir-rule:#e4d9c8;--dir-label:#66594b;--dir-gold:#b29665;--dir-shadow:#77552f13;
+}
+:root[data-theme="dark"] .directory-intro{
+ --dir-copy:#ddd1c0;--dir-icon:#dec18e;--dir-rule:#574837;--dir-label:#c9bda9;--dir-gold:#9b8056;--dir-shadow:#0003;
+}
+.directory-intro .directory-intro-copy{max-width:850px;margin:0 auto;text-align:center}
+.directory-intro .directory-intro-copy h1{font-size:clamp(30px,4vw,46px);line-height:1.12;letter-spacing:-.035em;margin:0 auto;color:var(--ink);text-wrap:balance}
+.directory-intro-guide{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:15px auto 0;padding:0 0 10px;max-width:540px;background:transparent}
+.directory-intro-step{display:flex;flex-direction:column;align-items:center;justify-content:start;gap:3px;min-width:0;padding:0 3px}
+.directory-intro-step+.directory-intro-step{border-left:1px solid var(--dir-rule)}
+.directory-intro-icon{position:relative;display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;color:var(--dir-icon);flex:none}
+.directory-intro-icon .icon{width:21px;height:21px}
+.directory-intro-bell::after{content:"";position:absolute;right:-1px;top:0;width:7px;height:7px;box-sizing:content-box;border:1px solid var(--paper);border-radius:50%;background:#c52e38}
+.directory-intro-step strong{font-size:13px;line-height:1.2;margin-top:3px;color:var(--ink);font-weight:700;overflow-wrap:anywhere}
+.directory-intro-label{font-size:11px;line-height:1.2;color:var(--dir-label);overflow-wrap:anywhere}
+.directory-intro .directory-intro-copy .directory-intro-caption{max-width:760px;margin:10px auto 0;font-size:14px;line-height:1.55;color:var(--dir-copy);text-wrap:pretty}
+.directory-intro .search.home-search{margin-top:12px;border-color:var(--dir-gold);box-shadow:0 2px 7px var(--dir-shadow)}
+.directory-intro .search.home-search:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px var(--dir-shadow)}
+.directory-intro .search.home-search .home-search-icon{color:var(--dir-copy)}
+.directory-intro .search.home-search #search::placeholder{color:var(--dir-copy);opacity:1}
+:root:not([data-theme="dark"]) .directory-intro+#home-filters button:not(.selected){border-color:#cfbfa9;background:#fcfaf6;color:#514334}
+:root:not([data-theme="dark"]) .directory-intro~#gallery .brochure-card{border-color:#d7c6b3}
+:root:not([data-theme="dark"]) .directory-intro~#gallery .count{color:#605246}
+@media(max-width:760px){
+ .intro.directory-intro{padding-top:4px}
+ .directory-intro .directory-intro-copy .directory-intro-caption{margin-top:9px;font-size:13.5px;line-height:1.48}
+}

@@ -105,6 +105,40 @@ test('public catalogue, language and theme (mobile)',async({page})=>{
  await expect(page.locator('html')).not.toHaveAttribute('data-theme',previous);
  verify();
 });
+test('directory introduction uses the approved visual guide and responsive localized layout without changing discovery',async({page},testInfo)=>{
+ const verify=await setup(page,{discoveryBusinesses:[business,{...business,id:'77000000-0000-4000-8000-000000000012',slug:'beauty-fixture',name:'Beauty Fixture',category_key:'beauty'}]});
+ for(const width of [320,390,768,1440]){
+  await page.setViewportSize({width,height:844});
+  for(const locale of ['ro','ru','en']){
+   await page.goto(origin+'/?lang='+locale);
+   const intro=page.locator('.directory-intro');await expect(intro.locator('h1')).toHaveText({ro:'Catalogul afacerilor și serviciilor din Moldova',ru:'Каталог компаний и услуг Молдовы',en:'Moldova’s business and service directory'}[locale]);
+   await expect(intro.locator('.directory-intro-step strong')).toHaveText({ro:['Găsește','Salvează','Activează'],ru:['Найдите','Сохраните','Включите'],en:['Find','Save','Enable']}[locale]);
+   await expect(intro.locator('.directory-intro-label')).toHaveText({ro:['Produse și servicii','La favorite','Alerte promoționale'],ru:['Товары и услуги','В избранное','Уведомления об акциях'],en:['Products and services','To favourites','Promotional alerts']}[locale]);
+   await expect(intro.locator('.directory-intro-caption')).toHaveText({ro:'Vezi prețuri și oferte. Activează notificările și primește alerte gratuite cu reduceri, pachete și promoții la serviciile care te interesează.',ru:'Смотрите цены и предложения. Включите уведомления и бесплатно узнавайте о скидках, пакетах услуг и акциях на интересующие вас услуги.',en:'See prices and offers. Enable notifications and receive free alerts about discounts, packages and promotions on the services that interest you.'}[locale]);
+   await expect(intro.locator('.directory-intro-guide')).toHaveCSS('display','grid');
+   await expect(intro.locator('.directory-intro-guide')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+   const boxes=await intro.locator('.directory-intro-step').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect(),i=n.querySelector('.directory-intro-icon').getBoundingClientRect();return {width:r.width,top:r.top,iconY:i.y,iconWidth:i.width,iconHeight:i.height,overflow:n.scrollWidth>n.clientWidth+1}}));
+   expect(boxes).toHaveLength(3);expect(boxes.every(b=>Math.abs(b.width-boxes[0].width)<1&&b.top===boxes[0].top&&b.iconY===boxes[0].iconY&&b.iconWidth===21&&b.iconHeight===21&&!b.overflow)).toBe(true);
+   await expect(intro.locator('.directory-intro-icon svg.search-glyph')).toHaveCount(1);
+   await expect(intro.locator('.directory-intro-icon svg.heart')).toHaveCount(1);
+   const notificationIcon=intro.locator('.directory-intro-bell');
+   await expect(notificationIcon.locator('svg.bell')).toHaveCount(1);
+   const badge=await notificationIcon.evaluate(el=>{const s=getComputedStyle(el,'::after');return {color:s.backgroundColor,width:s.width,height:s.height,position:s.position,content:s.content}});
+   expect(badge).toEqual({color:'rgb(197, 46, 56)',width:'7px',height:'7px',position:'absolute',content:'""'});
+   await expect(page.locator('#gallery')).toContainText(business.name);
+   await expect(page.locator('#home-filters [data-filter="beauty"]')).toBeVisible();
+   expect(await intro.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+   const searchBar=intro.locator('.home-search');await expect(searchBar).toHaveCSS('border-top-color','rgb(178, 150, 101)');
+   await expect(intro.locator('.directory-intro-caption')).toHaveCSS('color','rgb(85, 70, 59)');
+   if(locale==='ro'&&width===390){await page.evaluate(()=>document.documentElement.dataset.theme='dark');await expect(searchBar).toHaveCSS('border-top-color','rgb(155, 128, 86)');await expect(intro.locator('.directory-intro-caption')).toHaveCSS('color','rgb(221, 209, 192)');await testInfo.attach('directory-dark',{body:await intro.screenshot(),contentType:'image/png'});await page.evaluate(()=>document.documentElement.removeAttribute('data-theme'))}
+   if(locale==='ro'&&width===390)await testInfo.attach('directory-mobile',{body:await intro.screenshot(),contentType:'image/png'});
+   if(locale==='ro'&&width===1440)await testInfo.attach('directory-desktop',{body:await intro.screenshot(),contentType:'image/png'});
+  }
+ }
+ await page.locator('#home-filters [data-filter="beauty"]').click();await expect(page.locator('#gallery')).toContainText('Beauty Fixture');await expect(page.locator('#gallery')).not.toContainText(business.name);
+ await page.locator('#home-filters [data-filter="all"]').click();await expect(page.locator('#gallery')).toContainText(business.name);
+ verify();
+});
 test('paused homepage hides navigation and footer',async({page})=>{
  const verify=await setup(page,{paused:true});
  await page.goto(origin+'/');
@@ -1097,10 +1131,11 @@ test('affiliate Sub-ID link generator, report filters, and two dimensions render
  await page.keyboard.press('Escape');await expect(help).not.toBeVisible();await expect(info).toBeFocused();
  await info.click();await help.getByRole('button',{name:'Am înțeles'}).click();await expect(help).not.toBeVisible();await expect(link).toHaveValue(origin+'/business?ref=example123456&subid1=tiktok&subid2=video_01');
  await page.getByRole('button',{name:'Rapoarte',exact:true}).click();
- await expect(page.getByRole('cell').filter({hasText:'Link standard'})).toContainText('ref=example123456');
- const campaignRow=page.getByRole('row').filter({hasText:'video_01'});await expect(campaignRow).toContainText('ref=old-brand');await expect(campaignRow.getByRole('cell',{name:/^10\s*%$/})).toBeVisible();await expect(campaignRow.getByRole('cell',{name:/^5\s*%$/})).toBeVisible();await expect(campaignRow.getByRole('cell',{name:/^50\s*%$/})).toBeVisible();
- await expect(page.getByRole('cell',{name:'video_01',exact:true})).toBeVisible();
- await expect(page.getByRole('cell',{name:'tiktok',exact:true})).toBeVisible();
+ const linkReport=page.getByRole('table').filter({has:page.getByRole('columnheader',{name:'Accesări unice',exact:true})});
+ await expect(linkReport.getByRole('cell').filter({hasText:'Link standard'})).toContainText('ref=example123456');
+ const campaignRow=linkReport.getByRole('row').filter({hasText:'video_01'});await expect(campaignRow).toContainText('ref=old-brand');await expect(campaignRow.getByRole('cell',{name:/^10\s*%$/})).toBeVisible();await expect(campaignRow.getByRole('cell',{name:/^5\s*%$/})).toBeVisible();await expect(campaignRow.getByRole('cell',{name:/^50\s*%$/})).toBeVisible();
+ await expect(campaignRow.getByRole('cell',{name:'video_01',exact:true})).toBeVisible();
+ await expect(campaignRow.getByRole('cell',{name:'tiktok',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Ce sunt Sub-ID-urile?',exact:true}).click();await expect(page.getByRole('dialog')).toBeVisible();await page.getByRole('button',{name:'Închide explicația'}).click();await expect(page.getByRole('dialog')).not.toBeVisible();
  await page.locator('input[name="from"]').fill('2026-12-01');
  await page.locator('input[name="to"]').fill('2026-12-31');
@@ -1297,7 +1332,7 @@ test('normal admin business list displays a red A only for affiliate-referred bu
 });
 
 test('business management confirms the selected account and shows pending cleanup in History',async({page})=>{
- const record={...business,name:'<b>Demo A</b>',access_status:'active',item_total:0,items:[]};
+ const record={...business,name:'<b>Demo A</b>',custom_slug:'current-fixture-url',access_status:'active',item_total:0,items:[]};
  const verify=await setup(page,{authenticatedRole:'admin',adminCatalogue:[record]});
  const id=record.id,actions=[];
  const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
@@ -1307,9 +1342,9 @@ test('business management confirms the selected account and shows pending cleanu
   actions.push([action,data]);
   let json={rows:[]};
   if(action==='preview')json={kind:'business',id,label:record.name,status:'active',token:'review-only',challenge:'DELETE 00000011',
-   counts:{items:7},preserve_login:true,enabled:true,worker:true};
+   counts:{items:7},preserve_login:true,enabled:true,worker:true,details:{name:record.name,slug:record.slug,custom_slug:record.custom_slug}};
   if(action==='delete')json={state:'pending'};
-  if(action==='history')json={rows:[{id,kind:'business',target_id:id,action:'delete',state:'pending',reason:'request'}]};
+  if(action==='history')json={rows:[{id,kind:'business',target_id:id,action:'delete',state:'pending',reason:'request',account_name:record.name,new_value:{status:'deleted'}}]};
   return route.fulfill({headers,json});
  });
  await mockSignIn(page,'/admin');
@@ -1317,7 +1352,13 @@ test('business management confirms the selected account and shows pending cleanu
  const dialog=page.locator('#account-dialog');
  await expect(nav('accounts')).toHaveCount(0);
  await nav('businesses').click();
- await page.locator('.admin-business .account-menu summary').click();
+ const menu=page.locator('.admin-business .account-menu summary');
+ await menu.click();
+ await page.locator('[data-action="admin-account-view"]').click();
+ await expect(dialog.getByLabel('Adresă broșură')).toHaveValue(origin+'/current-fixture-url');
+ await dialog.locator('[data-action="admin-account-back"]').click();
+ await expect(dialog).toHaveCount(0);
+ await menu.click();
  await page.locator('[data-action="admin-account-open-delete"]').click();
  await expect(dialog).toBeVisible();
  await expect(dialog).toContainText('<b>Demo A</b>');
@@ -1331,7 +1372,12 @@ test('business management confirms the selected account and shows pending cleanu
  page.once('dialog',d=>d.accept());await remove.click();
  await expect(dialog).toHaveCount(0);
  expect(actions.filter(([action])=>action==='delete')).toEqual([['delete',{id,kind:'business',reason:'request',token:'review-only',confirmation:'DELETE 00000011'}]]);
- await nav('history').click();await expect(page.locator('.account-panel article')).toContainText('În așteptare');
+ await nav('history').click();
+ const history=page.locator('.account-panel article');
+ await expect(history).toContainText('În așteptare');
+ await expect(history).toContainText(record.name);
+ await expect(history).toContainText(id);
+ await expect(history).toContainText('Șters');
  await page.locator('#account-kind').selectOption('business');
  await page.locator('#account-directory-search button').click();
  await expect(page.locator('.account-panel article')).toContainText('În așteptare');
@@ -1680,9 +1726,10 @@ test('affiliate admin verifies existing authenticator on the same page and gates
  await expect(row.locator('.admin-status-mark')).toHaveAttribute('data-status','blocked');
 });
 
-test('affiliate referral history shows deleted and suspended business names without deleted-business actions',async({page})=>{
+test('affiliate referrals, commissions and reports show the retained business name',async({page})=>{
  const {portalHtml,portalScript,portalCss}=await import('../api/affiliate-portal.mjs');
  const account={id:'77000000-0000-4000-8000-000000000123',display_name:'History Fixture',status:'active',referral_code:'history-fixture'};
+ let linkReports=0;
  const referrals=[{business_id:null,business_name:'Former Studio',archived:true,access_status:'deleted',status_changed_at:'2026-12-14T12:00:00Z',status_reason:'policy',paid_months:1},{business_id:'77000000-0000-4000-8000-000000000124',business_name:'Current Studio',access_status:'suspended',status_changed_at:'2026-12-13T12:00:00Z'}];
  await page.addInitScript(()=>{for(const key of ['brosura-auth-v1','brosura-affiliate-auth-v1'])localStorage.setItem(key,JSON.stringify({access_token:'fixture',expires_at:4102444800}))});
  await page.context().route('**/*',async route=>{
@@ -1697,9 +1744,16 @@ test('affiliate referral history shows deleted and suspended business names with
   if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
   if(u.pathname.endsWith('/admin_mfa_status'))return route.fulfill({headers,json:{is_admin:true,required:true,elevated:true,activated:true,factors:[]}});
   if(u.pathname.endsWith('/affiliate_click_count'))return route.fulfill({headers,json:0});
+  if(u.pathname.endsWith('/affiliate_link_report')){
+   linkReports++;
+   return route.fulfill({headers,json:{rows:[],totals:{}}});
+  }
   if(u.pathname.endsWith('/affiliate_portal')){
-   const {p_action}=route.request().postDataJSON();
-   return route.fulfill({headers,json:p_action==='admin_list'?{total:1,accounts:[account]}:{account,is_admin:true,totals:{},referrals,referral_count:2}});
+   const {p_action,p_data}=route.request().postDataJSON();
+   if(p_action==='admin_list')return route.fulfill({headers,json:{total:1,accounts:[account]}});
+   const businesses=p_data?.offset===50?[{...referrals[0],business_name:'Another Former Studio'}]:referrals;
+   return route.fulfill({headers,json:{account,is_admin:true,totals:{},referrals:businesses,referral_count:51,
+    commissions:[{...referrals[0],service_month:'2026-12-01',amount_bani:12345}]}});
   }
   return route.abort();
  });
@@ -1708,6 +1762,19 @@ test('affiliate referral history shows deleted and suspended business names with
  const former=page.getByRole('row').filter({hasText:'Former Studio (Deleted)'});
  await expect(former).toBeVisible();await expect(former).toContainText('Policy violation');await expect(former.getByRole('button')).toHaveCount(0);
  await expect(page.getByRole('row').filter({hasText:'Current Studio (Suspended)'})).toBeVisible();
+ await page.getByRole('button',{name:'Commissions',exact:true}).click();
+ await expect(former).toBeVisible();
+ await page.getByRole('button',{name:'Reports',exact:true}).click();
+ await expect(former).toBeVisible();
+ await expect.poll(()=>linkReports).toBe(1);
+ const from=page.locator('input[name="from"]');
+ await from.fill('2026-12-01');
+ await page.locator('form').filter({has:from}).locator('button[type="submit"]').click();
+ await expect.poll(()=>linkReports).toBe(2);
+ await page.getByRole('button',{name:'Next',exact:true}).click();
+ await expect(page.getByRole('row').filter({hasText:'Another Former Studio (Deleted)'})).toBeVisible();
+ await expect(from).toHaveValue('2026-12-01');
+ expect(linkReports).toBe(2);
 });
 
 test('product and service share a single photo picker, with checkout just above visibility',async({page})=>{
@@ -1848,6 +1915,18 @@ test('existing business cover help stays on the template row and does not change
  await toolbar.getByRole('button',{name:'Copertă'}).click();
  await help.click();await expect(modal).toBeVisible();await modal.getByRole('button',{name:'OK',exact:true}).click();
  await expect(modal).toHaveCount(0);
+ await page.locator('.workspace-sub-nav [data-key="images"]').click();
+ const imageHelp=page.locator('.business-cover-heading').getByRole('button',{name:'Ce este coperta?'});
+ for(const width of [320,390,1440]){
+  await page.setViewportSize({width,height:844});await expect(imageHelp).toBeVisible();
+  const aligned=await page.locator('.business-cover-heading').evaluate(el=>{const a=el.querySelector('h3').getBoundingClientRect(),b=el.querySelector('button').getBoundingClientRect(),r=el.getBoundingClientRect();return b.left>=a.right&&Math.abs((a.top+a.bottom-b.top-b.bottom)/2)<2&&b.right<=r.right+1});
+  expect(aligned).toBeTruthy();
+  await imageHelp.click();await expect(modal).toContainText('Când se lansează directorul public Broșura.md');
+  await expect(modal.locator('[data-cover-directory-screenshot]')).toBeVisible();
+  if(width===320)await page.goBack();else await modal.getByRole('button',{name:'OK',exact:true}).click();
+  await expect(modal).toHaveCount(0);await expect(imageHelp).toBeFocused();
+  await expect(page.locator('.business-images-panel')).toBeVisible();
+ }
  expect(ownerWorkspace.actions.filter(a=>['publish','design-save','business'].includes(a))).toEqual([]);verify();
 });
 
@@ -2115,8 +2194,10 @@ for(const width of [390,1440]){
   await expect(page.locator('.landing-hero-copy')).not.toContainText(/\d+ lei/);
   await expect(page.locator('.landing-plan-price strong')).toHaveText('99 lei');
   await expect(page.locator('.landing-plan-price s')).toHaveText('169 lei');
-  await expect(page.locator('.landing-plan-value')).toHaveText('O cafea + un croissant pe lună pentru afacerea ta.');
+  await expect(page.locator('.landing-plan-value')).toHaveText('Cam cât o cafea + o felie de cheesecake pe lună, pentru afacerea ta.');
   await expect(page.locator('.landing-plan-coffee-art')).toBeVisible();
+  await expect(page.locator('.landing-plan-coffee-art [data-cheesecake-slice] ellipse')).toHaveCount(0);
+  await expect(page.locator('.landing-plan-coffee-art [data-cheesecake-slice] path')).toHaveCount(3);
   const priceComposition=await page.locator('.landing-plan-price-group').evaluate(group=>{
    const bounds=group.getBoundingClientRect(),price=group.querySelector('.landing-plan-price').getBoundingClientRect(),art=group.querySelector('.landing-plan-coffee-art').getBoundingClientRect(),caption=group.querySelector('.landing-plan-value').getBoundingClientRect();
    return art.top>=price.bottom-1&&caption.top>=price.bottom-1&&art.right<=caption.left+1&&caption.right<=bounds.right+1&&Math.abs((art.top+art.bottom)-(caption.top+caption.bottom))<=2;
@@ -3836,5 +3917,200 @@ test('Pocket List shows every name and price, expands item actions and retains i
  await rows.first().locator('.item-details-link').click();await expect(preview.locator('.sig-detail.signature-ratecard h1')).toHaveText('Tuns talie mică');await expect(preview.locator('.brochure-header-tools')).toBeVisible();
  const matches=await page.evaluate(()=>{const old=lang,out=[];try{for(const l of ['ro','ru','en']){lang=l;const b=templateExampleBusiness('inside','ratecard'),c=templateExampleBusiness('cover','cv-ratecard'),el=document.createElement('div');el.innerHTML=cover(c,0);const photo=b.items[1].slice();photo[6]='https://example.invalid/photo.jpg';const card=document.createElement('div');card.innerHTML=sigItem(b,photo,0,'ratecard');out.push({matching:b.name===c.name&&JSON.stringify(b.items)===JSON.stringify(c.items),photo:el.querySelector('.mc-photo img')?.getAttribute('src')?.endsWith('/assets/ratecard-grooming-cover.webp'),title:el.querySelector('.mc-title')?.textContent,details:!!card.querySelector('.item-details-link'),noListPhoto:!card.querySelector('img')})}}finally{lang=old}return out});
  expect(matches).toEqual(Array.from({length:3},()=>({matching:true,photo:true,title:'MILO PAWS',details:true,noListPhoto:true})));
+ verify();
+});
+
+test('admin dashboard is compact and action menus stay inside mobile and desktop layouts',async({page})=>{
+ test.setTimeout(90000);
+ const catalogue=[{...business,items:[]}],verify=await setup(page,{authenticatedRole:'admin',adminCatalogue:catalogue});
+ const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
+ const rpc=(name,json)=>page.route('**/rpc/'+name,r=>r.request().method()==='OPTIONS'?r.fulfill({status:204,headers}):r.fulfill({headers,json}));
+ await rpc('admin_mfa_status',{is_admin:true,required:true,elevated:true,activated:true,factors:[]});
+ await rpc('admin_dashboard',{accounts:{},businesses:{},items:{},traffic:{},campaign_totals:{},recent_audit:[],business_rank:[],controls:{business:true,daily_limit:6},as_of:'2026-12-28T17:30:00Z'});
+ await rpc('admin_accounts',{rows:[{id:business.id,kind:'consumer',label:'Synthetic customer',email:'long-fixture-account@example.invalid',status:'active'}]});
+ await rpc('notification_admin',{enabled:false,opted_in:0,push_devices:0,daily_limit:6,campaigns:[]});
+ await rpc('brosura_ops_health',{pending_inbox:0,pending_push:0,recent_scheduler_failures:0,database_bytes:33*1048576,inbox_batch:250,push_batch:25,worker_enabled:true});
+ await mockSignIn(page,'/admin');
+ const nav=key=>page.locator('[data-action="admin-area"][data-key="'+key+'"]');
+ await expect(page.locator('.admin-dashboard')).toBeVisible();
+ await expect(page.getByText('MFA activă',{exact:true})).toHaveCount(0);
+ await expect(page.locator('.admin-dashboard-nav button')).toHaveCount(8);
+ await expect(page.locator('.admin-dash-actions button').first()).toHaveCSS('font-size','13px');
+ for(const width of [320,390,768,1440]){
+  await page.setViewportSize({width,height:844});
+  for(const section of ['users','businesses']){
+   await nav(section).click();
+   const row=page.locator(section==='users'?'.account-panel article':'.admin-business').first();
+   const menu=row.locator('.account-menu'),summary=menu.locator('summary'),content=menu.locator('.account-menu-content');
+   await expect(summary).toBeVisible();await summary.scrollIntoViewIfNeeded();
+   const before=await row.boundingBox();
+   await summary.click();await expect(content).toBeVisible();
+   const after=await row.boundingBox(),popup=await content.boundingBox();
+   expect(after.width,width+' '+section+' width').toBeCloseTo(before.width,0);
+   expect(after.height,width+' '+section+' height').toBeCloseTo(before.height,0);
+   expect(popup.x,width+' '+section+' left edge').toBeGreaterThanOrEqual(0);
+   expect(popup.x+popup.width,width+' '+section+' right edge').toBeLessThanOrEqual(width+1);
+   if(await page.evaluate(()=>CSS.supports('anchor-scope: --admin-actions'))){expect(popup.y,width+' '+section+' top').toBeGreaterThanOrEqual(0);expect(popup.y+popup.height,width+' '+section+' bottom').toBeLessThanOrEqual(845);}
+   await expect(content.locator('[data-action="admin-account-open-delete"]')).toBeVisible();
+   expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy();
+   if(section==='businesses'){
+    const view=row.locator('.admin-business-heading>.admin-buttons>a');
+    expect(Math.abs((await view.boundingBox()).height-(await summary.boundingBox()).height)).toBeLessThanOrEqual(1);
+   }
+   await summary.click();
+  }
+  await nav('control').click();
+  const refresh=page.locator('[data-action="admin-ops-refresh"]'),metrics=refresh.locator('xpath=../following-sibling::div[contains(@class,"admin-dash-metrics")]');
+  await expect(metrics).toBeVisible();
+  await expect(page.locator('#notice-settings')).toBeVisible();
+  // Read both rectangles together after both independent data loads settle.
+  await expect.poll(()=>page.evaluate(()=>{
+   const button=document.querySelector('[data-action="admin-ops-refresh"]');
+   const grid=button?.closest('.admin-dash-section')?.querySelector('.admin-dash-metrics');
+   return button&&grid?grid.getBoundingClientRect().top-button.getBoundingClientRect().bottom:-1;
+  })).toBeGreaterThanOrEqual(8);
+  expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy();
+  await nav('overview').click();
+ }
+ verify();
+});
+
+test('affiliate administration uses readable responsive records and floating action menus',async({page})=>{
+ test.setTimeout(90000);
+ const {portalHtml,portalScript,portalCss}=await import('../api/affiliate-portal.mjs');
+ const accounts=[
+  {id:'77000000-0000-4000-8000-000000000123',display_name:'Fixture partner one',status:'active',referral_code:'fixture-one',referrals:3,terms:{model:'recurring',rate_bps:2500,paid_months:12},totals:{balance_bani:1800}},
+  {id:'77000000-0000-4000-8000-000000000124',display_name:'Fixture partner two',status:'pending',referrals:0,totals:{balance_bani:0}}
+ ];
+ const data={account:accounts[0],is_admin:true,terms:accounts[0].terms,totals:{balance_bani:1800},referral_count:1,converted_count:1,referrals:[{business_id:'77000000-0000-4000-8000-000000000125',business_name:'Synthetic studio',access_status:'active',paid_months:1,earned_bani:1800}],commissions:[{business_name:'Synthetic studio',service_month:'2026-12',subscription_bani:9900,amount_bani:1800}],payout_requests:[],payouts:[],adjustments:[]};
+ const requests=[];
+ await page.addInitScript(()=>localStorage.setItem('brosura-auth-v1',JSON.stringify({access_token:'fixture',expires_at:4102444800,user:{id:'77000000-0000-4000-8000-000000000099'}})));
+ await page.context().route('**/*',async route=>{
+  const u=new URL(route.request().url());
+  if(u.origin===origin){
+   if(u.searchParams.get('asset')==='js')return route.fulfill({contentType:'application/javascript',body:portalScript});
+   if(u.searchParams.get('asset')==='css')return route.fulfill({contentType:'text/css',body:portalCss});
+   return route.fulfill({contentType:'text/html',body:portalHtml({url:backend,key:env.BROSURA_TEST_SUPABASE_KEY,businessUrl:origin+'/business',lang:u.searchParams.get('lang')},true)});
+  }
+  if(u.origin!==backend)return route.abort();
+  const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, GET, OPTIONS'};
+  if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+  if(u.pathname.endsWith('/admin_mfa_status'))return route.fulfill({headers,json:{is_admin:true,required:true,elevated:true,activated:true,factors:[]}});
+  if(u.pathname.endsWith('/affiliate_click_count'))return route.fulfill({headers,json:7});
+  if(u.pathname.endsWith('/affiliate_link_report'))return route.fulfill({headers,json:{total:1,rows:[{referral_code:'fixture-one',clicks:7,registrations:1,converted:1,commission_bani:1800}],totals:{clicks:7,registrations:1,converted:1,commission_bani:1800}}});
+  if(u.pathname.endsWith('/affiliate_portal')){
+   const {p_action}=route.request().postDataJSON();requests.push(p_action);
+   if(p_action==='admin_list')return route.fulfill({headers,json:{total:2,accounts,pending_payout_count:1,pending_payout_requests:[{affiliate_id:accounts[0].id,display_name:accounts[0].display_name,amount_bani:20000,requested_at:'2026-12-28T17:00:00Z'}]}});
+   return route.fulfill({headers,json:data});
+  }
+  return route.abort();
+ });
+ const row=page.getByRole('row').filter({hasText:accounts[0].display_name,has:page.locator('.affiliate-account-menu')});
+ await page.goto(origin+'/affiliate-admin?lang=ro');
+ await expect(row).toBeVisible();
+ for(const width of [320,390,768,1440]){
+  await page.setViewportSize({width,height:844});
+  const summary=row.locator('summary'),menu=row.locator('.affiliate-account-actions');
+  await summary.scrollIntoViewIfNeeded();
+  const before=await row.boundingBox(),open=await row.getByRole('button',{name:'Deschide',exact:true}).boundingBox();
+  await summary.click();await expect(menu).toBeVisible();
+  const after=await row.boundingBox(),popup=await menu.boundingBox(),trigger=await summary.boundingBox();
+  expect(after.height).toBeCloseTo(before.height,0);expect(after.width).toBeCloseTo(before.width,0);
+  expect(Math.abs(trigger.height-open.height)).toBeLessThanOrEqual(1);
+  expect(popup.x).toBeGreaterThanOrEqual(0);expect(popup.x+popup.width).toBeLessThanOrEqual(width+1);
+  if(await page.evaluate(()=>CSS.supports('anchor-scope: --affiliate-actions'))){expect(popup.y).toBeGreaterThanOrEqual(0);expect(popup.y+popup.height).toBeLessThanOrEqual(845)}
+  await expect(menu.getByRole('button',{name:'Șterge definitiv',exact:true})).toBeVisible();
+  const menuButton=await menu.getByRole('button',{name:'Șterge definitiv',exact:true}).boundingBox();
+  expect(menuButton.width).toBeGreaterThanOrEqual(popup.width-16);
+  expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy();
+  await summary.click();
+ }
+ await page.setViewportSize({width:390,height:844});
+ await expectReloadSamePosition(page,300);
+ await row.getByRole('button',{name:'Deschide',exact:true}).click();
+ await expect(page.getByRole('heading',{name:accounts[0].display_name})).toBeVisible();
+ const scope=page.locator('#main>.affiliate-account-menu'),nav=page.locator('nav.tabs');
+ await expect(nav.getByRole('button')).toHaveCount(5);
+ const before=await nav.boundingBox();await scope.locator('summary').click();await expect(scope.locator('.affiliate-account-actions')).toBeVisible();
+ expect((await nav.boundingBox()).y).toBeCloseTo(before.y,0);
+ await scope.locator('summary').click();
+ for(const [label,heading] of [['Afaceri','Afaceri recomandate'],['Rapoarte','Rapoarte'],['Comisioane','Istoric comisioane'],['Plăți','Plăți și ajustări']]){
+  await nav.getByRole('button',{name:label,exact:true}).click();await expect(page.getByRole('heading',{name:heading,exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy();
+ }
+ expect(requests.every(action=>['me','admin_list','admin_detail'].includes(action))).toBeTruthy();
+});
+
+async function expectReloadSamePosition(page,preferred=650){
+ const expected=await page.evaluate(y=>{
+  const max=document.documentElement.scrollHeight-innerHeight;
+  if(max<100)throw Error('Fixture must be tall enough to scroll');
+  window.scrollTo(0,Math.min(y,max-20));return window.scrollY;
+ },preferred);
+ expect(expected).toBeGreaterThan(50);
+ await expect.poll(()=>page.evaluate(()=>scrollY)).toBeCloseTo(expected,0);
+ await page.reload();
+ await expect.poll(()=>page.evaluate(y=>Math.abs(scrollY-y),expected),{timeout:18000}).toBeLessThanOrEqual(2);
+ await page.waitForTimeout(380);
+ expect(await page.evaluate(y=>Math.abs(scrollY-y),expected)).toBeLessThanOrEqual(2);
+}
+
+test('refresh restores landing and legal page positions, but fresh navigation starts at top',async({page})=>{
+ const verify=await setup(page);await page.setViewportSize({width:390,height:844});
+ await page.goto(origin+'/business');await expect(page.locator('.business-landing')).toBeVisible();
+ await expectReloadSamePosition(page,950);
+ await page.goto(origin+'/privacy');await expect(page.locator('#app')).not.toBeEmpty();
+ await expect.poll(()=>page.evaluate(()=>scrollY)).toBeLessThanOrEqual(2);
+ await expectReloadSamePosition(page,480);
+ verify();
+});
+
+test('refresh restores a directory result list at its previously loaded depth',async({page})=>{
+ const moreBusinesses=Array.from({length:30},(_,i)=>({...business,id:'77000000-0000-4000-8000-'+String(100+i).padStart(12,'0'),slug:'directory-fixture-'+i,name:'Directory fixture '+i}));
+ const verify=await setup(page,{discoveryBusinesses:moreBusinesses,discoveryItems:[]});
+ await page.setViewportSize({width:390,height:844});await page.goto(origin+'/');
+ await expect(page.locator('[data-action="discovery-more"]')).toBeVisible();
+ await page.locator('[data-action="discovery-more"]').click();
+ await expect(page.locator('[data-action="discovery-more"]')).toHaveCount(0);
+ await expectReloadSamePosition(page,await page.evaluate(()=>document.documentElement.scrollHeight-innerHeight-200));
+ await expect(page.locator('#gallery .brochure-discovery-grid>*')).toHaveCount(30);
+ verify();
+});
+
+test('refresh restores the selected business editor position',async({page})=>{
+ test.setTimeout(90000);
+ const ownerWorkspace={business:{...business},pending:{},items:[item],actions:[],design:null};
+ const verify=await setup(page,{authenticatedRole:'owner',ownerWorkspace});
+ await page.setViewportSize({width:390,height:844});await mockSignIn(page,'/business/cabinet');
+ await page.locator('.workspace-sub-nav [data-key="design"]').click();
+ await expect(page.locator('.design-template-toolbar')).toBeVisible();
+ await expectReloadSamePosition(page,1200);
+ await expect(page.locator('.workspace-sub-nav [data-key="design"]')).toHaveAttribute('aria-current','page');
+ expect(ownerWorkspace.actions.filter(a=>['publish','design-save','business'].includes(a))).toEqual([]);verify();
+});
+
+test('refresh retains the admin area and scroll position after asynchronous loading',async({page})=>{
+ const catalogue=Array.from({length:14},(_,i)=>({...business,id:'77000000-0000-4000-8000-'+String(100+i).padStart(12,'0'),slug:'admin-fixture-'+i,name:'Admin fixture '+i,items:[]}));
+ const verify=await setup(page,{authenticatedRole:'admin',adminCatalogue:catalogue});
+ await page.setViewportSize({width:390,height:844});await mockSignIn(page,'/admin');
+ await page.locator('[data-action="admin-area"][data-key="businesses"]').click();
+ await expect(page.locator('.admin-business')).toHaveCount(14);
+ await expectReloadSamePosition(page,1500);
+ await expect(page.locator('[data-action="admin-area"][data-key="businesses"]')).toHaveAttribute('aria-current','page');
+ await expect(page.locator('.admin-business')).toHaveCount(14);verify();
+});
+
+test('refresh preserves the public brochure position and normal item navigation',async({page})=>{
+ const items=Array.from({length:16},(_,i)=>({...item,id:'77000000-0000-4000-8001-'+String(100+i).padStart(12,'0'),category:'Fixture',title_ro:'Produs '+i,description_ro:'Detalii despre produs. '.repeat(80)}));
+ const verify=await setup(page,{discoveryBusinesses:[business],discoveryItems:items});
+ await page.setViewportSize({width:390,height:844});
+ await page.goto(origin+'/architecture-fixture');await expect(page.locator('#app')).toContainText('Produs 15');
+ await expectReloadSamePosition(page,1000);
+ // Ordinary navigation still starts a new item page at the top.
+ const href=await page.locator('#app a[href^="/architecture-fixture/"]').filter({hasText:'Detalii'}).first().getAttribute('href');
+ await page.goto(origin+href);
+ await expect.poll(()=>page.evaluate(()=>scrollY)).toBeLessThanOrEqual(2);
+ await expect(page.locator('#app')).toContainText('Detalii despre produs.');
+ await expectReloadSamePosition(page,600);
  verify();
 });

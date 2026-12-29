@@ -57,6 +57,14 @@
       "destination": "/api/homepage-preview?mode=marketing"
     },
     {
+      "source": "/director/localitati/:parts*",
+      "destination": "/api/directory?route=localitati/:parts*"
+    },
+    {
+      "source": "/director/categorii/:parts*",
+      "destination": "/api/directory?route=categorii/:parts*"
+    },
+    {
       "source": "/:route((?!app-shell\\.html|sw\\.js|api/|assets/|admin(?:/|$)|login(?:/|$)|cabinet(?:/|$)|business(?:/|$)|privacy(?:/|$)|transparency(?:/|$)|r(?:/|$)).+)",
       "destination": "/api/public-page?route=:route"
     },
@@ -142,6 +150,9 @@
       "includeFiles": "{index.html,app/**}"
     },
     "api/affiliate-portal.mjs": {
+      "includeFiles": "{index.html,app/**}"
+    },
+    "api/directory.mjs": {
       "includeFiles": "{index.html,app/**}"
     }
   },
