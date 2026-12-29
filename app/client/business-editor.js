@@ -6,7 +6,7 @@ const area=(label,name,value='')=>'<label class="field">'+esc(label)+'<textarea 
 const saveCaption=()=>tr('Salvează','Сохранить','Save');
 function translatedFields(label,key,values,multiline=false){return multiline?area(label,key+'_'+lang,values?.[lang]||''):field(label,key+'_'+lang,values?.[lang]||'','text','maxlength="200"')}
 function readTranslated(f,k,previous={}){return {ro:previous.ro||'',ru:previous.ru||'',en:previous.en||'',[lang]:String(f.get(k+'_'+lang)||'').trim()}}
-const contentText=o=>o?.[lang]||'';
+const contentText=o=>[o?.[lang],o?.ro,o?.ru,o?.en].find(v=>typeof v==='string'&&v.trim())||'';
 function bizButton(tab,label){return '<button type="button" class="btn secondary" data-action="biz-tab" data-key="'+tab+'">'+label+'</button>'}
 function saveNotice(){return '<p class="biz-save-note">'+tr('Modificările se salvează în schiță. Apasă Publică pentru a le afișa vizitatorilor.','Изменения сохраняются в черновике. Нажмите «Опубликовать», чтобы показать их посетителям.','Changes are saved as a draft. Press Publish to make them visible to visitors.')+'</p>'}
 function messagingNumbers(c,kind){const key=kind==='whatsapp'?'whatsappNumbers':'viberNumbers';if(Array.isArray(c?.[key]))return [...new Set(c[key].map(normalizePhone).filter(Boolean))];const values=Array.isArray(c?.[kind])?c[kind]:splitPhones(c?.[kind]);return [...new Set(values.map(normalizePhone).filter(Boolean))]}

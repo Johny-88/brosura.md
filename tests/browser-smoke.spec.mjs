@@ -338,6 +338,40 @@ test('server rendered public seed hydrates without a duplicate initial catalogue
  verify();
 });
 
+
+test('missing catalogue translations show the original name and description without hiding translated content',async({page})=>{
+ const shop={...business,design:{inside:'opaline'},description_ro:'Prezentare originală',description_en:'',description_ru:''};
+ const service={...item,id:'77000000-0000-4000-8000-000000000022',kind:'service',category:'Masaj Corp',title_ro:'Masaj Clasic',title_ru:'',title_en:'   ',description_ro:'Descriere originală masaj',description_ru:'',description_en:''};
+ const product={...item,category:'Produse speciale',title_ro:'Cremă hidratantă',title_ru:'Увлажняющий крем',title_en:'Hydrating cream',description_ro:'Descriere cremă',description_en:'Cream description'};
+ const russian={...item,id:'77000000-0000-4000-8000-000000000023',title_ro:'',title_ru:'Только русский',title_en:'',offer_price:null};
+ const fixture=[service,product,russian],expected={ro:product.title_ro,ru:product.title_ru,en:product.title_en},route='/architecture-fixture';
+ const verify=await setup(page,{discoveryBusinesses:[shop],discoveryItems:fixture});
+ await page.goto(origin+route+'?lang=ro');
+ await expect(page.locator('#app')).toContainText(service.title_ro);
+ const pairs=await page.evaluate(()=>Object.keys(interiorCoverPairs));
+ for(const locale of ['ro','ru','en']){
+  for(const inside of pairs){
+   const r=renderPublicPage(route,[{...shop,design:{inside}}],fixture,previewConfig(env),locale);
+   expect(r.found,inside+' '+locale).toBe(true);
+   expect(r.html,inside+' '+locale).toContain(service.title_ro);
+   expect(r.html,inside+' '+locale).toContain(expected[locale]);
+   expect(r.html,inside+' '+locale).toContain(russian.title_ru);
+  }
+  await page.goto(origin+route+'?lang='+locale);
+  await expect(page.locator('#app')).toContainText(service.title_ro);
+  await expect(page.locator('#app')).toContainText(expected[locale]);
+  await expect(page.locator('#app')).toContainText(russian.title_ru);
+  await expect(page.locator('#app')).toContainText('Masaj Corp');
+  const detail=renderPublicPage(route+'/'+service.id,[shop],fixture,previewConfig(env),locale);
+  expect(detail.pageName).toBe(service.title_ro);
+  expect(detail.html).toContain(service.description_ro);
+  await page.goto(origin+route+'/'+service.id+'?lang='+locale);
+  await expect(page.locator('.detail h1')).toHaveText(service.title_ro);
+  await expect(page.locator('.detail .item-description')).toContainText(service.description_ro);
+ }
+ verify();
+});
+
 test('scoped public revalidation removes a suspended brochure, not stale content',async({page})=>{
  const mutable=[{...business}],verify=await setup(page,{discoveryBusinesses:mutable});
  await page.goto(origin+'/architecture-fixture');
