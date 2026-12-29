@@ -25,3 +25,24 @@
  .directory-intro .directory-intro-step p{font-size:12.5px;line-height:1.4}
  .directory-intro .search.home-search{margin-top:11px}
 }
+
+/* Warmer contrast on the public directory only. Keep all global theme tokens intact. */
+.directory-intro{
+ --dir-copy:#55463b;--dir-rule:#d5bda7;--dir-band:#f1e4d5;
+ --dir-icon:#97442f;--dir-icon-fg:#fff9f1;--dir-gold:#b29665;--dir-shadow:#77552f13;
+}
+:root[data-theme="dark"] .directory-intro{
+ --dir-copy:#ddd1c0;--dir-rule:#655343;--dir-band:#352b23;
+ --dir-icon:#a85b42;--dir-icon-fg:#fff8ef;--dir-gold:#9b8056;--dir-shadow:#0003;
+}
+.directory-intro .directory-intro-steps{background:var(--dir-band);border-color:var(--dir-rule);border-radius:10px;padding-inline:9px}
+.directory-intro .directory-intro-step+.directory-intro-step{border-color:var(--dir-rule)}
+.directory-intro .directory-intro-step p{color:var(--dir-copy)}
+.directory-intro .directory-intro-icon{background:var(--dir-icon);border-color:var(--dir-icon);color:var(--dir-icon-fg);--sms-badge-edge:var(--dir-icon)}
+.directory-intro .search.home-search{border-color:var(--dir-gold);box-shadow:0 2px 7px var(--dir-shadow)}
+.directory-intro .search.home-search:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px var(--dir-shadow)}
+.directory-intro .search.home-search .home-search-icon{color:var(--dir-copy)}
+.directory-intro .search.home-search #search::placeholder{color:var(--dir-copy);opacity:1}
+:root:not([data-theme="dark"]) .directory-intro+#home-filters button:not(.selected){border-color:#cfbfa9;background:#fcfaf6;color:#514334}
+:root:not([data-theme="dark"]) .directory-intro~#gallery .brochure-card{border-color:#d7c6b3}
+:root:not([data-theme="dark"]) .directory-intro~#gallery .count{color:#605246}

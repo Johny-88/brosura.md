@@ -124,6 +124,10 @@ test('directory introduction uses real action icons, localized copy and responsi
    await expect(page.locator('#gallery')).toContainText(business.name);
    await expect(page.locator('#home-filters [data-filter="beauty"]')).toBeVisible();
    expect(await intro.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&[...el.querySelectorAll('.directory-intro-step')].every(n=>n.scrollWidth<=n.clientWidth+1))).toBe(true);
+   const searchBar=intro.locator('.home-search');await expect(searchBar).toHaveCSS('border-top-color','rgb(178, 150, 101)');
+   await expect(intro.locator('.directory-intro-step p').first()).toHaveCSS('color','rgb(85, 70, 59)');
+   await expect(intro.locator('.directory-intro-icon').first()).toHaveCSS('background-color','rgb(151, 68, 47)');
+   if(locale==='ro'&&width===390){await page.evaluate(()=>document.documentElement.dataset.theme='dark');await expect(searchBar).toHaveCSS('border-top-color','rgb(155, 128, 86)');await expect(intro.locator('.directory-intro-step p').first()).toHaveCSS('color','rgb(221, 209, 192)');await testInfo.attach('directory-dark',{body:await intro.screenshot(),contentType:'image/png'});await page.evaluate(()=>document.documentElement.removeAttribute('data-theme'))}
    if(locale==='ro'&&width===390)await testInfo.attach('directory-mobile',{body:await intro.screenshot(),contentType:'image/png'});
    if(locale==='ro'&&width===1440)await testInfo.attach('directory-desktop',{body:await intro.screenshot(),contentType:'image/png'});
   }
