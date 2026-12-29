@@ -53,7 +53,7 @@ function accountText(key){
   request:ad('Cererea titularului','Запрос владельца','Owner request'),duplicate:ad('Duplicat','Дубликат','Duplicate'),
   policy:ad('Încălcare a regulilor','Нарушение правил','Policy violation'),testing:ad('Test','Тест','Testing'),
   other:ad('Alt motiv','Другая причина','Other'),self:ad('Ștergere proprie','Самостоятельно','Self-service'),
-  items:ad('Articole','Позиции','Items'),drafts:ad('Schițe','Черновики','Drafts'),media:ad('Fișiere','Файлы','Files'),
+  items:ad('Articole','Позиции','Items'),translations:ad('Traduceri','Переводы','Translations'),drafts:ad('Schițe','Черновики','Drafts'),media:ad('Fișiere','Файлы','Files'),
   selections:ad('Favorite și alerte','Избранное и оповещения','Saved selections'),
   subscriptions:ad('Abonamente','Подписки','Subscriptions'),campaigns:ad('Campanii','Кампании','Campaigns'),
   referrals:ad('Recomandări','Рефералы','Referrals'),links:ad('Linkuri','Ссылки','Links'),

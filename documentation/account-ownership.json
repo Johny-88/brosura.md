@@ -9,6 +9,9 @@
       "private.media_cleanup",
       "public.brosura_public_revisions",
       "public.brosura_workspace_drafts",
+      "private.brosura_translation_fields",
+      "private.brosura_translation_terms",
+      "private.brosura_translation_daily",
       "public.campaigns",
       "private.brochure_daily_statistics",
       "private.brochure_notification_events",
@@ -92,6 +95,8 @@
     "tables": [
       "homepage_preview_private.homepage_preview_settings",
       "private.admin_users",
+      "private.brosura_translation_control",
+      "private.brosura_translation_usage",
       "private.welcome_routes",
       "private.welcome_ticket",
       "private.billing_settings",
