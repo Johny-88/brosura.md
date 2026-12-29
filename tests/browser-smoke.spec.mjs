@@ -111,12 +111,14 @@ test('directory introduction uses real action icons, localized copy and responsi
   await page.setViewportSize({width,height:844});
   for(const locale of ['ro','ru','en']){
    await page.goto(origin+'/?lang='+locale);
-   const intro=page.locator('.directory-intro');await expect(intro.locator('h1')).toHaveText({ro:'Descoperă afaceri din Moldova.',ru:'Открывайте для себя бизнес Молдовы.',en:'Discover businesses across Moldova.'}[locale]);
+   const intro=page.locator('.directory-intro');await expect(intro.locator('h1')).toHaveText({ro:'Catalogul afacerilor și serviciilor din Moldova',ru:'Каталог компаний и услуг Молдовы',en:'Moldova’s business and service directory'}[locale]);
    await expect(intro.locator('.directory-intro-step')).toHaveCount(3);
    await expect(intro.locator('.directory-intro-icon svg.heart')).toHaveCount(1);
    await expect(intro.locator('.directory-intro-icon svg.bell')).toHaveCount(1);
    await expect(intro.locator('.directory-intro-icon svg.sms')).toHaveCount(1);
    await expect(intro.locator('.directory-intro-steps')).toHaveCSS('display','grid');
+   expect(await intro.locator('.directory-intro-step').evaluateAll(nodes=>{const r=nodes.map(n=>n.getBoundingClientRect());return r[0].top===r[1].top&&(r[2].top>r[0].top||r[2].top===r[0].top)})).toBe(true);
+   if(width<=760)expect(await intro.locator('.directory-intro-step').evaluateAll(nodes=>{const r=nodes.map(n=>n.getBoundingClientRect());return r[2].top>=r[0].bottom&&r[2].width>=r[0].width+r[1].width-1})).toBe(true);
    const notificationIcons=intro.locator('.directory-intro-step:last-child .directory-intro-icons');await expect(notificationIcons).toHaveCSS('flex-direction','column');
    const icons=await notificationIcons.locator('.directory-intro-icon').evaluateAll(nodes=>nodes.map(n=>({x:n.getBoundingClientRect().x,y:n.getBoundingClientRect().y,h:n.getBoundingClientRect().height})));expect(icons).toHaveLength(2);expect(Math.abs(icons[0].x-icons[1].x)).toBeLessThan(1);expect(icons[1].y).toBeGreaterThanOrEqual(icons[0].y+icons[0].h);
    await expect(page.locator('#gallery')).toContainText(business.name);
