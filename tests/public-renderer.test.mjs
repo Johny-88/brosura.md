@@ -26,7 +26,7 @@ test('injected public seed cannot close a script tag',()=>{
 test('first discovery page server renders shared cards and valid links with inert seed',()=>{
  const data={businesses:[business],items:[item],categories:['other'],total:1,has_more:false};
  const r=renderDiscoveryPage(data);
- assert.match(r.html,/Architecture Fixture Shop/);assert.match(r.html,/href="\/architecture-fixture"/);assert.match(r.html,/Broșuri de descoperit/);assert.match(r.html,/Descoperă afaceri din Moldova/);assert.match(r.html,/Activează notificările Push sau SMS/);assert.match(r.html,/directory-intro-v2.css/);
+ assert.match(r.html,/Architecture Fixture Shop/);assert.match(r.html,/href="\/architecture-fixture"/);assert.match(r.html,/Broșuri de descoperit/);assert.match(r.html,/Catalogul afacerilor și serviciilor din Moldova/);assert.match(r.html,/Activează notificările Push sau SMS/);assert.match(r.html,/directory-intro-v3.css/);
  assert(discoveryLabels().other);const html=injectDiscoveryPage(buildApplication(null).html,r,data);
  assert.match(html,/id="brosura-home-seed"/);assert.match(html,/Architecture Fixture Shop/);
 });
