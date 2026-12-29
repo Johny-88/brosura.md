@@ -60,7 +60,7 @@ function oneTranslation(row,language){
   row.automatic?.[language]===row.translations?.[language]&&value?tr('Automată','Автоматический перевод','Automatic'):
   value?tr('Text existent','Существующий текст','Existing copy'):tr('Se afișează originalul','Показывается оригинал','Showing original');
  const disabled=translationManager.busy?' disabled':'';
- return '<form class="biz-form translation-language-form" data-translation-action="manual" data-translation-field="'+esc(row.id)+'" data-translation-language="'+language+'">'+
+ return '<form class="translation-language-form" data-translation-action="manual" data-translation-field="'+esc(row.id)+'" data-translation-language="'+language+'">'+
   '<label class="field">'+translationNames[language]+'<small>'+mode+'</small><textarea name="text" lang="'+language+'" required maxlength="12000">'+esc(value)+'</textarea></label>'+
   '<div class="translation-actions"><button type="submit" class="btn secondary"'+disabled+'>'+translationSave()+'</button>'+
   (manual?'<button type="submit" name="mode" value="use_automatic" class="btn secondary" formnovalidate'+disabled+'>'+
@@ -78,7 +78,7 @@ function translationRow(row,state){
  return '<details class="translation-field" data-translation-row="'+esc(row.id)+'"'+(state.open.has(row.id)?' open':'')+'>'+
   '<summary><strong>'+esc(translationFieldLabel(row))+'</strong><span>'+esc([row.item_title,hint,statuses[row.state]].filter(Boolean).join(' · '))+
   '</span><span class="translation-source-excerpt">'+esc(row.source)+'</span></summary>'+
-  '<div class="translation-field-body"><form class="biz-form translation-source-form" data-translation-action="source" data-translation-field="'+esc(row.id)+'">'+
+  '<div class="translation-field-body"><form class="translation-source-form" data-translation-action="source" data-translation-field="'+esc(row.id)+'">'+
   '<label class="field">'+tr('Limba originalului','Язык оригинала','Source language')+'<select name="language"><option value="">'+
   tr('Detecție automată','Автоопределение','Auto-detect')+'</option>'+translationLanguages.map(l=>'<option value="'+l+'"'+
   (row.source_language===l?' selected':'')+'>'+translationNames[l]+'</option>').join('')+'</select></label>'+
@@ -102,7 +102,7 @@ function workspaceTranslationPanel(b){
   tr('Editează traducerile textului publicat. Dacă o traducere lipsește, vizitatorii văd textul original.',
    'Редактируйте переводы опубликованного текста. Если перевода нет, посетители увидят оригинал.',
    'Edit translations of published copy. Visitors see the original when a translation is missing.')+'</p>'+
-  '<form class="biz-form translation-search" data-translation-action="search"><label class="field">'+
+  '<form class="translation-search" data-translation-action="search"><label class="field">'+
   tr('Caută în text','Поиск по тексту','Search copy')+'<input type="search" name="query" maxlength="120" value="'+esc(state.query)+'"></label>'+
   '<button type="submit" class="btn secondary">'+tr('Caută','Найти','Search')+'</button></form>'+
   '<p role="status">'+esc(status)+'</p>'+
@@ -111,7 +111,7 @@ function workspaceTranslationPanel(b){
   state.rows.map(row=>translationRow(row,state)).join('')+
   (state.more?'<form data-translation-action="more"><button class="btn secondary">'+tr('Mai multe texte','Ещё тексты','More copy')+'</button></form>':'')+
   (state.ready?'<details class="translation-field"><summary>'+tr('Nume și termeni de păstrat','Названия и термины, которые нужно сохранить','Names and terms to preserve')+
-   '</summary><form class="biz-form translation-field-body" data-translation-action="terms"><label class="field">'+
+   '</summary><form class="translation-field-body" data-translation-action="terms"><label class="field">'+
    tr('Scrie fiecare nume sau termen pe un rând separat.','Введите каждое название или термин с новой строки.',
     'Enter one name or term per line.')+'<textarea name="terms" maxlength="3030">'+esc(state.terms.join('\n'))+
    '</textarea></label><button class="btn secondary">'+translationSave()+'</button></form></details>':'')+'</section>';
