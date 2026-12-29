@@ -105,28 +105,32 @@ test('public catalogue, language and theme (mobile)',async({page})=>{
  await expect(page.locator('html')).not.toHaveAttribute('data-theme',previous);
  verify();
 });
-test('directory introduction uses editorial copy, notification icon and responsive layout without changing discovery',async({page},testInfo)=>{
+test('directory introduction uses the approved visual guide and responsive localized layout without changing discovery',async({page},testInfo)=>{
  const verify=await setup(page,{discoveryBusinesses:[business,{...business,id:'77000000-0000-4000-8000-000000000012',slug:'beauty-fixture',name:'Beauty Fixture',category_key:'beauty'}]});
  for(const width of [320,390,768,1440]){
   await page.setViewportSize({width,height:844});
   for(const locale of ['ro','ru','en']){
    await page.goto(origin+'/?lang='+locale);
    const intro=page.locator('.directory-intro');await expect(intro.locator('h1')).toHaveText({ro:'Catalogul afacerilor și serviciilor din Moldova',ru:'Каталог компаний и услуг Молдовы',en:'Moldova’s business and service directory'}[locale]);
-   await expect(intro.locator('.directory-intro-summary strong')).toHaveText({ro:['Găsește','Salvează la favorite'],ru:['Найдите','Сохраняйте в избранное'],en:['Find','Save to favourites']}[locale]);
-   await expect(intro.locator('.directory-intro-alert')).toHaveText({ro:'Activează notificările Push sau SMS pentru noutăți, reduceri, pachete și promoții, la serviciile care te interesează.',ru:'Включите Push- или SMS-уведомления, чтобы узнавать о новостях, скидках, пакетах услуг и акциях на интересующие вас услуги.',en:'Enable Push or SMS alerts for news, discounts, packages and promotions on the services that interest you.'}[locale]);
-   await expect(intro.locator('.directory-intro-steps')).toHaveCount(0);
-   const notificationIcon=intro.locator('.directory-intro-alert .directory-intro-icon');
-   await expect(notificationIcon).toHaveCount(1);
-   await expect(notificationIcon.locator('svg.bell')).toHaveCSS('width','17px');
+   await expect(intro.locator('.directory-intro-step strong')).toHaveText({ro:['Găsește','Salvează','Activează'],ru:['Найдите','Сохраните','Включите'],en:['Find','Save','Enable']}[locale]);
+   await expect(intro.locator('.directory-intro-label')).toHaveText({ro:['Produse și servicii','La favorite','Push sau SMS'],ru:['Товары и услуги','В избранное','Push или SMS'],en:['Products and services','To favourites','Push or SMS']}[locale]);
+   await expect(intro.locator('.directory-intro-caption')).toHaveText({ro:'Vezi prețuri și oferte. Primește noutăți, reduceri, pachete și promoții, la serviciile care te interesează.',ru:'Смотрите цены и предложения. Узнавайте о новостях, скидках, пакетах услуг и акциях на интересующие вас услуги.',en:'See prices and offers. Get news, discounts, packages and promotions for the services that interest you.'}[locale]);
+   await expect(intro.locator('.directory-intro-guide')).toHaveCSS('display','grid');
+   await expect(intro.locator('.directory-intro-guide')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+   const boxes=await intro.locator('.directory-intro-step').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect(),i=n.querySelector('.directory-intro-icon').getBoundingClientRect();return {width:r.width,top:r.top,iconY:i.y,iconWidth:i.width,iconHeight:i.height,overflow:n.scrollWidth>n.clientWidth+1}}));
+   expect(boxes).toHaveLength(3);expect(boxes.every(b=>Math.abs(b.width-boxes[0].width)<1&&b.top===boxes[0].top&&b.iconY===boxes[0].iconY&&b.iconWidth===21&&b.iconHeight===21&&!b.overflow)).toBe(true);
+   await expect(intro.locator('.directory-intro-icon svg.search-glyph')).toHaveCount(1);
+   await expect(intro.locator('.directory-intro-icon svg.heart')).toHaveCount(1);
+   const notificationIcon=intro.locator('.directory-intro-bell');
+   await expect(notificationIcon.locator('svg.bell')).toHaveCount(1);
    const badge=await notificationIcon.evaluate(el=>{const s=getComputedStyle(el,'::after');return {color:s.backgroundColor,width:s.width,height:s.height,position:s.position,content:s.content}});
    expect(badge).toEqual({color:'rgb(197, 46, 56)',width:'7px',height:'7px',position:'absolute',content:'""'});
    await expect(page.locator('#gallery')).toContainText(business.name);
    await expect(page.locator('#home-filters [data-filter="beauty"]')).toBeVisible();
-   expect(await intro.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&[...el.querySelectorAll('.directory-intro-copy p')].every(n=>n.scrollWidth<=n.clientWidth+1))).toBe(true);
+   expect(await intro.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
    const searchBar=intro.locator('.home-search');await expect(searchBar).toHaveCSS('border-top-color','rgb(178, 150, 101)');
-   await expect(intro.locator('.directory-intro-summary')).toHaveCSS('color','rgb(85, 70, 59)');
-   await expect(notificationIcon).toHaveCSS('color','rgb(121, 91, 54)');
-   if(locale==='ro'&&width===390){await page.evaluate(()=>document.documentElement.dataset.theme='dark');await expect(searchBar).toHaveCSS('border-top-color','rgb(155, 128, 86)');await expect(intro.locator('.directory-intro-summary')).toHaveCSS('color','rgb(221, 209, 192)');await testInfo.attach('directory-dark',{body:await intro.screenshot(),contentType:'image/png'});await page.evaluate(()=>document.documentElement.removeAttribute('data-theme'))}
+   await expect(intro.locator('.directory-intro-caption')).toHaveCSS('color','rgb(85, 70, 59)');
+   if(locale==='ro'&&width===390){await page.evaluate(()=>document.documentElement.dataset.theme='dark');await expect(searchBar).toHaveCSS('border-top-color','rgb(155, 128, 86)');await expect(intro.locator('.directory-intro-caption')).toHaveCSS('color','rgb(221, 209, 192)');await testInfo.attach('directory-dark',{body:await intro.screenshot(),contentType:'image/png'});await page.evaluate(()=>document.documentElement.removeAttribute('data-theme'))}
    if(locale==='ro'&&width===390)await testInfo.attach('directory-mobile',{body:await intro.screenshot(),contentType:'image/png'});
    if(locale==='ro'&&width===1440)await testInfo.attach('directory-desktop',{body:await intro.screenshot(),contentType:'image/png'});
   }
