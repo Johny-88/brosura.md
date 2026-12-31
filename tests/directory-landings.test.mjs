@@ -132,4 +132,26 @@ test('HTTP routes and XML use the same publication policy and isolate the acquis
  assert.equal(empty.status,200);
  assert.equal(empty.headers['X-Robots-Tag'],'noindex, follow');
  assert.equal((await xml('directories')).status,404);
+ inventory=[...rows,row(12,'Pâine de Casă','restaurants','Chișinău',descriptions[1]),...Array.from({length:52},(_,i)=>row(i+30,'Cafeneaua '+i,'cafes','Chișinău',descriptions[i%3]))];
+ for(const first of [cafes,byCity,combined]){
+  const second=first+'?page=2',one=await page(first),two=await page(second);
+  assert.equal(one.status,200,first);
+  assert.match(one.body,/<h2>Broșuri publicate<\/h2>/);
+  assert(one.body.includes('href="'+second+'"'));
+  assert.doesNotMatch(one.body,/href="\/sample-81"/);
+  assert.equal(two.status,200,second);
+  assert.match(two.body,/href="\/sample-81"/);
+  assert.doesNotMatch(two.body,/href="\/prajitoria"/);
+  assert(two.body.includes('rel="canonical" href="'+origin+second+'"'));
+  assert(two.body.includes('href="'+first+'">Pagina anterioară'));
+  assert(!two.body.includes('Pagina următoare'));
+  assert.equal((await page(first+'?page=3')).status,404);
+  assert.equal((await page(first+'?page=0')).status,404);
+  assert.equal((await page(first+'?page=2&page=2')).status,404);
+ }
+ const pagedAlias=await page('/director/categorii/Cafenele-si-ceainarii/Chi%C8%99in%C4%83u?page=2&utm_source=mailer&ref=partner&subid2=event&sort=price');
+ assert.equal(pagedAlias.status,308);
+ assert.equal(pagedAlias.headers.Location,origin+combined+'?page=2&utm_source=mailer&ref=partner&subid2=event');
+ assert.equal((await page('/director/localitati?page=2')).status,404);
+ assert.equal((await page('/director/categorii/cafenele/unknown?page=2')).status,404);
 });

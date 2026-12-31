@@ -2,9 +2,10 @@ import {previewConfig} from '../lib/preview-environment.mjs';
 import {readClientSource} from '../lib/application-assets.mjs';
 import {indexingSite} from '../lib/indexing-site.mjs';
 import {prelaunchRobots,injectSeo} from '../lib/public-seo.mjs';
-import {directoryRoute,directoryPageModel,directoryLandingSeo,directoryRoots} from '../lib/directory-landings.mjs';
+import {directoryRoute,directoryPageModel,directoryLandingSeo,directoryRoots,directoryPageNumber,directoryPagePath,directoryPagination} from '../lib/directory-landings.mjs';
 import {loadDirectoryCatalogue} from '../lib/directory-inventory.mjs';
-import {brochureArchivePath,brochureArchivePage,loadBrochureArchive} from '../lib/public-linking.mjs';
+import {brochureArchivePath,loadBrochureArchive} from '../lib/public-linking.mjs';
+import {attributionParam,directoryQueryVariant} from '../lib/public-seo-core.mjs';
 
 const preview=previewConfig();
 const url=preview?.url||'https://eyzcrtrnpngixcpdvzlg.supabase.co';
@@ -21,7 +22,7 @@ function shell(content,title){
 function render(model){
  const trail='<nav class="trail" aria-label="Localizarea paginii"><ol>'+model.breadcrumbs.map((crumb,i)=>'<li>'+
   (i===model.breadcrumbs.length-1?'<span aria-current="page">'+esc(crumb.label)+'</span>':'<a href="'+crumb.path+'">'+esc(crumb.label)+'</a>')+'</li>').join('')+'</ol></nav>';
- const cards=model.rows.slice(0,48);
+ const cards=model.rows;
  const results=cards.length?'<section><h2>Broșuri publicate</h2><ul class="cards">'+cards.map(row=>{
   const meta=[row.category?.name,row.cityName].filter(Boolean).map(esc).join(' · ');
   return '<li><article><h3><a href="'+row.path+'">'+esc(row.name)+'</a></h3>'+(meta?'<p class="meta">'+meta+'</p>':'')+
@@ -29,7 +30,7 @@ function render(model){
  }).join('')+'</ul></section>':'';
  const related=model.related.length?'<section><h2>'+(!model.category&&!model.city?(model.kind==='category'?'Alege o categorie':'Alege un oraș'):'Explorează și')+'</h2><ul class="paths">'+
   model.related.map(link=>'<li><a href="'+link.path+'">'+esc(link.label)+'</a></li>').join('')+'</ul></section>':'';
- const pagination=model.pagination?'<nav class="browse-pagination" aria-label="Paginile broșurilor">'+
+ const pagination=model.pagination.previous||model.pagination.next?'<nav class="browse-pagination" aria-label="Paginile broșurilor">'+
   (model.pagination.previous?'<a href="'+model.pagination.previous+'">Pagina anterioară</a>':'')+
   (model.pagination.next?'<a href="'+model.pagination.next+'">Pagina următoare</a>':'')+'</nav>':'';
  const empty=!results&&!related?'<p>Momentan sunt prea puține broșuri publicate pentru a afișa această listă.</p>':'';
@@ -37,11 +38,11 @@ function render(model){
   '<p class="back"><a href="/">Înapoi la directorul Broșura.md</a></p>',model.heading);
 }
 function archiveModel(page,{rows,more}){
- const at=number=>brochureArchivePath+(number>1?'?page='+number:'');
+ const at=number=>directoryPagePath(brochureArchivePath,number);
  const heading='Toate broșurile'+(page>1?' · Pagina '+page:'');
- return {path:at(page),heading,description:'Consultă broșurile publicate de afacerile din Moldova și descoperă ce produse și servicii oferă.',eligible:rows.length>0,
+ return {path:at(page),canonicalPath:page===1?'/':at(page),heading,description:'Consultă broșurile publicate de afacerile din Moldova și descoperă ce produse și servicii oferă.',eligible:rows.length>0,
   rows,related:[],breadcrumbs:[{path:'/',label:'Broșura.md'},...(page>1?[{path:at(1),label:'Toate broșurile'}]:[]),{path:at(page),label:page>1?'Pagina '+page:heading}],
-  pagination:{previous:page>1?at(page-1):null,next:more?at(page+1):null}};
+  pagination:directoryPagination(brochureArchivePath,page,more)};
 }
 function unavailable(heading){return shell('<h1>'+heading+'</h1><p><a href="/">Înapoi la directorul Broșura.md</a></p>',heading+' | Broșura.md');}
 
@@ -56,9 +57,9 @@ export default async function handler(req,res){
  const segment=req.query?.route??requestUrl.searchParams.get('route');
  const input=typeof segment==='string'?'/director/'+segment.replace(/\/$/,''):requestUrl.pathname.replace(/\/$/,'');
  const archive=input===brochureArchivePath,route=archive?null:directoryRoute(input);
- const page=archive?brochureArchivePage(req.query?.page??requestUrl.searchParams.get('page')):null;
+ const page=directoryPageNumber(req.query?.page,requestUrl.searchParams);
  const missing=()=>send(404,unavailable('Pagina nu este disponibilă'));
- if((archive?!page:!route)||!['directory','preview'].includes(site.kind))return missing();
+ if(!page||(!archive&&!route)||!['directory','preview'].includes(site.kind))return missing();
  try{
   const response=await fetch(url+'/rest/v1/rpc/homepage_preview_status',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:'{"p_token":null}',signal:AbortSignal.timeout(4000),cache:'no-store',redirect:'error'});
   if(!response.ok)throw Error('Directory state unavailable');
@@ -71,11 +72,16 @@ export default async function handler(req,res){
    if(!result.found)return missing();
    model=archiveModel(page,result);
   }else{
-   model=directoryPageModel(route,await loadDirectoryCatalogue({url,key}));
+   model=directoryPageModel(route,await loadDirectoryCatalogue({url,key}),page);
    if(!model)return missing();
-   if(input!==route.path){res.setHeader('Location',site.origin+route.path);return res.status(308).end();}
+   if(input!==route.path){
+    const target=new URL(model.path,site.origin);
+    for(const [k,v] of requestUrl.searchParams)if(attributionParam(k))target.searchParams.append(k,v);
+    res.setHeader('Location',target.href);return res.status(308).end();
+   }
   }
-  const seo=directoryLandingSeo(site.origin,model,site.released);
+  const variant=directoryQueryVariant(requestUrl.searchParams,['route','page','lang']);
+  const seo=directoryLandingSeo(site.origin,model,site.released,variant);
   res.setHeader('X-Robots-Tag',seo.robots);
   res.setHeader('X-Brosura-Render','server-directory-landing');
   return send(200,injectSeo(render(model),seo));

@@ -321,7 +321,9 @@ test('discovery loads additional pages and keeps loaded depth on back navigation
  await page.goto(origin+'/');
  await expect(page.locator('.brochure-discovery-grid .brochure-card')).toHaveCount(24);
  await expect(page.locator('.gallery-title .count')).toContainText('26');
+ await expect(page.getByRole('link',{name:'Mai multe broșuri'})).toHaveAttribute('href','/director/brosuri?page=2');
  await page.locator('[data-action="discovery-more"]').click();
+ await expect(page).toHaveURL(origin+'/');
  await expect(page.locator('.brochure-discovery-grid .brochure-card')).toHaveCount(26);
  await expect(page.locator('[data-action="discovery-more"]')).toHaveCount(0);
  await page.locator('.brochure-card').last().locator('a').first().click();

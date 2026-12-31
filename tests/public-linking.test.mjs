@@ -86,8 +86,10 @@ test('public HTML links cover the browse, location, category, brochure, item and
  const homeLinks=hrefs(home.html);
  assert(homeLinks.includes('/director/brosuri'));
  assert(!homeLinks.includes('/atelierul-local'));
+ assert.match(home.html,/<a href="\/director\/brosuri\?page=2"[^>]+data-action="discovery-more"/);
  const archive=await cataloguePage('/director/brosuri');
  assert.equal(archive.status,200);
+ assert(archive.body.includes('rel="canonical" href="'+origin+'/"'));
  const next=hrefs(archive.body).find(link=>link.startsWith('/director/brosuri?'));
  assert.equal(next,'/director/brosuri?page=2');
  const archiveNext=await cataloguePage(next);
@@ -99,6 +101,14 @@ test('public HTML links cover the browse, location, category, brochure, item and
  assert.equal((await page('/atelierul-local')).status,200);
  assert.equal((await cataloguePage('/director/brosuri?page=3')).status,404);
  assert.equal((await cataloguePage('/director/brosuri?page=-1')).status,404);
+ assert.equal((await cataloguePage('/director/brosuri?page=1&page=2')).status,404);
+ const tracked=await cataloguePage(next+'&utm_source=campaign&gclid=synthetic');
+ assert.equal(tracked.headers['X-Robots-Tag'],'index, follow');
+ assert(tracked.body.includes('rel="canonical" href="'+origin+next+'"'));
+ const sorted=await cataloguePage(next+'&sort=price');
+ assert.equal(sorted.headers['X-Robots-Tag'],'noindex, follow');
+ assert.match(sorted.body,/<meta name="robots" content="noindex, follow"/);
+ assert(hrefs(sorted.body).every(link=>!link.includes('sort=')));
  for(const [hub,group] of [['/director/categorii','/director/categorii/cafenele'],['/director/localitati','/director/localitati/chisinau']]){
   assert(homeLinks.includes(hub));
   assert(hrefs((await cataloguePage(hub)).body).includes(group));

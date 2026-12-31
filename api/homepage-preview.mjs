@@ -1,4 +1,6 @@
 import {indexingSite} from '../lib/indexing-site.mjs';
+import {directoryPageNumber} from '../lib/directory-landings.mjs';
+import {directoryQueryVariant} from '../lib/public-seo-core.mjs';
 import {previewConfig} from '../lib/preview-environment.mjs';
 import {homeSeo,injectSeo,publicLocale,prelaunchRobots} from '../lib/public-seo.mjs';
 import {buildApplication} from '../lib/application-assets.mjs';
@@ -50,6 +52,9 @@ export default async function handler(req,res){
   if(isHome){
    res.setHeader('Content-Type','text/html; charset=utf-8');
    if(state.paused&&!state.allowed)return res.status(200).send(holding());
+   if(!isBusiness&&directoryPageNumber(req.query?.page,url.searchParams)!==1){
+    return req.method==='HEAD'?res.status(404).end():res.status(404).send('<!doctype html><html lang="ro"><meta charset="utf-8"><title>Pagina indisponibilă | Broșura.md</title><h1>Pagina nu este disponibilă</h1><a href="/director/brosuri">Vezi broșurile</a></html>');
+   }
    let html=shell??=buildApplication(preview).html,seo;
    if(isBusiness){
     seo=homeSeo(isPreviewBusiness?preview.origin:businessOrigin,locale,{kind:'marketing',path:isPreviewBusiness?'/business':'/',indexing});
@@ -61,7 +66,7 @@ export default async function handler(req,res){
     try{
      data=await loadFirstDiscovery({url:preview?.url||'https://eyzcrtrnpngixcpdvzlg.supabase.co',key:KEY,labels:discoveryLabels(preview)});
     }catch{}
-    seo=homeSeo(directoryOrigin,locale,{restricted:state.paused,businesses:data?.businesses||[],indexing});
+    seo=homeSeo(directoryOrigin,locale,{restricted:state.paused,businesses:data?.businesses||[],pageNoindex:directoryQueryVariant(url.searchParams,['mode','lang','page']),indexing});
     html=injectHomePage(html,renderDiscoveryPage(data,preview,locale),data);
     res.setHeader('X-Brosura-Render',data?'server-discovery':'client-fallback');
    }
