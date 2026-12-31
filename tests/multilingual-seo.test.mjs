@@ -19,7 +19,7 @@ const business={id:id(1),slug:'atelier-fixture',name:'Atelier No. 4',category_ke
  contact_details:{addressPublic:true,address:'Strada Lalelelor 2, Orhei'},brochure_content:{about:{ro:about.ro}}};
 const item={id:id(2),business_id:business.id,kind:'product',title_ro:titles.ro,description_ro:descriptions.ro,
  price:100,image_url:'https://example.invalid/chair.webp',published:true,moderation_hidden:false,category:'Scaune'};
-const thin={...item,id:id(3),title_ro:'Produs 2',description_ro:'Lorem ipsum',image_url:null,price:null};
+const thin={...item,id:id(3),title_ro:'Produs 2',title_ru:'Товар с локализованным названием',description_ro:'Lorem ipsum',image_url:null,price:null};
 const stored=[
  {item:null,path:['brochure_content','about'],values:about},
  {item:item.id,path:['title'],values:titles},
@@ -84,6 +84,8 @@ test('public snapshot routes expose only genuine, reciprocal translated canonica
  assert.equal(thinPage.headers['X-Robots-Tag'],'noindex, follow');
  assert.equal(canonical(thinPage.body),origin+base+'/'+thin.id);
  assert.deepEqual(hreflang(thinPage.body),{});
+ const thinOriginal=await serve(handler,base+'/'+thin.id);
+ assert.match(thinOriginal.body,/<h1>Produs 2<\/h1>/);
  const duplicateParam=await serve(handler,base+'?lang=ru&lang=en');
  assert.match(duplicateParam.body,/<html lang="ro">/);
  assert.equal(canonical(duplicateParam.body),origin+base);
