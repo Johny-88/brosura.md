@@ -79,6 +79,50 @@ export function azureTranslator({key,region,fetcher=fetch}){
  };
 }
 
+
+// Cloud Translation Basic NMT: one target per call, no extra detection calls or retries.
+// The worker has already reserved HTML characters for every requested target.
+export function googleTranslator({key,fetcher=fetch}){
+ return async ({from,targets,html})=>{
+  const makeBody=(target,q)=>JSON.stringify({q,target,format:'html',model:'nmt',...(from?{source:from}:{})});
+  const chunks=[];
+  let chunk=[];
+  const fits=q=>q.length<=128&&new TextEncoder().encode(makeBody(targets[0],q)).length<=95000;
+  for(const copy of html){
+   if(!fits([copy]))return {outcome:'invalid'};
+   if(chunk.length&&!fits([...chunk,copy])){chunks.push(chunk);chunk=[];}
+   chunk.push(copy);
+  }
+  if(chunk.length)chunks.push(chunk);
+  const results=await Promise.all(targets.map(async target=>{
+   if(from===target)return {target,rows:html.map(translatedText=>({translatedText}))};
+   const rows=[];
+   for(const q of chunks){
+    try{
+     const response=await fetcher('https://translation.googleapis.com/language/translate/v2',{
+      method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),
+      headers:{'Content-Type':'application/json','x-goog-api-key':key},body:makeBody(target,q)
+     });
+     if(!response.ok)return {outcome:providerStatus(response.status)};
+     const body=await response.text();
+     if(body.length>400000)return {outcome:'invalid'};
+     const translated=JSON.parse(body)?.data?.translations;
+     if(!Array.isArray(translated)||translated.length!==q.length||translated.some(row=>typeof row?.translatedText!=='string'))return {outcome:'temporary'};
+     rows.push(...translated);
+    }catch{return {outcome:'temporary'};}
+   }
+   return {target,rows};
+  }));
+  const failure=results.find(r=>r.outcome==='configuration')||results.find(r=>r.outcome);
+  if(failure)return {outcome:failure.outcome};
+  return {rows:html.map((_,i)=>{
+   const detected=[...new Set(results.map(r=>r.rows[i]?.detectedSourceLanguage).filter(Boolean))];
+   return {detectedLanguage:{language:from||(detected.length===1?detected[0]:null)},
+    translations:results.map(r=>({to:r.target,text:r.rows[i].translatedText}))};
+  })};
+ };
+}
+
 function translatedJob(job,row){
  const language=job.from||row?.detectedLanguage?.language;
  if(!languages.includes(language))return {outcome:'language'};
