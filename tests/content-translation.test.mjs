@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {azureTranslator,protectCopy,restoreCopy,runTranslationWorker} from '../supabase/functions/content-translation/worker.mjs';
+import {azureTranslator,googleTranslator,protectCopy,restoreCopy,runTranslationWorker} from '../supabase/functions/content-translation/worker.mjs';
 import {contentTranslationGroups,translatedContentRow} from '../lib/content-translations.mjs';
 import {publicSeo} from '../lib/public-seo-core.mjs';
 
@@ -31,6 +31,59 @@ test('server integration sends ordered batches, pins the endpoint and classifies
  assert.equal(options.headers['Ocp-Apim-Subscription-Key'],'fixture-key');
  assert.equal(options.headers['Ocp-Apim-Subscription-Region'],'westeurope');
  assert.equal(JSON.parse(options.body).length,2);
+});
+
+test('Google NMT uses server key header and batches each target into the existing contract',async()=>{
+ const calls=[];
+ const google=googleTranslator({key:'fixture-key',fetcher:async(url,options)=>{
+  const body=JSON.parse(options.body);
+  calls.push({url,options,body});
+  return Response.json({data:{translations:body.q.map(q=>({translatedText:q.replace('Original',body.target),detectedSourceLanguage:'ro'}))}});
+ }});
+ const result=await google({from:null,targets:['ro','ru','en'],html:['<div>Original</div>','<div>Original 2</div>']});
+ assert.equal(calls.length,3);
+ for(const {url,options,body} of calls){
+  assert.equal(url,'https://translation.googleapis.com/language/translate/v2');
+  assert.equal(options.headers['x-goog-api-key'],'fixture-key');
+  assert.equal(options.redirect,'error');
+  assert.equal(body.format,'html');assert.equal(body.model,'nmt');
+  assert.equal(body.source,undefined);assert.equal(body.q.length,2);
+ }
+ assert.deepEqual(result.rows[1],{detectedLanguage:{language:'ro'},translations:[{to:'ro',text:'<div>ro 2</div>'},{to:'ru',text:'<div>ru 2</div>'},{to:'en',text:'<div>en 2</div>'}]});
+ calls.length=0;
+ const original='<div>Original</div>';
+ const explicit=await google({from:'ro',targets:['ro','en'],html:[original]});
+ assert.equal(calls.length,1);assert.equal(calls[0].body.source,'ro');
+ assert.equal(explicit.rows[0].translations[0].text,original);
+});
+
+test('Google rejects oversized, malformed and failed responses without leaking text or keys',async()=>{
+ let attempts=0;
+ const fail=googleTranslator({key:'fixture-key',fetcher:async()=>{attempts++;return new Response(null,{status:403});}});
+ assert.deepEqual(await fail({from:'ro',targets:['en'],html:['ă'.repeat(49000)]}),{outcome:'invalid'});
+ assert.equal(attempts,0);
+ assert.deepEqual(await fail({from:'ro',targets:['en'],html:['<div>Bună</div>']}),{outcome:'configuration'});
+ assert.equal(attempts,1);
+ const malformed=googleTranslator({key:'fixture-key',fetcher:async()=>Response.json({data:{translations:[]}})});
+ assert.deepEqual(await malformed({from:'ru',targets:['en'],html:['<div>Привет</div>']}),{outcome:'temporary'});
+});
+
+test('Google worker reserves all target characters before calling NMT and preserves tokens',async()=>{
+ const original='Baie cu ghimbir 450 lei';
+ const masked=protectCopy(original);
+ const calls=[];
+ const google=googleTranslator({key:'fixture-key',fetcher:async(_,options)=>{
+  const body=JSON.parse(options.body);calls.push(body);
+  return Response.json({data:{translations:[{translatedText:body.q[0].replace('Baie cu ghimbir',body.target==='en'?'Ginger bath':'Имбирная ванна')}]}});
+ }});
+ const job={id:'1',lease:'lease-1',text:original,from:'ro',targets:['ru','en'],brand:'Fixture',terms:[]};
+ let result;
+ await runTranslationWorker({rpc:async(action,data)=>{
+  if(action==='claim')return [job];
+  if(action==='reserve'){assert.equal(calls.length,0);assert.equal(data.jobs[0].units,masked.html.length*2);return ['1'];}
+  if(action==='finish_many')result=data.jobs[0];return true;
+ },translate:google,report:async()=>assert.fail('Unexpected diagnostic')});
+ assert.equal(calls.length,2);assert.deepEqual(result.values,{ru:'Имбирная ванна 450 lei',en:'Ginger bath 450 lei'});
 });
 
 test('the worker calls the provider only for budget-reserved rows and records language and failures',async()=>{
