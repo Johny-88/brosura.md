@@ -32,7 +32,7 @@ async function cataloguePaths(site,route){
   if(data.status!=='full')throw Error('Public catalogue exceeds the sitemap budget');
   const {business,items}=data;
   if(!renderPublicPage(path,[business],items,preview).found)return [];
-  return sitemapBrochurePaths(site.origin,business,items);
+  return sitemapBrochurePaths(site.origin,{...business,translations:data.translations},items);
  }));
  return pages.flat();
 }

@@ -892,6 +892,39 @@ test('client retains localized business metadata and truthful LocalBusiness stru
 });
 
 
+test('public language URLs override saved preferences and update localized metadata after hydration',async({page})=>{
+ const names={ro:'Cafea de origine locală',ru:'Кофе местной обжарки',en:'Locally roasted coffee'};
+ const descriptions={ro:'Prăjim boabele de cafea în loturi mici.',
+  ru:'Мы обжариваем кофейные зёрна небольшими партиями.',
+  en:'We roast our coffee beans in small batches.'};
+ const brew={...item,title_ro:names.ro,description_ro:descriptions.ro};
+ const local={...business,design:{inside:'editorial',sections:['profile','about','products']},brochure_content:{about:{ro:descriptions.ro}},
+  translations:[{item:null,path:['brochure_content','about'],values:descriptions},{item:brew.id,path:['title'],values:names},
+   {item:brew.id,path:['description'],values:descriptions}]};
+ const path=origin+'/architecture-fixture';
+ const verify=await setup(page,{discoveryBusinesses:[local],discoveryItems:[brew]});
+ await page.addInitScript(()=>{localStorage.setItem('brosura-lang','ru')});
+ await page.goto(path);
+ await expect(page.locator('html')).toHaveAttribute('lang','ro');
+ await expect(page.locator('#app')).toContainText(descriptions.ro);
+ await expect(page).toHaveURL(path);
+ await page.goto(path+'?lang=en');
+ await expect(page.locator('html')).toHaveAttribute('lang','en');
+ await expect(page.locator('#app')).toContainText(descriptions.en);
+ await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href',path+'?lang=en');
+ await expect(page.locator('head link[hreflang="ru"]')).toHaveAttribute('href',path+'?lang=ru');
+ await page.locator('#language').click();
+ await page.locator('[data-language="ru"]').click();
+ await expect(page).toHaveURL(path+'?lang=ru');
+ await expect(page.locator('#app')).toContainText(descriptions.ru);
+ await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href',path+'?lang=ru');
+ await expect(page.locator('head link[hreflang="en"]')).toHaveAttribute('href',path+'?lang=en');
+ await page.goto(path+'?lang=en&lang=ru');
+ await expect(page.locator('html')).toHaveAttribute('lang','ro');
+ await expect(page.locator('#app')).toContainText(descriptions.ro);
+ verify();
+});
+
 test('large local video is encoded before upload with progress and playable output',async({page})=>{
  const {execFileSync}=await import('node:child_process');const {mkdtempSync,readFileSync,rmSync}=await import('node:fs');const {tmpdir}=await import('node:os');const {join}=await import('node:path');
  const dir=mkdtempSync(join(tmpdir(),'brosura-video-'));try{const path=join(dir,'phone.webm');execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','color=c=blue:s=960x540:r=15','-f','lavfi','-i','sine=frequency=440:sample_rate=48000','-t','1.2','-c:v','libvpx','-deadline','realtime','-b:v','300k','-c:a','libopus','-b:a','32k','-reserve_index_space','25165824','-y',path]);

@@ -1,8 +1,8 @@
 import {indexingSite} from '../lib/indexing-site.mjs';
 import {directoryPageNumber} from '../lib/directory-landings.mjs';
-import {directoryQueryVariant} from '../lib/public-seo-core.mjs';
+import {directoryQueryVariant,publicLocaleParam} from '../lib/public-seo-core.mjs';
 import {previewConfig} from '../lib/preview-environment.mjs';
-import {homeSeo,injectSeo,publicLocale,prelaunchRobots} from '../lib/public-seo.mjs';
+import {homeSeo,injectSeo,prelaunchRobots} from '../lib/public-seo.mjs';
 import {buildApplication} from '../lib/application-assets.mjs';
 import {discoveryLabels,renderDiscoveryPage,renderBusinessLanding,injectHomePage} from '../lib/public-renderer.mjs';
 import {loadFirstDiscovery} from '../lib/public-discovery.mjs';
@@ -29,7 +29,7 @@ function holding(){
 export default async function handler(req,res){
  res.setHeader('Cache-Control','private, no-store, max-age=0');res.setHeader('X-Robots-Tag',prelaunchRobots());res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Content-Type-Options','nosniff');
  if(!['GET','HEAD'].includes(req.method)){res.setHeader('Allow','GET, HEAD');return res.status(405).end();}
- const url=new URL(req.url,'https://brosura.md');const locale=publicLocale(req.query?.lang??url.searchParams.get('lang'));const mode=req.query?.mode||url.searchParams.get('mode');const code=req.query?.code||url.searchParams.get('code');
+ const url=new URL(req.url,'https://brosura.md');const locale=publicLocaleParam(url.search,req.query?.lang)||'ro';const mode=req.query?.mode||url.searchParams.get('mode');const code=req.query?.code||url.searchParams.get('code');
  const host=(req.headers.host||'').split(':')[0].toLowerCase();
  const {released:indexing}=indexingSite(host,{preview});
  const isPreviewBusiness=mode==='marketing'&&preview&&host.endsWith('.vercel.app');

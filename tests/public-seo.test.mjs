@@ -96,7 +96,7 @@ test('home website and organization graph, truthful item and category breadcrumb
 });
 
 test('localized canonical and reciprocal alternates only when real translations exist',()=>{
- const translated={...item,title_ru:'Кофе',description_ru:'Свежий кофе',title_en:'Coffee'};
+ const translated={...item,description_ro:'Cafea proaspăt prăjită în loturi mici.',title_ru:'Кофе',description_ru:'Свежий кофе, обжаренный небольшими партиями.',title_en:'Coffee',description_en:'Coffee freshly roasted in small batches.'};
  const input={items:[translated],rendered:{found:true,title:'Coffee',pageName:'Coffee'}};
  const ro=make('/fixture/'+item.id,{...input,locale:'ro',rendered:{found:true,title:'Cafea',pageName:'Cafea'}});
  const en=make('/fixture/'+item.id,{...input,locale:'en'});
@@ -201,7 +201,7 @@ test('blank or malformed fields fall back to published text and media',()=>{
  assert.equal(brochure.image,business.logo_url);
  const blankItem={...item,description_ru:' ',description_ro:{invalid:true},image_url:'https://user:pass@example.com/image.jpg'};
  const product=make('/fixture/'+item.id,{business:malformed,items:[blankItem],locale:'ru',rendered:{found:true,pageName:'Cafea'}});
- assert.equal(product.description,'Товар — Café & Co · 80 MDL');
+ assert.equal(product.description,'Cafea — Café & Co · 80 MDL');
  assert.equal(product.image,business.logo_url);
  assert.equal(product.graph['@graph'].find(e=>e['@type']==='Product').image,undefined);
  assert.equal(make('/fixture/'+item.id,{items:[{...item,moderation_hidden:true}]}),null);
