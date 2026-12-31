@@ -6,6 +6,7 @@ import {createSnapshotRequest,createAliasRequest} from '../lib/public-snapshot.m
 import {publicSeo,injectSeo,publicLocale,brochureRouteKind,isReservedBrochureSlug,seoRoutePolicy,prelaunchRobots} from '../lib/public-seo.mjs';
 import {createPublicSnapshotCache,publicCdnPolicy} from '../lib/public-snapshot-cache.mjs';
 import {nextPublicOfferExpiry} from '../lib/public-seo-core.mjs';
+import {brochureDiscoveryLinks,loadRelatedBrochures} from '../lib/public-linking.mjs';
 const preview=previewConfig(),shell=buildApplication(preview).html;
 const productionKey=preview?null:readClientSource().match(/const AUTH_KEY=["'](sb_publishable_[A-Za-z0-9_-]+)["']/)?.[1];
 const backend=preview||{url:'https://eyzcrtrnpngixcpdvzlg.supabase.co',key:productionKey};
@@ -41,14 +42,26 @@ export default async function handler(req,res){
     }
    }
   }
-  const businesses=data.status==='full'?[data.business]:[],items=data.status==='full'?data.items:[];
-  if(asData){if(data.status==='full'){const h=publicCdnPolicy(req,{preview:!!preview,id:data.business.id});if(h)for(const [k,v] of Object.entries(h))res.setHeader(k,v)}return res.status(data.status==='full'?200:missingStatus).json({businesses,items})}
+  const items=data.status==='full'?data.items:[],origin=preview?.origin||'https://brosura.md';
+  const linkBrochure=data.status==='full'&&segments.length===1;
+  const related=linkBrochure?await loadRelatedBrochures(backend,data.business).catch(()=>[]):[];
+  const businessesFor=now=>data.status!=='full'?[]:[{...data.business,
+   links:linkBrochure?brochureDiscoveryLinks(origin,data.business,items,related,now):null}];
+  if(asData){
+   const now=Date.now();
+   if(data.status==='full'){
+    const h=publicCdnPolicy(req,{preview:!!preview,id:data.business.id,validUntil:nextPublicOfferExpiry(items,now),now});
+    if(h)for(const [k,v] of Object.entries(h))res.setHeader(k,v);
+   }
+   return res.status(data.status==='full'?200:missingStatus).json({businesses:businessesFor(now),items});
+  }
   const renderDocument=now=>{
+   const businesses=businessesFor(now);
    const rendered=renderPublicPage(path,businesses,items,preview,locale,now);
    // Missing item responses never expose sibling product data in the seed.
    const seed={path,businesses:rendered.found?businesses:[],items:rendered.found?items:[]};
    const document=injectPublicPage(localizedShell,rendered,seed);
-   const seo=publicSeo({origin:preview?.origin||'https://brosura.md',path,business:businesses[0],items,rendered,locale,now,indexing});
+   const seo=publicSeo({origin,path,business:businesses[0],items,rendered,locale,now,indexing});
    return {found:rendered.found,body:injectSeo(document,seo),robots:seo?.robots,validUntil:rendered.found?nextPublicOfferExpiry(items,now):Infinity};
   };
   let page=renderDocument(Date.now());
@@ -58,7 +71,7 @@ export default async function handler(req,res){
   res.setHeader('X-Brosura-Render','server');
   if(page.found){
    if(page.robots)res.setHeader('X-Robots-Tag',page.robots);
-   const h=publicCdnPolicy(req,{preview:!!preview,id:businesses[0]?.id,validUntil:page.validUntil});
+   const h=publicCdnPolicy(req,{preview:!!preview,id:data.business?.id,validUntil:page.validUntil});
    if(h)for(const [k,v] of Object.entries(h))res.setHeader(k,v);
   }
   return send(page.found?200:missingStatus,page.body);

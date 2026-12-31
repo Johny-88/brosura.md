@@ -347,15 +347,18 @@ test('SSR brochure content is present before any JavaScript or API request',asyn
 });
 test('server rendered public seed hydrates without a duplicate initial catalogue fetch',async({page})=>{
  const catalogueRequests=[];const verify=await setup(page,{catalogueRequests});
- const path='/architecture-fixture',rendered=renderPublicPage(path,[business],[item],previewConfig(env));
- await page.route(origin+path,route=>route.fulfill({contentType:'text/html; charset=utf-8',body:injectPublicPage(html,rendered,{path,businesses:[business],items:[item]})}));
+ const seeded={...business,links:[['/related-fixture','Related Fixture Shop']]};
+ const path='/architecture-fixture',rendered=renderPublicPage(path,[seeded],[item],previewConfig(env));
+ await page.route(origin+path,route=>route.fulfill({contentType:'text/html; charset=utf-8',body:injectPublicPage(html,rendered,{path,businesses:[seeded],items:[item]})}));
  await page.goto(origin+path);
  await expect(page.locator('#app')).toContainText(item.title_ro);
  await expect(page.locator('#language')).toBeVisible();
+ await expect(page.getByRole('link',{name:'Related Fixture Shop'})).toHaveAttribute('href','/related-fixture');
  await expect(page.locator('#brosura-public-seed')).toHaveCount(0);
  expect(catalogueRequests).toEqual([]);
  await page.locator('#language').click();await page.locator('[data-language="en"]').click();
  await expect(page.locator('#app')).toContainText(item.title_en);
+ await expect(page.getByRole('link',{name:'Related Fixture Shop'})).toHaveAttribute('href','/related-fixture?lang=en');
  verify();
 });
 
@@ -794,6 +797,7 @@ test('directory search and brochure links stay usable when offer enrichment fail
  await page.goto(origin+'/?lang=ro');
  await expect(page.getByRole('heading',{level:1})).toHaveText('Catalogul afacerilor și serviciilor din Moldova');
  const browse=page.getByRole('navigation',{name:'Explorează directorul'});
+ await expect(browse.getByRole('link',{name:'Toate broșurile'})).toHaveAttribute('href','/director/brosuri');
  await expect(browse.getByRole('link',{name:'Categorii'})).toHaveAttribute('href','/director/categorii');
  await expect(browse.getByRole('link',{name:'Localități'})).toHaveAttribute('href','/director/localitati');
  await expect(page.locator('#gallery a[href="/architecture-fixture"]').first()).toBeVisible();

@@ -57,6 +57,10 @@
       "destination": "/api/homepage-preview?mode=marketing"
     },
     {
+      "source": "/director/brosuri",
+      "destination": "/api/directory?route=brosuri"
+    },
+    {
       "source": "/director/localitati/:parts*",
       "destination": "/api/directory?route=localitati/:parts*"
     },
