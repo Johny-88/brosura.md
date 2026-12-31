@@ -25,6 +25,49 @@ test('item schema uses the visible catalogue trail and respects withheld profile
  assert.ok(rendered.html.includes('href="'+new URL(category.item['@id']).pathname+'"'));
 });
 
+test('business facts in server HTML and structured data agree for storefronts and service-area businesses',()=>{
+ const path='/architecture-fixture',origin='https://brosura.md';
+ const logo='https://example.invalid/fixture-logo.webp',banner='https://example.invalid/fixture-banner.webp',photo='https://example.invalid/fixture-gallery.webp';
+ const social='https://www.instagram.com/fixture-studio';
+ const storefront={...business,city:'Bălți',category_key:'beauty',logo_url:logo,
+  design:{inside:'editorial',showBanner:true,banner,socialSectionConfigured:true,sections:['profile','social','gallery']},
+  contact_details:{addressPublic:true,address:'Strada Independenței 12, Bălți',phones:['079 12 34 56'],email:'corrections@example.invalid',serviceArea:'Bălți și Sîngerei',
+   socials:{Instagram:social,YouTube:'https://www.youtube.com/watch?v=fixture',Facebook:'https://example.invalid/not-a-profile'}},
+  brochure_content:{gallery:[photo],hours:[{open:true,from:'18:00',to:'02:00'},...Array(6).fill({open:false})]}
+ };
+ const rendered=renderPublicPage(path,[storefront],[]);
+ const entity=b=>publicSeo({origin,path,business:b,rendered:renderPublicPage(path,[b],[])}).graph['@graph'][1];
+ const physical=entity(storefront);
+ assert.equal(physical['@type'],'BeautySalon');
+ assert.equal(physical.name,storefront.name);
+ assert.equal(physical.telephone,'+37379123456');
+ assert.equal(physical.address.streetAddress,storefront.contact_details.address);
+ assert.equal(physical.address.addressLocality,'Bălți');
+ assert.equal(physical.keywords,'Frumusețe');
+ assert.equal(physical.areaServed,'Bălți și Sîngerei');
+ assert.equal(physical.logo,logo);
+ assert.deepEqual(physical.image,[banner,photo]);
+ assert.deepEqual(physical.sameAs,[social]);
+ const [hours]=physical.openingHoursSpecification;
+ assert.deepEqual(hours,{'@type':'OpeningHoursSpecification',dayOfWeek:'https://schema.org/Monday',opens:'18:00',closes:'02:00'});
+ for(const value of [storefront.name,storefront.contact_details.address,storefront.contact_details.serviceArea,'18:00 – 02:00',social])assert(rendered.html.includes(value),value);
+ assert.match(rendered.html,/mailto:corrections@example\.invalid\?subject=[^"]+/);
+
+ const mobile={...storefront,city:'',design:{...storefront.design,logo:'',showBanner:false,sections:['profile']},
+  contact_details:{...storefront.contact_details,addressPublic:false,email:''}};
+ const mobileHtml=renderPublicPage(path,[mobile],[]).html,remote=entity(mobile);
+ assert.equal(remote['@type'],'Organization');
+ for(const property of ['address','openingHoursSpecification','logo','image','sameAs'])assert.equal(remote[property],undefined,property);
+ assert.equal(remote.areaServed,'Bălți și Sîngerei');
+ assert.deepEqual(remote.contactPoint.hoursAvailable[0],hours);
+ assert.match(mobileHtml,/href="tel:\+37379123456"/);
+ assert.doesNotMatch(mobileHtml,/Chișinău|Strada Independenței|fixture-gallery|fixture-banner|fixture-logo/);
+ const placeholder={...mobile,contact_details:{addressPublic:true,address:'Adresă demonstrativă · Chișinău, Moldova',serviceArea:'https://example.invalid'}};
+ assert.equal(entity(placeholder).address,undefined);
+ assert.equal(entity(placeholder).areaServed,undefined);
+ assert.doesNotMatch(renderPublicPage(path,[placeholder],[]).html,/Adresă demonstrativă|Trimite o corectură/);
+});
+
 test('customized brochure uses shared signature design',()=>{
  const r=renderPublicPage('/architecture-fixture',[{...business,design:{inside:'editorial',cover:'left-split'}}],[item]);assert(r.found);assert.match(r.html,/Produs de test/);
 });

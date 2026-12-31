@@ -114,12 +114,17 @@ test('category list uses only actual visible category members',()=>{
 });
 
 test('public contact and opening hours schema honors address visibility',()=>{
- const local={...business,category_key:'restaurants',contact_details:{addressPublic:true,address:'12 Example Street, Chișinău, Moldova',phones:['+37379123456'],email:'fixture@example.com'},brochure_content:{hours:[{open:true,from:'09:00',to:'18:00'},{open:false},{open:true,from:'bad',to:'18:00'},...Array(4).fill({open:false})]}};
+ const local={...business,category_key:'restaurants',contact_details:{addressPublic:true,address:'12 Example Street, Chișinău, Moldova',phones:['+37379123456'],email:'fixture@example.com'},brochure_content:{hours:[{open:true,from:'09:00',to:'18:00'},{open:false},{open:true,from:'bad',to:'18:00'},null,{open:true,from:'18:00',to:'02:30'},{open:true,from:'00:00',to:'00:00'},null]}};
  const entity=make('/fixture',{business:local}).graph['@graph'].find(x=>x['@id']===origin+'/fixture#business');
  assert.equal(entity['@type'],'Restaurant');assert.equal(entity.address.streetAddress,local.contact_details.address);assert.equal(entity.telephone,'+37379123456');
- assert.deepEqual(entity.openingHoursSpecification,[{'@type':'OpeningHoursSpecification',dayOfWeek:'https://schema.org/Monday',opens:'09:00',closes:'18:00'}]);
+ assert.deepEqual(entity.openingHoursSpecification,[
+  {'@type':'OpeningHoursSpecification',dayOfWeek:'https://schema.org/Monday',opens:'09:00',closes:'18:00'},
+  {'@type':'OpeningHoursSpecification',dayOfWeek:'https://schema.org/Tuesday',opens:'00:00',closes:'00:00'},
+  {'@type':'OpeningHoursSpecification',dayOfWeek:'https://schema.org/Friday',opens:'18:00',closes:'02:30'}
+ ]);
  const hidden=make('/fixture',{business:{...local,contact_details:{...local.contact_details,addressPublic:false}}}).graph['@graph'].find(x=>x['@id']===origin+'/fixture#business');
  assert.equal(hidden['@type'],'Organization');assert.equal(hidden.address,undefined);assert.equal(hidden.openingHoursSpecification,undefined);
+ assert.deepEqual(hidden.contactPoint.hoursAvailable,entity.openingHoursSpecification);
  const incomplete={...local,brochure_content:{hours:local.brochure_content.hours.slice(0,3)}};
  assert.equal(make('/fixture',{business:incomplete}).graph['@graph'].find(x=>x['@type']==='Restaurant').openingHoursSpecification,undefined);
 });

@@ -9,7 +9,8 @@ const business=(n,changes={})=>({
  published:true,access_status:'active',brochure_content:{},design:{},...changes
 });
 const cafe=business(1,{name:'Cafeaua de Cartier',custom_slug:'cafeaua',category_key:'cafes',city:'Chișinău',
- description_ro:'Prăjim cafea în loturi mici și servim deserturi pregătite zilnic.'});
+ description_ro:'Prăjim cafea în loturi mici și servim deserturi pregătite zilnic.',
+ contact_details:{addressPublic:false,address:'PRIVATE FIXTURE STREET',serviceArea:'Chișinău și împrejurimi'}});
 const nearby=business(4,{name:'Cuptor și Cafea',category_key:'cafes',city:'Кишинёв',
  description_ro:'Dimineața servim pâine coaptă pe vatră și cafea de origine.'});
 const otherCity=business(3,{name:'Cafeneaua de Nord',category_key:'cafes',city:'Bălți',
@@ -116,6 +117,8 @@ test('public HTML links cover the browse, location, category, brochure, item and
  }
  const brochure=await page('/cafeaua');
  assert.equal(brochure.status,200);
+ assert.doesNotMatch(brochure.body,/PRIVATE FIXTURE STREET/);
+ assert.match(brochure.body,/"areaServed":"Chișinău și împrejurimi"/);
  const links=hrefs(brochure.body);
  assert(links.includes('/cafeaua/'+coffee.id));
  assert(links.includes('/cafeaua/'+service.id));
@@ -132,6 +135,7 @@ test('public HTML links cover the browse, location, category, brochure, item and
  assert.equal((await page('/cafeaua/'+service.id)).status,200);
  const data=await page('/cafeaua','data');
  assert.equal(data.body.businesses[0].links.length,4);
+ assert.equal(data.body.businesses[0].contact_details.address,undefined);
  relatedAvailable=false;
  const failedRelated=await page('/cafeaua');
  assert.equal(failedRelated.status,200);

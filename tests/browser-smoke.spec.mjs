@@ -866,7 +866,7 @@ test('signed-in discovery and cabinet do not download the entire public catalogu
 test('client retains localized business metadata and truthful LocalBusiness structured data after hydration',async({page})=>{
  const local={
   ...business,category_key:'restaurants',city:'Chișinău',design:{sections:['profile','about','products']},
-  contact_details:{addressPublic:true,address:'12 Example Street, Chișinău, Moldova'},
+  contact_details:{addressPublic:true,address:'12 Example Street, Chișinău, Moldova',serviceArea:'Chișinău și suburbii',email:'corrections@example.invalid'},
   brochure_content:{about:{ro:'Servim preparate de sezon, cu ingrediente locale.',en:'We serve seasonal dishes made with local ingredients.'},hours:[{open:true,from:'09:00',to:'18:00'},...Array(6).fill({open:false})]}
  };
  const verify=await setup(page,{discoveryBusinesses:[local]});
@@ -874,14 +874,18 @@ test('client retains localized business metadata and truthful LocalBusiness stru
  await expect(page.locator('#app')).toContainText(business.name);
  await expect(page).toHaveTitle('Architecture Fixture Shop · Restaurante · Chișinău | Broșura.md');
  await expect(page.locator('head meta[name="description"]')).toHaveAttribute('content',/Servim preparate de sezon/);
+ await page.getByText('Informații despre afacere',{exact:true}).click();
+ await expect(page.getByText('Chișinău și suburbii',{exact:false})).toBeVisible();
+ await expect(page.getByRole('link',{name:'Trimite o corectură afacerii'})).toHaveAttribute('href',/^mailto:corrections@example\.invalid\?subject=/);
  await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href',origin+'/architecture-fixture');
- await expect.poll(async()=>page.locator('script[type="application/ld+json"][data-brosura-seo]').evaluateAll((nodes,address)=>nodes.some(n=>JSON.parse(n.textContent)['@graph'].some(e=>e['@type']==='Restaurant'&&e.address?.streetAddress===address&&e.openingHoursSpecification?.length===1)),local.contact_details.address)).toBe(true);
+ await expect.poll(async()=>page.locator('script[type="application/ld+json"][data-brosura-seo]').evaluateAll((nodes,address)=>nodes.some(n=>JSON.parse(n.textContent)['@graph'].some(e=>e['@type']==='Restaurant'&&e.address?.streetAddress===address&&e.openingHoursSpecification?.some(day=>day.dayOfWeek.endsWith('/Monday')&&day.opens==='09:00'&&day.closes==='18:00'))),local.contact_details.address)).toBe(true);
  await page.locator('#language').click();
  await page.locator('[data-language="en"]').click();
  await expect(page).toHaveTitle('Architecture Fixture Shop · Restaurants · Chișinău | Broșura.md');
  await expect(page.locator('head meta[property="og:description"]')).toHaveAttribute('content',/We serve seasonal dishes/);
  await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href',origin+'/architecture-fixture?lang=en');
  const restaurant=await page.locator('head script[type="application/ld+json"]').evaluate(el=>JSON.parse(el.textContent)['@graph'].find(e=>e['@type']==='Restaurant'));
+ expect(restaurant.areaServed).toBe('Chișinău și suburbii');
  expect(restaurant['@id']).toBe(origin+'/#business-'+local.id);
  expect(restaurant.openingHoursSpecification[0].opens).toBe('09:00');
  verify();
@@ -2651,6 +2655,8 @@ test('owner address saves without leaving the editor or shifting the current fie
  const form=page.locator('#biz-details'),address=form.locator('[name="address"]'),save=form.getByRole('button',{name:'Salvează',exact:true});
  await form.locator('[name="address_public"]').check();
  await address.fill('Strada Florilor 12, Chișinău');
+ const area=form.locator('[name="service_area"]');
+ await area.fill('Chișinău și suburbii');
  await save.evaluate(el=>el.scrollIntoView({block:'center'}));
  const start=await page.evaluate(()=>window.scrollY),top=await save.evaluate(el=>el.getBoundingClientRect().top);
  expect(start).toBeGreaterThan(120);
@@ -2664,6 +2670,8 @@ test('owner address saves without leaving the editor or shifting the current fie
  }finally{release();delete ownerWorkspace.readGate}
  await expect(page.locator('.biz-status')).toContainText('salvate în schiță');
  await expect(address).toHaveValue('Strada Florilor 12, Chișinău');
+ await expect(area).toHaveValue('Chișinău și suburbii');
+ expect(ownerWorkspace.pending.contact_details.serviceArea).toBe('Chișinău și suburbii');
  expect(Math.abs((await save.evaluate(el=>el.getBoundingClientRect().top))-top)).toBeLessThan(2);
  await expect(page.locator('.workspace-sub-nav [data-key="details"]')).toHaveAttribute('aria-current','page');
  verify();

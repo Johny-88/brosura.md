@@ -341,7 +341,7 @@ document.addEventListener('change',e=>{if(!e.target.closest('#business-campaign-
 function startSmsClickRedirect(){const m=location.pathname.match(/^\/r\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i);if(!m||businessHost)return false;document.body.textContent=tr('Se deschide broșura…','Открывается брошюра…','Opening brochure…');designApi('rpc/track_campaign_click','POST','',{p_token:m[1]},false).then(p=>location.replace(typeof p==='string'&&/^\/[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(p)?p:'/')).catch(()=>location.replace('/'));return true}
 
 /* BROSURA_CLIENT_PART:business-editor */
-function tile(b){const cat=text(categories[b.cat]||categories.other),city=b.city||'Chișinău';return '<article class="tile brochure-card"><div class="brochure-card-cover">'+route('/'+(b.customSlug||b.slug),cover(b,(path()==='/'&&usePagedDiscovery()?discoveryState.rows:catalog).indexOf(b)))+'</div><div class="tile-info brochure-card-info">'+route('/'+(b.customSlug||b.slug),'<h3 title="'+esc(b.name)+'">'+esc(b.name)+'</h3>'+(!b.id?'<span class="demo-brochure-label">'+tr('Demo','Демо','Demo')+'</span>':'')+'<small class="brochure-card-category" title="'+esc(cat)+'">'+esc(cat)+'</small><small class="brochure-card-city" title="'+esc(city)+'">'+esc(city)+'</small>')+buttons(b.slug)+'</div>'+directoryOfferFooter(b)+'</article>'}
+function tile(b){const cat=text(categories[b.cat]||categories.other),city=b.city;return '<article class="tile brochure-card"><div class="brochure-card-cover">'+route('/'+(b.customSlug||b.slug),cover(b,(path()==='/'&&usePagedDiscovery()?discoveryState.rows:catalog).indexOf(b)))+'</div><div class="tile-info brochure-card-info">'+route('/'+(b.customSlug||b.slug),'<h3 title="'+esc(b.name)+'">'+esc(b.name)+'</h3>'+(!b.id?'<span class="demo-brochure-label">'+tr('Demo','Демо','Demo')+'</span>':'')+'<small class="brochure-card-category" title="'+esc(cat)+'">'+esc(cat)+'</small>'+(city?'<small class="brochure-card-city" title="'+esc(city)+'">'+esc(city)+'</small>':''))+buttons(b.slug)+'</div>'+directoryOfferFooter(b)+'</article>'}
 function itemHasOffer(i,now=offerClock()){return !!(i?.[7]&&i[10]!=null&&i[3]!=null&&i[3]<i[10]&&(!i[14]||Date.parse(i[14])>now))}
 function offerItems(b){return (b?.items||[]).filter(i=>itemHasOffer(i))}
 function itemPrice(i){const offer=itemHasOffer(i),price=i[7]&&!offer?i[10]:i[3];return price==null?tr('Preț la cerere','Цена по запросу','Price on request'):(offer?'<del class="old-price">'+money(i[10])+'</del> ':'')+money(price)}
@@ -529,18 +529,28 @@ function contactLinks(b){const contacts=[],demo=b.demoContacts===true,c=b.contac
  const add=(kind,title,value,url)=>{if(!value||!url)return;const body='<span class="contact-type-icon contact-type-'+kind+'">'+contactTypeIcon(kind)+'</span><span class="contact-link-copy"><span class="contact-link-label">'+esc(title)+'</span><strong>'+esc(value)+'</strong></span>';contacts.push(demo?'<div class="contact-link contact-link-demo">'+body+'</div>':'<a class="contact-link" href="'+esc(url)+'" '+(url.startsWith('http')?'target="_blank" rel="noopener noreferrer"':'')+'>'+body+'<svg class="contact-link-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>')};
  const sampleNumber=tr('079 12 34 XX','079 12 34 XX','079 12 34 XX'),number=p=>demo?sampleNumber:displayPhone(p);
  for(const p of (Array.isArray(c.phones)?c.phones:[])){const phone=normalizePhone(p);if(phone)add('phone',tr('Telefon','Телефон','Phone'),number(p),'tel:'+phone)}
- if(c.email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email))add('email','Email',c.email,'mailto:'+c.email);
+ if(publicSeoEngine.publicBusinessEmail(c.email))add('email','Email',c.email,'mailto:'+c.email);
  for(const wa of messagingNumbers(c,'whatsapp'))add('whatsapp','WhatsApp',number(wa),'https://wa.me/'+wa.slice(1));
  for(const vb of messagingNumbers(c,'viber'))add('viber','Viber',number(vb),'viber://chat?number='+encodeURIComponent(vb));
  return contacts.length?'<div class="profile-contacts">'+contacts.join('')+'</div>'+(demo?'<p class="contact-demo-note">'+tr('Date demonstrative. Contactele reale vor apărea după ce le adaugi în broșura ta.','Демонстрационные данные. Реальные контакты появятся после добавления в вашу брошюру.','Sample details. Your real contacts appear after you add them to your brochure.')+'</p>':''):'<p>'+tr('Contactele nu au fost adăugate încă.','Контакты пока не указаны.','Contact details have not been added yet.')+'</p>'
 }
-function profileCard(b,itemPage=false){const titleTag=itemPage?'h2':'h1',avatar=profileImage(b.logo,'profile-avatar-img',b.name)||'<span class="profile-initials">'+esc(b.name.split(/\s+/).slice(0,2).map(x=>x[0]).join(''))+'</span>';const p=preset(normalizedDesign(b.design).inside),hero=b.design&&Object.keys(b.design).length?p.hero:'legacy';const photo='<div class="profile-cover" style="--bg:'+b.bg+';--fg:'+b.fg+'">'+(profileImage(b.coverPhoto,'profile-cover-img',b.name)||art(b.cat))+'</div>',logo='<div class="profile-avatar" style="--bg:'+b.bg+';--fg:'+b.fg+'">'+avatar+'</div>',name='<div class="profile-name"><'+titleTag+'>'+esc(b.name)+'</'+titleTag+'><p class="profile-category">'+esc(text(categories[b.cat]))+' · '+esc(b.city||'Chișinău')+'</p></div>',desc=sloganMarkup(b),contacts='<div class="profile-actions">'+brochureHeaderTools(b)+'</div>';if(hero==='legacy')return '<section class="profile-card">'+photo+'<div class="profile-content"><div class="profile-top">'+logo+'</div>'+name+desc+contacts+'</div></section>';return '<section class="profile-card personality-profile hero-'+hero+'">'+photo+logo+name+desc+contacts+'</section>'}
+function profileCard(b,itemPage=false){const titleTag=itemPage?'h2':'h1',avatar=profileImage(b.logo,'profile-avatar-img',b.name)||'<span class="profile-initials">'+esc(b.name.split(/\s+/).slice(0,2).map(x=>x[0]).join(''))+'</span>';const p=preset(normalizedDesign(b.design).inside),hero=b.design&&Object.keys(b.design).length?p.hero:'legacy';const photo='<div class="profile-cover" style="--bg:'+b.bg+';--fg:'+b.fg+'">'+(profileImage(b.coverPhoto,'profile-cover-img',b.name)||art(b.cat))+'</div>',logo='<div class="profile-avatar" style="--bg:'+b.bg+';--fg:'+b.fg+'">'+avatar+'</div>',name='<div class="profile-name"><'+titleTag+'>'+esc(b.name)+'</'+titleTag+'><p class="profile-category">'+esc(text(categories[b.cat]))+(b.city?' · '+esc(b.city):'')+'</p></div>',desc=sloganMarkup(b),contacts='<div class="profile-actions">'+brochureHeaderTools(b)+'</div>';if(hero==='legacy')return '<section class="profile-card">'+photo+'<div class="profile-content"><div class="profile-top">'+logo+'</div>'+name+desc+contacts+'</div></section>';return '<section class="profile-card personality-profile hero-'+hero+'">'+photo+logo+name+desc+contacts+'</section>'}
 
 const hoursDays=()=>[tr('Luni','Понедельник','Monday'),tr('Marți','Вторник','Tuesday'),tr('Miercuri','Среда','Wednesday'),tr('Joi','Четверг','Thursday'),tr('Vineri','Пятница','Friday'),tr('Sâmbătă','Суббота','Saturday'),tr('Duminică','Воскресенье','Sunday')];
 const hoursTitle=()=>tr('Grafic de lucru','График работы','Opening hours');
 function validTime(t){return typeof t==='string'&&/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(t)}
+/* BROSURA_DEFER_BEGIN:business */
 function hoursEditor(b){const h=Array.isArray(b.content?.hours)?b.content.hours:[];return '<form id="biz-hours" class="biz-form section-editor"><h3>'+hoursTitle()+'</h3><p>'+tr('Selectează zilele de lucru și orele locale.','Выберите рабочие дни и местное время.','Select working days and local hours.')+'</p>'+hoursDays().map((day,i)=>{const d=h[i]||{};return '<div class="hours-edit-row"><label class="hours-day"><input type="checkbox" name="open_'+i+'" data-hours-day="'+i+'" '+(d.open?'checked':'')+'>'+day+'</label><div class="hours-times"><input type="time" aria-label="'+day+' '+tr('Deschidere','Открытие','Opening')+'" name="from_'+i+'" value="'+(validTime(d.from)?d.from:'09:00')+'" '+(d.open?'required':'disabled')+'><span>–</span><input type="time" aria-label="'+day+' '+tr('Închidere','Закрытие','Closing')+'" name="to_'+i+'" value="'+(validTime(d.to)?d.to:'18:00')+'" '+(d.open?'required':'disabled')+'></div></div>'}).join('')+'<p class="item-save-status" role="alert"></p><button type="submit" class="btn">'+tr('Salvează','Сохранить','Save')+'</button></form>'}
-function hoursContent(b){const h=b.content?.hours;if(!Array.isArray(h)||h.length!==7)return '<p>'+tr('Graficul nu a fost adăugat încă.','График пока не указан.','Opening hours have not been added yet.')+'</p>';return '<div class="hours-list">'+hoursDays().map((day,i)=>{const d=h[i];return '<div><span>'+day+'</span><strong>'+(d?.open&&validTime(d.from)&&validTime(d.to)?esc(d.from+' – '+d.to)+(d.to<d.from?' '+tr('(a doua zi)','(следующий день)','(next day)'):''):tr('Închis','Закрыто','Closed'))+'</strong></div>'}).join('')+'</div>'}
+/* BROSURA_DEFER_END:business */
+function hoursContent(b,h=publicSeoEngine.publicBusinessHours(b.content?.hours)){
+ if(!h.some(Boolean))return '<p>'+tr('Graficul nu a fost adăugat încă.','График пока не указан.','Opening hours have not been added yet.')+'</p>';
+ return '<div class="hours-list">'+hoursDays().map((day,i)=>{
+  const row=h[i],value=row?.open?esc(row.from+' – '+row.to)+(row.to<row.from?' '+tr('(a doua zi)','(следующий день)','(next day)'):''):
+   row?tr('Închis','Закрыто','Closed'):tr('Nespecificat','Не указано','Unspecified');
+  return '<div><span>'+day+'</span><strong>'+value+'</strong></div>';
+ }).join('')+'</div>';
+}
+
 function profilePopupButton(b,kind,title){const symbol=kind==='address'?'<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>':kind==='hours'?'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>':'<path d="M7 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-3l-5-2-2 2c-3.2-1.5-5.5-3.8-7-7l2-2-2-5Z"/>';return '<button type="button" class="profile-popup-btn" data-action="profile-popup" data-kind="'+kind+'" data-key="'+esc(b.slug)+'" aria-label="'+esc(title)+'" title="'+esc(title)+'"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">'+symbol+'</svg></button>'}
 function showInfoPopup(b,kind){modalKey=b.slug;const title=kind==='address'?addressTitle():kind==='hours'?hoursTitle():tr('Contacte','Контакты','Contacts');const content=kind==='address'?addressContent(b):kind==='hours'?hoursContent(b):contactLinks(b);popupHost().innerHTML='<div class="overlay" data-overlay><section class="modal" role="dialog" aria-modal="true" aria-labelledby="info-popup-title"><div class="top"><h2 id="info-popup-title">'+title+'</h2><button class="iconbtn" data-action="close" aria-label="'+tr('Închide','Закрыть','Close')+'">'+icon('close')+'</button></div>'+content+'</section></div>';lockPopup()}
 let mediaViewer=null,popupFocus=null,popupLock=null;
@@ -1818,11 +1828,15 @@ window.addEventListener('resize',()=>{const bar=$('.workspace-action-bar');if(ba
 function homepageGateOnly(p,host,state){return p==='/'&&!host&&(!state||state.paused&&!state.allowed)}
 // Shared public template renderer: used by browser and server with the same route rules.
 function brochureSearchFields(b){
- const design=normalizedDesign(b.design);
+ const design=normalizedDesign(b.design),custom=Object.keys(b.design||{}).length>0;
+ const banner=custom?design.showBanner&&(Object.hasOwn(b.design,'banner')?design.banner:b.coverPhoto):b.coverPhoto;
+ const gallery=design.sections.includes('gallery')?galleryImages(b).slice(0,3):[];
  return {
   category:b.cat==='other'?null:categories[b.cat],
   telephone:(Array.isArray(b.contacts?.phones)?b.contacts.phones:[]).map(normalizePhone).find(Boolean)||'',
   logo:(Object.hasOwn(b.design||{},'logo')?design.logo:b.logo)||'',
+  images:[...new Set([banner,...gallery].filter(Boolean))],
+  socials:design.sections.includes('social')?socialNetworks.map(([name,,platform])=>[platform,b.contacts?.socials?.[name]]):[],
   about:design.sections.includes('about')?businessAbout(b):null,
   customText:design.sections.filter(isCustomTextKey).map(k=>{
    const {text,title}=design.customTextBlocks[k];
@@ -1831,11 +1845,25 @@ function brochureSearchFields(b){
   motto:Object.fromEntries(['ro','ru','en'].map(locale=>[locale,cleanBusinessSlogan(b.contacts?.slogan?.[locale])]))
  };
 }
+function publicBusinessDetails(b,facts){
+ const address=publicAddress(b),area=publicSeoEngine.publicBusinessText(b.contacts?.serviceArea,120),email=publicSeoEngine.publicBusinessEmail(b.contacts?.email);
+ const hours=publicSeoEngine.publicBusinessHours(b.content?.hours),phone=facts.telephone,wa=messagingNumbers(b.contacts,'whatsapp')[0];
+ const report=tr('Trimite o corectură afacerii','Сообщить компании об ошибке','Suggest a correction to the business');
+ const to=email?'mailto:'+encodeURIComponent(email).replace('%40','@')+'?subject='+encodeURIComponent(report)+'&body='+encodeURIComponent(new URL(href('/'+b.slug),location.origin).href):
+  phone?'tel:'+phone:wa?'https://wa.me/'+wa.slice(1):'';
+ const info=(label,value)=>value?'<p><strong>'+label+'</strong> '+esc(value)+'</p>':'';
+ return '<details class="section"><summary>'+tr('Informații despre afacere','Информация о компании','Business details')+'</summary><p><strong>'+esc(b.name)+'</strong></p>'+
+  info(tr('Localitate','Город','Location'),b.city)+info(tr('Categorie','Категория','Category'),facts.category?.[lang])+info(addressTitle(),address)+info(serviceAreaTitle(),area)+
+  info(tr('Telefon','Телефон','Phone'),phone&&displayPhone(phone))+(hours.some(Boolean)?'<h2>'+hoursTitle()+'</h2>'+hoursContent(b,hours):'')+
+  (to?'<p><a href="'+esc(to)+'">'+report+'</a></p>':'')+'</details>';
+}
 function renderPublicBrochureRoute(p){
  const s=p.split('/').filter(Boolean),{b,i}=get(s.join('/')),valid=!!b&&s[0]===(b.customSlug||b.slug)&&available(b);
  const g=s[1]==='category'&&s.length===3?brochureCategoryGroup(b,s[2]):null;
  const found=valid&&(s.length===1||s.length===2&&(i||s[1]==='profile')||!!g);
  let html=found?g?categoryPage(b,g):i?detail(b,i):brochure(b):'<h2>'+tr("Broșura nu este disponibilă.","Брошюра недоступна.","This brochure is unavailable.")+'</h2><p class="section">'+route('/',tr("Înapoi acasă","На главную","Back to homepage"),'btn secondary')+'</p>';
+ const facts=found?brochureSearchFields(b):null;
+ if(found&&s.length===1&&b.published===true)html+=publicBusinessDetails(b,facts);
  if(found&&s.length===1&&b.links?.length){
   const existing=new Set(Array.from(html.matchAll(/ href="([^"]+)"/g),m=>m[1]));
   const links=b.links.filter(([p])=>/^\/[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(p)&&!existing.has(href(p))).map(([p,n])=>route(p,esc(contentText(n)||n.ro||n)));
@@ -1843,7 +1871,7 @@ function renderPublicBrochureRoute(p){
  }
  const categoryItems=found&&g?brochureCategoryItems(b,g):[],itemGroup=found&&i?groupOf(i):null;
  const pageName=found?(i?itemName(i):g?groupLabel(g):b.name):'';
- return {found:!!found,html,brochureCopy:found?brochureSearchFields(b):null,pageName,
+ return {found:!!found,html,brochureCopy:facts,pageName,
   itemCategory:itemGroup?{id:itemGroup[0],name:groupLabel(itemGroup)}:null,
   categoryItemIds:categoryItems.map(i=>i[0]),categoryItemNames:Object.fromEntries(categoryItems.map(i=>[i[0],itemName(i)])),
   title:found?pageName+' · Broșura.md':'Broșura.md'};
