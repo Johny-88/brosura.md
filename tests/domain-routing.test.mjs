@@ -66,9 +66,9 @@ test('production-mode handlers preserve marketing attribution and reject foreign
  }
  const {default:homepage}=await import('../api/homepage-preview.mjs');
  const {default:brochure}=await import('../api/public-page.mjs');
- const serve=async (handler,host,url)=>{
+ const serve=async (handler,host,url,headers={})=>{
   const result={headers:{}};
-  await handler({method:'GET',headers:{host},url},{
+  await handler({method:'GET',headers:{...headers,host},url},{
    setHeader(key,value){result.headers[key]=value},
    status(code){result.status=code;return this},
    send(body){result.body=body;return this},
@@ -94,4 +94,11 @@ test('production-mode handlers preserve marketing attribution and reject foreign
  assert.equal(referral.headers['Vercel-CDN-Cache-Control'],undefined);
  assert.match(page.body,/<link rel="canonical" href="https:\/\/business.brosura.md\/\?lang=en"/);
  assert.match(page.body,/<footer id="footer"><a href="https:\/\/brosura.md\/\?lang=en">For customers<\/a>/);
+ const signedIn=await serve(homepage,'business.brosura.md','/?mode=home',{cookie:'visitor=fixture'});
+ assert.equal(signedIn.headers['Vercel-CDN-Cache-Control'],undefined);
+ delete process.env.BROSURA_PUBLIC_INDEXING;
+ const prelaunch=await serve(homepage,'business.brosura.md','/?mode=home');
+ assert.equal(prelaunch.status,200);
+ assert.match(prelaunch.headers['X-Robots-Tag'],/noindex/);
+ assert.equal(prelaunch.headers['Vercel-CDN-Cache-Control'],undefined);
 });

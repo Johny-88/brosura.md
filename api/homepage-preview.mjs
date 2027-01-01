@@ -70,7 +70,6 @@ export default async function handler(req,res){
     if(!marketingPages.has(locale))marketingPages.set(locale,renderBusinessLanding(preview,locale));
     html=injectHomePage(html,marketingPages.get(locale));
     res.setHeader('X-Brosura-Render','server-business');
-    if(kind==='marketing'&&cacheableBusinessLanding(req,url))res.setHeader('Vercel-CDN-Cache-Control','public, s-maxage=300, must-revalidate');
    }else{
     let data=null;
     try{
@@ -86,6 +85,7 @@ export default async function handler(req,res){
    html=injectSeo(html,seo);
    const crossLink=localeUrl(isBusiness?directoryOrigin+'/':preview?preview.origin+'/business':businessOrigin+'/',locale);
    html=html.replace('<footer id="footer"></footer>','<footer id="footer"><a href="'+crossLink+'">'+browseLabels[locale][isBusiness?0:1]+'</a></footer>');
+   if(kind==='marketing'&&indexing&&cacheableBusinessLanding(req,url))res.setHeader('Vercel-CDN-Cache-Control','public, s-maxage=300, must-revalidate');
    return res.status(200).send(html.replace('<head>','<head><meta name="brosura-homepage-gate" content="'+initial+'">'));
   }
   return res.status(200).json(state);
