@@ -1904,7 +1904,7 @@ for(const kind of ['product','service'])test('public item details use the mercha
  await page.locator('.item-details-link').first().click();
  await expect(checkout).toHaveAttribute('href',link);
  await expect(checkout).toHaveAttribute('target','_blank');
- await expect(checkout).toHaveAttribute('rel','noopener noreferrer');
+ await expect(checkout).toHaveAttribute('rel','noopener noreferrer ugc nofollow');
  await expect(checkout).toContainText(kind==='product'?'Cumpără':'Plătește');
  const url=origin+'/architecture-fixture/'+item.id;
  const canonical=page.locator('head link[rel="canonical"]');
