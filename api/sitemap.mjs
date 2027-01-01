@@ -1,17 +1,19 @@
 import {loadDirectoryCatalogue} from '../lib/directory-inventory.mjs';
 import {previewConfig} from '../lib/preview-environment.mjs';
 import {readClientSource} from '../lib/application-assets.mjs';
-import {prelaunchRobots,sitemapBrochurePaths} from '../lib/public-seo-core.mjs';
+import {mediaKey,prelaunchRobots,sitemapBrochurePaths} from '../lib/public-seo-core.mjs';
 import {indexingSite,robotsText} from '../lib/indexing-site.mjs';
 import {createSnapshotRequest} from '../lib/public-snapshot.mjs';
 import {createPublicSnapshotCache} from '../lib/public-snapshot-cache.mjs';
 import {renderPublicPage} from '../lib/public-renderer.mjs';
 import {sitemapIndex,sitemapPage,sitemapRoute,sitemapInventorySlice,sitemapBusinessSlice} from '../lib/sitemaps.mjs';
+import {createPublicImageProbe} from '../lib/media-handler.mjs';
 
 const preview=previewConfig();
 const base=preview?.url||'https://eyzcrtrnpngixcpdvzlg.supabase.co';
 const key=preview?.key||readClientSource().match(/const AUTH_KEY=["'](sb_publishable_[A-Za-z0-9_-]+)["']/)?.[1];
 const snapshots=createPublicSnapshotCache(createSnapshotRequest({url:base,key,fetcher:(...args)=>fetch(...args)}));
+const publicImageExists=createPublicImageProbe({url:base,key,fetcher:(...args)=>fetch(...args)});
 async function rpc(name,body){
  const r=await fetch(base+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(8000),cache:'no-store',redirect:'error'});
  if(!r.ok)throw Error('Sitemap service unavailable');
@@ -26,15 +28,28 @@ async function directoryIsOpen(){
 async function cataloguePaths(site,route){
  const {inventoryPage,start,end}=sitemapInventorySlice(route.page);
  const candidates=sitemapBusinessSlice(await sitemapInventory('business',route.prefix,inventoryPage),start,end);
- const pages=await Promise.all(candidates.map(async path=>{
+ const entries=await Promise.all(candidates.map(async path=>{
   const {data}=await snapshots.load(path.slice(1));
-  if(data.status==='missing')return [];
+  if(data.status==='missing')return null;
   if(data.status!=='full')throw Error('Public catalogue exceeds the sitemap budget');
   const {business,items}=data;
-  if(!renderPublicPage(path,[business],items,preview).found)return [];
-  return sitemapBrochurePaths(site.origin,{...business,translations:data.translations},items);
+  const rendered=renderPublicPage(path,[business],items,preview);
+  if(!rendered.found)return null;
+  const paths=sitemapBrochurePaths(site.origin,{...business,translations:data.translations},items);
+  if(!paths.includes(path))return {path,paths,images:[]};
+  const keys=new Set();
+  for(const [,src] of rendered.html.matchAll(/<img\b[^>]*?\ssrc="([^"]+)"/g)){
+   const key=mediaKey(src,site.origin,base);
+   if(key.split('/')[1]===business.id&&/\.(jpg|png|webp|gif)$/.test(key))keys.add(key);
+   if(keys.size===4)break;
+  }
+  const signal=AbortSignal.timeout(2500);
+  const verified=await Promise.all([...keys].map(async key=>await publicImageExists(key,signal).catch(()=>false)?key:null));
+  const images=verified.filter(Boolean).map(key=>site.origin+'/api/media?key='+encodeURIComponent(key));
+  return {path,paths,images};
  }));
- return pages.flat();
+ const pages=entries.filter(Boolean);
+ return {paths:pages.flatMap(page=>page.paths),imagesByPath:new Map(pages.map(page=>[page.path,page.images]))};
 }
 export default async function handler(req,res){
  res.setHeader('Cache-Control','private, no-store, max-age=0');
@@ -71,7 +86,7 @@ export default async function handler(req,res){
    const {paths}=await loadDirectoryCatalogue({url:base,key});
    return paths.length?xml(sitemapPage(site.origin,paths,{directoryLandings:true})):send(404,'Not found');
   }
-  const paths=await cataloguePaths(site,route);
-  return paths.length?xml(sitemapPage(site.origin,paths)):send(404,'Not found');
+  const {paths,imagesByPath}=await cataloguePaths(site,route);
+  return paths.length?xml(sitemapPage(site.origin,paths,{imagesByPath})):send(404,'Not found');
  }catch{return send(503,'Sitemap temporarily unavailable')}
 }

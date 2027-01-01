@@ -4164,3 +4164,30 @@ test('refresh preserves the public brochure position and normal item navigation'
  await expectReloadSamePosition(page,600);
  verify();
 });
+
+test('brochure image markup is crawlable and falls back to the stable original on mobile',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ const media=origin+'/api/media?key='+encodeURIComponent(business.id+'/'+business.id+'/'+item.id+'.png');
+ const coverBusiness={...business,cover_url:media,logo_url:media};
+ const photoItem={...item,image_url:media};
+ const verify=await setup(page,{discoveryBusinesses:[coverBusiness],discoveryItems:[photoItem]});
+ const requested=[];
+ await page.route('**/api/media?*',async route=>{
+  const url=new URL(route.request().url()),width=url.searchParams.get('w');
+  requested.push(width||'original');
+  if(width==='640')return route.fulfill({status:404});
+  return route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=','base64')});
+ });
+ const rendered=renderPublicPage('/architecture-fixture',[coverBusiness],[photoItem],previewConfig(env));
+ expect(rendered.html).toContain('src="'+media+'" alt="Fotografie de copertă · '+business.name+'" fetchpriority="high"');
+ expect(rendered.html).toContain('src="'+media+'" alt="'+item.title_ro+'" loading="lazy"');
+ await page.goto(origin+'/architecture-fixture');
+ const hero=page.locator('.profile-cover-img');
+ await expect(hero).toHaveAttribute('src',media);
+ await expect.poll(()=>requested.includes('640')&&requested.includes('original')).toBe(true);
+ await expect.poll(()=>hero.evaluate(img=>img.naturalWidth)).toBe(1);
+ await expect(page.locator('.profile-avatar-img')).toHaveAttribute('alt','');
+ await page.locator('.item-image[data-action="item-photos"]').click();
+ await expect(page.getByRole('dialog',{name:item.title_ro}).locator('img')).toHaveAttribute('alt','Fotografie · '+item.title_ro+' · 1');
+ verify();
+});

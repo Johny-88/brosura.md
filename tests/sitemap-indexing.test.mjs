@@ -66,11 +66,23 @@ test('live sitemap handlers use public snapshots and reflect publication changes
  Object.assign(process.env,env);
  t.after(()=>{for(const key of Object.keys(env))envBefore[key]===undefined?delete process.env[key]:process.env[key]=envBefore[key]});
  let paused=false,suspended=false;
+ const mediaPath=n=>id(99)+'/'+business.id+'/'+id(n)+'.png';
+ const storageImage=n=>directory+'/api/media?key='+encodeURIComponent(mediaPath(n));
+ const mediaBusiness={...business,logo_url:storageImage(50),cover_url:storageImage(51),brochure_content:{gallery:[storageImage(52)]},
+  design:{sections:['profile','gallery','products','services']}};
  const requests=[];
  t.mock.method(globalThis,'fetch',async (url,opts)=>{
-  const fn=new URL(url).pathname.split('/').at(-1),body=JSON.parse(opts.body);
+  const path=new URL(url).pathname;
+  if(path.includes('/storage/')){
+   assert.equal(opts.method,'HEAD');
+   assert(!path.endsWith(id(52)+'.png'));
+   if(path.endsWith(id(51)+'.png'))return new Response(null,{status:404});
+   return new Response(null,{headers:{'content-type':'image/png','content-length':'234'}});
+  }
+  const fn=path.split('/').at(-1),body=JSON.parse(opts.body);
   requests.push([fn,body]);
   if(fn==='homepage_preview_status')return Response.json({paused,allowed:false});
+  if(fn==='brosura_media_visible')return Response.json(body.p_key!==mediaPath(52));
   if(fn==='brosura_sitemap_v1'){
    if(body.p_kind==='index')return Response.json([{kind:'business',prefix:'77',count:1},{kind:'item',prefix:'77',count:8}]);
    assert.equal(body.p_kind,'business');
@@ -78,7 +90,7 @@ test('live sitemap handlers use public snapshots and reflect publication changes
   }
   assert.equal(fn,'brosura_public_snapshot_v1');
   assert.equal(body.p_slug,'fixture');
-  return Response.json(suspended?{status:'missing'}:{status:'full',revision:id(90),business,items:items.filter(row=>row.published&&!row.moderation_hidden&&!row.deleted_at&&row.business_id===business.id)});
+  return Response.json(suspended?{status:'missing'}:{status:'full',revision:id(90),business:mediaBusiness,items:items.filter(row=>row.published&&!row.moderation_hidden&&!row.deleted_at&&row.business_id===business.id)});
  });
  const {default:handler}=await import('../api/sitemap.mjs?release-test');
  const get=(host,part)=>serve(handler,host,part);
@@ -92,6 +104,11 @@ test('live sitemap handlers use public snapshots and reflect publication changes
  assert.match(child.body,new RegExp(id(23)));
  for(const n of [22,24,25,26,27,28])assert(!child.body.includes(id(n)));
  assert(!child.body.includes('<lastmod>'));
+ assert.match(child.body,/xmlns:image=/);
+ assert(child.body.includes('<image:loc>'+storageImage(50)+'</image:loc>'));
+ assert(!child.body.includes(storageImage(51)));
+ assert(!child.body.includes(storageImage(52)));
+ assert(!child.body.includes('&amp;w='));
  assert.equal(requests.filter(([fn])=>fn==='brosura_public_snapshot_v1').length,1);
  const m=await get('business.brosura.md','home');
  assert.equal(m.status,200);

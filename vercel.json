@@ -100,7 +100,7 @@
       ]
     },
     {
-      "source": "/((?:admin|login|cabinet|affiliate-admin|privacy|transparency|r|api|business/cabinet)(?:/.*)?|app-shell\\.html|sw\\.js)",
+      "source": "/((?:admin|login|cabinet|affiliate-admin|privacy|transparency|r|api(?!/media$)|business/cabinet)(?:/.*)?|app-shell\\.html|sw\\.js)",
       "headers": [
         {
           "key": "X-Robots-Tag",
