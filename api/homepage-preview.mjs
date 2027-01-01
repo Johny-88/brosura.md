@@ -24,6 +24,12 @@ const businessOrigin='https://business.brosura.md';
 const marketingPages=new Map();
 const browseLabels={ro:['Pentru clienți','Pentru afaceri'],ru:['Для клиентов','Для бизнеса'],en:['For customers','For businesses']};
 let shell;
+function cacheableBusinessLanding(req,url){
+ if(req.method!=='GET'||req.headers.cookie||req.headers.authorization)return false;
+ const params=url.searchParams;
+ return [...params].every(([key,value])=>params.getAll(key).length===1&&
+  (key==='lang'&&['ro','ru','en'].includes(value)||key==='mode'&&value==='home'));
+}
 function holding(){
  return injectSeo('<!doctype html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Broșura.md — În curând</title><link rel="icon" type="image/png" sizes="16x16" href="/assets/brand-favicon-16-v2.png"><link rel="icon" type="image/png" sizes="32x32" href="/assets/brand-favicon-32-v2.png"><link rel="icon" type="image/png" sizes="48x48" href="/assets/brand-favicon-48-v2.png"><link rel="apple-touch-icon" sizes="180x180" href="/assets/brand-icon-180-v1.png"><style>*{box-sizing:border-box}body{margin:0;background:#faf8f4;color:#27261f;display:grid;place-items:center;min-height:100vh;font-family:Arial,sans-serif;text-align:center;padding:24px}main{max-width:640px}strong{font: bold 42px Georgia;letter-spacing:-2px}i{color:#8b6a34;font-style:normal}h1{font:normal clamp(42px,8vw,80px) Georgia;margin:45px 0 14px;letter-spacing:-2px}p{color:#77736a;line-height:1.6;font-size:17px}</style></head><body><main><strong>broșura<i>.md</i></strong><h1>În curând</h1><p>Pregătim ceva special pentru tine. Ne vedem în curând!</p></main></body></html>',homeSeo(directoryOrigin,'ro',{kind:'holding'}));
 }
@@ -64,6 +70,7 @@ export default async function handler(req,res){
     if(!marketingPages.has(locale))marketingPages.set(locale,renderBusinessLanding(preview,locale));
     html=injectHomePage(html,marketingPages.get(locale));
     res.setHeader('X-Brosura-Render','server-business');
+    if(kind==='marketing'&&cacheableBusinessLanding(req,url))res.setHeader('Vercel-CDN-Cache-Control','public, s-maxage=300, must-revalidate');
    }else{
     let data=null;
     try{

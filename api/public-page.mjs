@@ -4,7 +4,7 @@ import {buildApplication,readClientSource} from '../lib/application-assets.mjs';
 import {renderPublicPage,injectPublicPage} from '../lib/public-renderer.mjs';
 import {createSnapshotRequest,createAliasRequest,resolvePublishedAlias} from '../lib/public-snapshot.mjs';
 import {publicSeo,injectSeo,brochureRouteKind,isReservedBrochureSlug,seoRoutePolicy,prelaunchRobots} from '../lib/public-seo.mjs';
-import {createPublicSnapshotCache} from '../lib/public-snapshot-cache.mjs';
+import {createPublicDocumentCache,createPublicSnapshotCache} from '../lib/public-snapshot-cache.mjs';
 import {attributionParam,nextPublicOfferExpiry,publicLocaleParam} from '../lib/public-seo-core.mjs';
 import {brochureDiscoveryLinks,hasEarlierBrochureDuplicate,loadRelatedBrochures} from '../lib/public-linking.mjs';
 const preview=previewConfig(),shell=buildApplication(preview).html;
@@ -12,6 +12,7 @@ const productionKey=preview?null:readClientSource().match(/const AUTH_KEY=["'](s
 const backend=preview||{url:'https://eyzcrtrnpngixcpdvzlg.supabase.co',key:productionKey};
 const requestSnapshot=createSnapshotRequest(backend),requestAlias=createAliasRequest(backend);
 const cache=createPublicSnapshotCache(requestSnapshot);
+const documents=createPublicDocumentCache();
 const missingStatus=seoRoutePolicy({kind:'missing'}).status,unavailableStatus=seoRoutePolicy({kind:'unavailable'}).status;
 function errorPage(frame,locale){
  const message={ro:'Broșura nu poate fi încărcată momentan.',ru:'Брошюра временно недоступна.',en:'This brochure is temporarily unavailable.'};
@@ -47,6 +48,7 @@ export default async function handler(req,res){
   res.setHeader('X-Brosura-Snapshot',cacheStatus);
   if(data.status==='oversize')throw Error('Oversized public snapshot');
   if(data.status==='missing'){
+   documents.clear(slug);
    const target=await resolvePublishedAlias(slug,requestAlias,cache.load);
    if(target){
     data=target.data;
@@ -80,16 +82,25 @@ export default async function handler(req,res){
    const seo=publicSeo({origin,path,business:businesses[0],items,rendered,locale,now,indexing});
    return {found:rendered.found,body:injectSeo(document,seo),robots:seo?.robots,validUntil:rendered.found?nextPublicOfferExpiry(items,now):Infinity};
   };
-  let page=renderDocument(Date.now());
+  const key=JSON.stringify([path,business?.id,locale,indexing,searchDuplicate,related]);
+  const now=Date.now();
+  let page=business?documents.get(key,data.revision,now):null;
+  const hit=!!page;
+  page??=renderDocument(now);
   const afterRender=Date.now();
-  if(afterRender>=page.validUntil)page=renderDocument(afterRender);
-  if(Date.now()>=page.validUntil)throw Error('Offer expired during render');
+  const expired=afterRender>=page.validUntil;
+  if(expired)page=renderDocument(afterRender);
+  const ready=Date.now();
+  if(ready>=page.validUntil)throw Error('Offer expired during render');
+  if(business&&(!hit||expired))documents.put(key,slug,data.revision,page,ready);
   res.setHeader('X-Brosura-Render','server');
+  res.setHeader('X-Brosura-Document',hit&&!expired?'hit':'miss');
   if(page.found){
    if(page.robots)res.setHeader('X-Robots-Tag',page.robots);
   }
   return send(page.found?200:missingStatus,page.body);
  }catch(e){
+  documents.clear(slug);
   console.error('Public page unavailable',e?.name||'Error');
   res.setHeader('Retry-After','30');
   if(asData)return req.method==='HEAD'?res.status(unavailableStatus).end():res.status(unavailableStatus).json({error:'Public brochure unavailable'});

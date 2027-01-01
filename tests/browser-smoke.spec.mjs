@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {buildApplication} from '../lib/application-assets.mjs';
-import {renderPublicPage,injectPublicPage,renderBusinessLanding,injectHomePage} from '../lib/public-renderer.mjs';
+import {renderPublicPage,injectPublicPage,renderBusinessLanding,renderDiscoveryPage,injectHomePage} from '../lib/public-renderer.mjs';
 import {previewConfig} from '../lib/preview-environment.mjs';
 const env={VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'architecture/development',VERCEL_URL:'fixture-preview.vercel.app',BROSURA_TEST_SUPABASE_URL:'https://qynruylnpbfahlswarbe.supabase.co',BROSURA_TEST_SUPABASE_KEY:'sb_publishable_fixture_not_a_real_key'};
 const origin='https://'+env.VERCEL_URL, backend=env.BROSURA_TEST_SUPABASE_URL;
@@ -4207,4 +4207,53 @@ test('an old item link opened within the directory keeps its language and back n
  await page.goBack();
  await expect(page).toHaveURL(origin+'/unrelated-brochure?lang=en');
  verify();
+});
+
+test('public SSR mobile performance samples by route',async({browser})=>{
+ test.setTimeout(120000);
+ const config=previewConfig(env);
+ const source={businesses:[business],items:[item],categories:['other'],total:1,has_more:false};
+ const routes=[
+  ['directory','/',injectHomePage(html,renderDiscoveryPage(source,config),source).replace('<head>','<head><meta name="brosura-homepage-gate" content="live">')],
+  ['business','/business',injectHomePage(html,renderBusinessLanding(config))],
+  ...['/architecture-fixture','/architecture-fixture/'+item.id].map((path,i)=>[
+   i?'item':'brochure',path,injectPublicPage(html,renderPublicPage(path,[business],[item],config),{path,businesses:[business],items:[item]})
+  ])
+ ];
+ for(const [name,path,document] of routes){
+  const samples=[];
+  for(let sample=0;sample<3;sample++){
+   const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+   const verify=await setup(page);
+   await page.route(url=>url.origin===origin&&url.pathname===path,route=>route.fulfill({contentType:'text/html; charset=utf-8',body:document}));
+   const cdp=await page.context().newCDPSession(page);
+   await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
+   await page.addInitScript(()=>{
+    const lab=window.performanceSample={lcp:null,shifts:[],events:[]};
+    const observe=(type,fn,extra={})=>{try{new PerformanceObserver(list=>list.getEntries().forEach(fn)).observe({type,buffered:true,...extra})}catch{}};
+    observe('largest-contentful-paint',entry=>{lab.lcp=Math.round(entry.startTime)});
+    observe('layout-shift',entry=>{if(!entry.hadRecentInput)lab.shifts.push([entry.startTime,entry.value,entry.sources.map(source=>source.node?.id||source.node?.localName).filter(Boolean).slice(0,4)])});
+    observe('event',entry=>{if(entry.interactionId)lab.events.push(entry.duration)},{durationThreshold:16});
+   });
+   await page.goto(origin+path);
+   await expect(page.locator('#app h1').first()).toBeVisible();
+   await page.waitForTimeout(450);
+   await page.locator('#language').click();
+   await expect(page.locator('#language-options')).toBeVisible();
+   await page.waitForTimeout(120);
+   samples.push(await page.evaluate(()=>{
+    const {lcp,shifts,events}=window.performanceSample;
+    let cls=0,total=0,start=0,last=0;
+    for(const [time,value] of shifts){
+     if(time-last>1000||time-start>5000){start=time;total=0}
+     total+=value;last=time;cls=Math.max(cls,total);
+    }
+    return {lcp,cls:Number(cls.toFixed(3)),interactionMs:events.length?Math.max(...events):null,shiftNodes:[...new Set(shifts.flatMap(entry=>entry[2]))]};
+   }));
+   verify();
+   await page.close();
+  }
+  console.log('PUBLIC_SSR_MOBILE',JSON.stringify({route:name,samples}));
+  expect(samples.some(sample=>sample.lcp>0),name).toBe(true);
+ }
 });

@@ -423,7 +423,10 @@ test('raw brochure metadata shares the public snapshot and is withdrawn when vis
  assert.equal(parse(packageBefore,'Service').offers[1].price,155);
  for(const page of [saleBefore,packageBefore])assert.equal(page.headers['Cache-Control'],'private, no-store, max-age=0');
  clock=expires-500;
- assert.equal((await getRoute('fixture/'+item.id)).headers['Vercel-CDN-Cache-Control'],undefined);
+ const cached=await getRoute('fixture/'+item.id);
+ assert.equal(cached.headers['Vercel-CDN-Cache-Control'],undefined);
+ assert.equal(cached.headers['X-Brosura-Document'],'hit');
+ assert.equal(cached.headers['X-Brosura-Snapshot'],'validated-hit');
  clock=expires;
  const saleAfter=await getRoute('fixture/'+item.id),packageAfter=await getRoute('fixture/'+packageId);
  assert.doesNotMatch(saleAfter.body,/<del class="old-price">|data-offer-timing=/);
@@ -434,6 +437,7 @@ test('raw brochure metadata shares the public snapshot and is withdrawn when vis
  assert.equal(parse(packageAfter,'Service').offers.price,100);
  for(const page of [saleAfter,packageAfter]){
   assert.equal(page.headers['X-Brosura-Snapshot'],'validated-hit');
+  assert.equal(page.headers['X-Brosura-Document'],'miss');
   assert.equal(page.headers['Vercel-CDN-Cache-Control'],undefined);
  }
 });

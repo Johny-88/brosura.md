@@ -91,7 +91,7 @@ test('homepage responses use separate approved share images without opening the 
   assert.ok(html.includes('<meta property="og:image:alt" content="'));
   assert.ok(html.includes('<meta name="twitter:image:alt" content="'));
   assert.equal([...html.matchAll(/property="og:locale:alternate"/g)].length,2);
-  assert.match(html,/<main id="app"><div class="business-landing">/);
+  assert.ok(html.includes(`<main id="app"><div class="business-landing" data-landing-lang="${lang}">`));
   assert.equal([...html.matchAll(/<h1[ >]/g)].length,1);
   assert.ok(html.includes('href="/business/cabinet"'));
   assert.ok(html.includes('<strong>99 lei</strong>'));

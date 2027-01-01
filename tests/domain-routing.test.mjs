@@ -89,6 +89,9 @@ test('production-mode handlers preserve marketing attribution and reject foreign
  const page=await serve(homepage,'business.brosura.md','/?mode=home&lang=en');
  assert.equal(page.status,200);
  assert.equal(page.headers['X-Robots-Tag'],'index, follow');
+ assert.match(page.headers['Vercel-CDN-Cache-Control'],/s-maxage=300/);
+ const referral=await serve(homepage,'business.brosura.md','/?mode=home&lang=en&ref=campaign');
+ assert.equal(referral.headers['Vercel-CDN-Cache-Control'],undefined);
  assert.match(page.body,/<link rel="canonical" href="https:\/\/business.brosura.md\/\?lang=en"/);
  assert.match(page.body,/<footer id="footer"><a href="https:\/\/brosura.md\/\?lang=en">For customers<\/a>/);
 });

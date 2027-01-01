@@ -5,6 +5,7 @@ import {businessOgCard,publicSeo,seoHead} from '../lib/public-seo-core.mjs';
 import {createBusinessOgHandler} from '../lib/business-og-handler.mjs';
 import {renderBusinessOg} from '../lib/business-og-renderer.mjs';
 import {createPublicImageSource} from '../lib/media-handler.mjs';
+import {createOgBusinessRequest} from '../lib/public-snapshot.mjs';
 
 const origin='https://brosura.md',store='https://eyzcrtrnpngixcpdvzlg.supabase.co';
 const id='77000000-0000-4000-8000-000000000001';
@@ -79,12 +80,19 @@ test('warm share cards follow publication, rotation and the normal public cache 
  };
  const old=businessOgCard(origin,business).url;
  const unrelated=businessOgCard(origin,second).url;
+ const coldHead=await request(old,'HEAD');
+ assert.equal(coldHead.code,200);
+ assert.equal(coldHead.headers['Content-Type'],'image/jpeg');
+ assert.equal(coldHead.headers['Content-Length'],undefined);
+ assert.equal(rendered,0);
  const first=await request(old);
  assert.equal(first.code,200);
  assert.equal(first.headers['Content-Type'],'image/jpeg');
  assert.equal(first.headers['Cache-Control'],'private, no-store, max-age=0');
  assert.equal(first.headers['Vercel-CDN-Cache-Control'],undefined);
- assert.equal((await request(old,'HEAD')).body,undefined);
+ const warmHead=await request(old,'HEAD');
+ assert.equal(warmHead.body,undefined);
+ assert.equal(warmHead.headers['Content-Length'],String(first.body.length));
  assert.equal((await request(old)).body.toString(),business.name);
  assert.equal(rendered,1);
  assert.equal((await request(unrelated)).code,200);
@@ -108,6 +116,26 @@ test('warm share cards follow publication, rotation and the normal public cache 
  assert.equal((await request(old+'&v=1-deadbeefdeadbeef')).code,404);
  assert.equal((await request(old)).code,404);
  assert.equal(rendered,4);
+});
+
+test('share card lookup reads a fresh minimal anonymous business projection',async()=>{
+ const row={...business,cover:display(cover),sections:['profile','gallery'],gallery:[raw(gallery)]};
+ let visible=true;
+ const lookup=createOgBusinessRequest({url:store,key:'sb_publishable_fixture',fetcher:async(url,options)=>{
+  const {pathname,searchParams}=new URL(url);
+  assert.equal(pathname,'/rest/v1/businesses');
+  assert.equal(searchParams.get('published'),'eq.true');
+  assert.equal(searchParams.get('access_status'),'eq.active');
+  assert.match(searchParams.get('or'),/custom_slug\.eq\.fixture/);
+  assert.doesNotMatch(searchParams.get('select'),/items|contact_details|owner_id/);
+  assert.equal(options.headers.Authorization,undefined);
+  return Response.json(visible?[row]:[]);
+ }});
+ const found=await lookup('fixture');
+ assert.equal(found.data.status,'full');
+ assert.deepEqual(businessOgCard(origin,found.data.business).sources,[image,cover,gallery]);
+ visible=false;
+ assert.deepEqual(await lookup('fixture'),{data:{status:'missing'}});
 });
 
 test('public artwork reader uses the existing RLS visibility rule and accepts only bounded raster responses',async()=>{
