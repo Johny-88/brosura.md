@@ -1,6 +1,6 @@
 import {indexingSite} from '../lib/indexing-site.mjs';
 import {directoryPageNumber} from '../lib/directory-landings.mjs';
-import {directoryQueryVariant,publicLocaleParam} from '../lib/public-seo-core.mjs';
+import {attributionParam,directoryQueryVariant,localeUrl,publicLocaleParam} from '../lib/public-seo-core.mjs';
 import {previewConfig} from '../lib/preview-environment.mjs';
 import {homeSeo,injectSeo,prelaunchRobots} from '../lib/public-seo.mjs';
 import {buildApplication} from '../lib/application-assets.mjs';
@@ -22,6 +22,7 @@ function token(req){
 const directoryOrigin=preview?.origin||'https://brosura.md';
 const businessOrigin='https://business.brosura.md';
 const marketingPages=new Map();
+const browseLabels={ro:['Pentru clienți','Pentru afaceri'],ru:['Для клиентов','Для бизнеса'],en:['For customers','For businesses']};
 let shell;
 function holding(){
  return injectSeo('<!doctype html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Broșura.md — În curând</title><link rel="icon" type="image/png" sizes="16x16" href="/assets/brand-favicon-16-v2.png"><link rel="icon" type="image/png" sizes="32x32" href="/assets/brand-favicon-32-v2.png"><link rel="icon" type="image/png" sizes="48x48" href="/assets/brand-favicon-48-v2.png"><link rel="apple-touch-icon" sizes="180x180" href="/assets/brand-icon-180-v1.png"><style>*{box-sizing:border-box}body{margin:0;background:#faf8f4;color:#27261f;display:grid;place-items:center;min-height:100vh;font-family:Arial,sans-serif;text-align:center;padding:24px}main{max-width:640px}strong{font: bold 42px Georgia;letter-spacing:-2px}i{color:#8b6a34;font-style:normal}h1{font:normal clamp(42px,8vw,80px) Georgia;margin:45px 0 14px;letter-spacing:-2px}p{color:#77736a;line-height:1.6;font-size:17px}</style></head><body><main><strong>broșura<i>.md</i></strong><h1>În curând</h1><p>Pregătim ceva special pentru tine. Ne vedem în curând!</p></main></body></html>',homeSeo(directoryOrigin,'ro',{kind:'holding'}));
@@ -30,11 +31,11 @@ export default async function handler(req,res){
  res.setHeader('Cache-Control','private, no-store, max-age=0');res.setHeader('X-Robots-Tag',prelaunchRobots());res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Content-Type-Options','nosniff');
  if(!['GET','HEAD'].includes(req.method)){res.setHeader('Allow','GET, HEAD');return res.status(405).end();}
  const url=new URL(req.url,'https://brosura.md');const locale=publicLocaleParam(url.search,req.query?.lang)||'ro';const mode=req.query?.mode||url.searchParams.get('mode');const code=req.query?.code||url.searchParams.get('code');
- const host=(req.headers.host||'').split(':')[0].toLowerCase();
- const {released:indexing}=indexingSite(host,{preview});
- const isPreviewBusiness=mode==='marketing'&&preview&&host.endsWith('.vercel.app');
- const isBusiness=(!preview&&host===new URL(businessOrigin).hostname)||isPreviewBusiness;
+ const {kind,released:indexing}=indexingSite(req.headers.host,{preview});
+ const isPreviewBusiness=mode==='marketing'&&kind==='preview';
+ const isBusiness=kind==='marketing'||isPreviewBusiness;
  const isHome=mode==='home'||mode==='marketing';
+ if(!(preview?kind==='preview':['directory','marketing'].includes(kind)))return res.status(404).end();
  try{
   if(mode==='redeem'){
    if(isBusiness||typeof code!=='string'||!/^[0-9]{16}$/.test(code))return res.status(404).end();
@@ -44,8 +45,10 @@ export default async function handler(req,res){
    res.setHeader('Location','/');return res.status(303).end();
   }
   if(mode==='marketing'&&!isBusiness){
-   res.setHeader('Content-Type','text/html; charset=utf-8');
-   return req.method==='HEAD'?res.status(200).end():res.status(200).send(shell??=buildApplication(preview).html);
+   const target=new URL(localeUrl(businessOrigin+'/',locale));
+   for(const [name,value] of url.searchParams)if(attributionParam(name))target.searchParams.append(name,value);
+   res.setHeader('Location',target.href);
+   return res.status(308).end();
   }
   const state=isBusiness?{paused:false,allowed:false}:await rpc('homepage_preview_status',{p_token:token(req)});
   if(typeof state?.paused!=='boolean'||typeof state?.allowed!=='boolean')throw Error('Invalid preview state');
@@ -74,6 +77,8 @@ export default async function handler(req,res){
    res.setHeader('X-Robots-Tag',seo.robots);
    if(req.method==='HEAD')return res.status(200).end();
    html=injectSeo(html,seo);
+   const crossLink=localeUrl(isBusiness?directoryOrigin+'/':preview?preview.origin+'/business':businessOrigin+'/',locale);
+   html=html.replace('<footer id="footer"></footer>','<footer id="footer"><a href="'+crossLink+'">'+browseLabels[locale][isBusiness?0:1]+'</a></footer>');
    return res.status(200).send(html.replace('<head>','<head><meta name="brosura-homepage-gate" content="'+initial+'">'));
   }
   return res.status(200).json(state);

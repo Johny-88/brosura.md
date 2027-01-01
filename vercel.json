@@ -1,17 +1,51 @@
 {
-  "rewrites": [
+  "trailingSlash": false,
+  "redirects": [
     {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "affiliates.brosura.md"
-        }
-      ],
-      "destination": "/api/affiliate-portal"
+      "source": "/business",
+      "has": [{ "type": "host", "value": "(?:brosura\\.md|www\\.brosura\\.md|business\\.brosura\\.md|brosuramd\\.vercel\\.app)" }],
+      "destination": "https://business.brosura.md/",
+      "permanent": true
+    },
+    {
+      "source": "/business/cabinet",
+      "has": [{ "type": "host", "value": "(?:brosura\\.md|www\\.brosura\\.md|brosuramd\\.vercel\\.app)" }],
+      "destination": "https://business.brosura.md/business/cabinet",
+      "permanent": true
     },
     {
       "source": "/index.html",
+      "has": [{ "type": "host", "value": "(?:www\\.brosura\\.md|brosuramd\\.vercel\\.app)" }],
+      "destination": "https://brosura.md/",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "(?:www\\.brosura\\.md|brosuramd\\.vercel\\.app)" }],
+      "destination": "https://brosura.md/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/index.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/:policy(privacy|transparency)",
+      "has": [{ "type": "host", "value": "(?:business\\.brosura\\.md|affiliates\\.brosura\\.md)" }],
+      "destination": "https://brosura.md/:policy",
+      "permanent": true
+    },
+    {
+      "source": "/cabinet/:path*",
+      "has": [{ "type": "host", "value": "business\\.brosura\\.md" }],
+      "destination": "https://brosura.md/cabinet/:path*",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/",
       "has": [
         {
           "type": "host",
@@ -49,10 +83,6 @@
       "destination": "/api/homepage-preview?mode=home"
     },
     {
-      "source": "/index.html",
-      "destination": "/api/homepage-preview?mode=home"
-    },
-    {
       "source": "/business",
       "destination": "/api/homepage-preview?mode=marketing"
     },
@@ -73,11 +103,11 @@
       "destination": "/api/directory?route=categorii/:parts*"
     },
     {
-      "source": "/:route((?!app-shell\\.html|sw\\.js|api/|assets/|admin(?:/|$)|login(?:/|$)|cabinet(?:/|$)|business(?:/|$)|privacy(?:/|$)|transparency(?:/|$)|r(?:/|$)).+)",
+      "source": "/:route((?!app-shell\\.html$|sw\\.js$|api(?:/|$)|assets(?:/|$)|admin$|login$|cabinet(?:/|$)|business/cabinet$|privacy$|transparency$|r(?:/|$)).+)",
       "destination": "/api/public-page?route=:route"
     },
     {
-      "source": "/((?!app-shell\\.html|sw\\.js|api/|assets/).*)",
+      "source": "/((?:admin|login|business/cabinet|privacy|transparency)$|(?:cabinet|r)(?:/.*)?)",
       "destination": "/app-shell.html"
     }
   ],

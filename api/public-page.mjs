@@ -32,13 +32,13 @@ export default async function handler(req,res){
  res.setHeader('Content-Security-Policy',"script-src 'self'; script-src-attr 'none'; object-src 'none'; base-uri 'none'");
  if(!['GET','HEAD'].includes(req.method)){res.setHeader('Allow','GET, HEAD');return res.status(405).end()}
  const u=new URL(req.url,'https://brosura.md'),raw=req.query?.route??u.searchParams.get('route'),mode=req.query?.mode??u.searchParams.get('mode');
- const host=(req.headers.host||'').split(':')[0].toLowerCase();
- const indexing=indexingSite(host,{preview}).released&&host==='brosura.md';
+ const site=indexingSite(req.headers.host,{preview});
+ const indexing=site.kind==='directory'&&site.released;
  const route=typeof raw==='string'?raw.replace(/^\//,'').replace(/\/$/,''):'';
  const path='/'+route,segments=route.split('/'),slug=segments[0],asData=mode==='data',locale=publicLocaleParam(u.search,req.query?.lang)||'ro';
  const localizedShell=shell.replace('<html lang="ro">','<html lang="'+locale+'">');
  const send=(status,html)=>{res.setHeader('Content-Type','text/html; charset=utf-8');return req.method==='HEAD'?res.status(status).end():res.status(status).send(html)};
- if(host==='business.brosura.md'||isReservedBrochureSlug(slug)||!brochureRouteKind(path)||asData&&segments.length!==1){
+ if(!(preview?site.kind==='preview':site.kind==='directory')||isReservedBrochureSlug(slug)||!brochureRouteKind(path)||asData&&segments.length!==1){
   if(asData)return req.method==='HEAD'?res.status(missingStatus).end():res.status(missingStatus).json({error:'Not found'});
   return send(missingStatus,injectPublicPage(localizedShell,renderPublicPage('/not-found',[],[],preview,locale),null));
  }

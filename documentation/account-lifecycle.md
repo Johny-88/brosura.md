@@ -82,3 +82,11 @@ The duplicate check compares exact business names and cities with matching publi
 External social links use the selected platform’s approved HTTPS host and discard redirect and tracking parameters. Links supplied by businesses use `ugc nofollow`. Apply `sponsored` to platform-compensated placements if they are introduced. The directory does not supply reviews, aggregate ratings or verification claims on behalf of businesses.
 
 The platform-authored About page at `/director/despre` explains who publishes listings and how visitors can request corrections. Update the copy and review date together when the process changes. A platform reporting link appears only after setting `BROSURA_LISTING_REPORT_EMAIL` to an approved, monitored inbox. Business correction links use the published contact details.
+
+## Public domain routing
+
+The directory uses `https://brosura.md/`. The acquisition site uses `https://business.brosura.md/` and the business cabinet stays at `/business/cabinet` on that site. The affiliate portal uses `https://affiliates.brosura.md/` with its existing indexing block. The main site and marketing pages link directly to their counterpart in the selected language.
+
+Vercel routes the stable `brosuramd.vercel.app` alias to the correct public domain with a permanent redirect. `/index.html`, trailing slashes, and legacy business entry points are normalized while retaining query parameters. Unknown marketing paths return HTTP 404. Protected preview deployment URLs and their generated branch aliases use the isolated test backend and retain the crawl block.
+
+The live `www.brosura.md` endpoint currently forwards to `brosura.md` with HTTP 307. It is absent from this project's domain assignments. Confirm its controlling redirect during the production rollout, then verify HTTP 308 and query preservation. Confirm the legacy alias, `/index.html` and unknown marketing routes after the production merge.
