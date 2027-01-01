@@ -175,6 +175,9 @@
     }
   ],
   "functions": {
+    "api/seo-inspect.mjs": {
+      "includeFiles": "{index.html,app/**}"
+    },
     "api/homepage-preview.mjs": {
       "includeFiles": "{index.html,app/**}"
     },
@@ -182,7 +185,7 @@
       "includeFiles": "{index.html,app/**}"
     },
     "api/business-og.mjs": {
-      "includeFiles": "app/branding/og-font/**"
+      "includeFiles": "{app/client.js,app/client/**,app/branding/og-font/**}"
     },
     "api/sitemap.mjs": {
       "includeFiles": "{index.html,app/**}"

@@ -3984,7 +3984,7 @@ test('admin dashboard is compact and action menus stay inside mobile and desktop
  const nav=key=>page.locator('[data-action="admin-area"][data-key="'+key+'"]');
  await expect(page.locator('.admin-dashboard')).toBeVisible();
  await expect(page.getByText('MFA activă',{exact:true})).toHaveCount(0);
- await expect(page.locator('.admin-dashboard-nav button')).toHaveCount(8);
+ await expect(page.locator('.admin-dashboard-nav button')).toHaveCount(9);
  await expect(page.locator('.admin-dash-actions button').first()).toHaveCSS('font-size','13px');
  for(const width of [320,390,768,1440]){
   await page.setViewportSize({width,height:844});
@@ -4256,4 +4256,55 @@ test('public SSR mobile performance samples by route',async({browser})=>{
   console.log('PUBLIC_SSR_MOBILE',JSON.stringify({route:name,samples}));
   expect(samples.some(sample=>sample.lcp>0),name).toBe(true);
  }
+});
+
+test('administrator manages SEO with local previews and sitemap checks',async({page})=>{
+ const verify=await setup(page,{authenticatedRole:'admin',adminCatalogue:[business]});
+ const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
+ const writeActions=[],history=[];
+ const automatic={path:'/',title:null,description:null,noindex:false,revision:null};
+ let entry=automatic;
+ await page.route('**/rpc/admin_mfa_status',r=>r.request().method()==='OPTIONS'?r.fulfill({status:204,headers}):r.fulfill({headers,json:{is_admin:true,required:true,elevated:true,activated:true,factors:[]}}));
+ await page.route('**/rpc/admin_seo',async r=>{
+  if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers});
+  expect(r.request().headers().authorization).toMatch(/^Bearer /);
+  const {p_action:action,p_data:data}=r.request().postDataJSON();
+  if(action==='save'||action==='reset'){
+   writeActions.push({action,data});
+   entry=action==='save'?{...automatic,title:data.title,description:data.description,noindex:data.noindex,revision:'fixture-revision'}:automatic;
+   history.push({actor:'synthetic-admin',target:data.target,locale:data.locale,action,created_at:'2027-01-01T00:00:00Z',eligibility_after:data.noindex,eligibility_before:false});
+  }
+  return r.fulfill({headers,json:action==='history'?history:entry});
+ });
+ await page.route(url=>url.origin===origin&&url.pathname.startsWith('/sitemap'),r=>r.fulfill({contentType:'application/xml',
+  body:'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+origin+'/</loc></url></urlset>'}));
+ await page.route(origin+'/business',r=>r.fulfill({contentType:'text/html',
+  body:'<!doctype html><html><head><title>Business school</title><meta property="og:image" content="'+origin+'/assets/unavailable-photo.jpg"></head><body><h1>Business school</h1></body></html>'}));
+ await page.route(origin+'/assets/unavailable-photo.jpg',r=>r.fulfill({status:404,body:''}));
+ await mockSignIn(page,'/admin');
+ await page.locator('[data-action="admin-area"][data-key="seo"]').click();
+ const panel=page.locator('.admin-seo');
+ const title=panel.getByLabel('Titlu SEO');
+ await expect(title).toBeVisible();
+ await panel.locator('[data-seo-select="target"]').selectOption('marketing');
+ await expect(panel.locator('#admin-seo-editor a')).toHaveAttribute('href',origin+'/business');
+ await panel.getByRole('button',{name:'Verifică pagina'}).click();
+ await expect(panel.getByText(/Imagine indisponibilă/)).toContainText('Lipsesc description, canonical');
+ await expect(panel.getByText('Business school').first()).toBeVisible();
+ await title.fill('Broșuri pentru afacerile din Moldova');
+ await panel.getByLabel('Descriere SEO').fill('Creează o broșură digitală pentru magazin.');
+ await panel.getByLabel(/Exclude pagina/).check();
+ await panel.getByRole('button',{name:'Salvează',exact:true}).click();
+ await expect(panel.getByText('Setările SEO au fost salvate.')).toBeVisible();
+ expect(writeActions[0].data).toMatchObject({kind:'platform',target:'marketing',locale:'ro',noindex:true,revision:null});
+ await panel.getByRole('button',{name:'Revino la automat'}).click();
+ await expect(title).toHaveValue('');
+ expect(writeActions[1].data.revision).toBe('fixture-revision');
+ await panel.getByRole('button',{name:'Sitemapuri',exact:true}).click();
+ await panel.getByRole('button',{name:'Verifică sitemapurile'}).click();
+ await expect(panel.getByText(origin+'/sitemap-marketing.xml')).toBeVisible();
+ await panel.getByRole('button',{name:'Istoric SEO',exact:true}).click();
+ await expect(panel.getByText('synthetic-admin').first()).toBeVisible();
+ expect(await panel.evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
+ verify();
 });

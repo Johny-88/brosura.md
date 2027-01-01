@@ -1,0 +1,15 @@
+# Admin SEO
+
+Open **Admin → SEO** to edit search titles and descriptions for the two platform homepages, individual brochures, catalogue items and canonical Romanian category or location pages. The editor saves by locale. Empty fields defer to the existing public content. Reset clears that locale's custom text and, for Romanian, its manual indexing exclusion. The preview shows current public metadata and overlays the title and description being edited. Google and social platforms can format previews differently.
+
+The exclusion checkbox is on the Romanian tab and applies across languages. For a brochure it also covers its items. It can only restrict indexing and sitemap eligibility. Publication status, automatic content-quality rules, duplicate rules and the release gate still apply. An unpublished target has no public metadata or social card to inspect.
+
+Regenerate advances the version used by a published brochure's generated card. Its current approved logo, cover or gallery image is used when the new URL is requested. Social platforms can retain an earlier preview. Static platform images are served from the existing brand assets and item images from their public media entry points.
+
+Redirects may use unused one-segment directory addresses and point to a published brochure. The target is a business ID. Requests resolve directly to the business's current canonical path, and the redirect stops serving when the target is suspended, unpublished or deleted. Existing canonical pages and registered aliases take priority. Arbitrary external URLs and chains are unavailable through this panel.
+
+The sitemap check reviews both site surfaces, the directory landing sitemap and a representative catalogue sitemap when present. It shows the HTTP status, parsed entries and time of the last manually requested check. On preview the business page uses the protected preview's marketing sitemap. A sitemap may return 404 because its eligible set is empty or production indexing is disabled. The page inspection checks the selected URL's title, description, canonical and social image. It reports failed image requests on checked pages. It does not crawl the whole catalogue or poll providers.
+
+Active administrator MFA is required by Supabase for every entry, redirect and history action. SEO changes retain the actor, time, target and indexing setting change. History avoids duplicate copies of metadata. Business-owned settings and SEO history cascade with the account or item. Runtime settings expose published metadata only. Database errors from the management workflow use the Issue Centre's fixed database category. No background jobs or paid monitoring were added.
+
+Deploy the SQL migration before releasing these changes with the public indexing switch. Verify a representative override, reset, exclusion, regenerated image and redirect with disposable records. On the production acquisition page, CDN responses already cached can reflect earlier metadata for up to five minutes. Brochure edits invalidate their existing revision-keyed document cache.

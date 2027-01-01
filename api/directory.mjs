@@ -7,6 +7,7 @@ import {loadDirectoryCatalogue} from '../lib/directory-inventory.mjs';
 import {brochureArchivePath,loadBrochureArchive} from '../lib/public-linking.mjs';
 import {attributionParam,directoryQueryVariant,publicLocaleParam} from '../lib/public-seo-core.mjs';
 import {directoryAbout,directoryAboutPath} from '../lib/directory-about.mjs';
+import {publicSeoSettings} from '../lib/seo-settings.mjs';
 
 const preview=previewConfig();
 const url=preview?.url||'https://eyzcrtrnpngixcpdvzlg.supabase.co';
@@ -92,7 +93,8 @@ export default async function handler(req,res){
    }
   }
   const variant=directoryQueryVariant(requestUrl.searchParams,['route','page','lang']);
-  const seo=directoryLandingSeo(site.origin,model,site.released,variant);
+  const rules=!archive&&(site.released||preview)?await publicSeoSettings({url,key},'landing',route.path).catch(()=>({ro:{noindex:true}})):null;
+  const seo=directoryLandingSeo(site.origin,model,site.released,variant,rules);
   res.setHeader('X-Robots-Tag',seo.robots);
   res.setHeader('X-Brosura-Render','server-directory-landing');
   return send(200,injectSeo(render(model),seo));

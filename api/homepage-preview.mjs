@@ -4,8 +4,9 @@ import {attributionParam,directoryQueryVariant,localeUrl,publicLocaleParam} from
 import {previewConfig} from '../lib/preview-environment.mjs';
 import {homeSeo,injectSeo,prelaunchRobots} from '../lib/public-seo.mjs';
 import {buildApplication} from '../lib/application-assets.mjs';
-import {discoveryLabels,renderDiscoveryPage,renderBusinessLanding,injectHomePage} from '../lib/public-renderer.mjs';
+import {discoveryLabels,renderDiscoveryPage,renderBusinessLanding,injectHomePage,jsonForHtml} from '../lib/public-renderer.mjs';
 import {loadFirstDiscovery} from '../lib/public-discovery.mjs';
+import {publicSeoSettings} from '../lib/seo-settings.mjs';
 const preview=previewConfig();
 const BASE=preview?preview.url+'/rest/v1/rpc/':'https://eyzcrtrnpngixcpdvzlg.supabase.co/rest/v1/rpc/';
 const KEY=preview?preview.key:"sb_publishable_XTlx-4HSw6j2g2Xtl1GBOw_LH_-aPxN";
@@ -65,8 +66,10 @@ export default async function handler(req,res){
     return req.method==='HEAD'?res.status(404).end():res.status(404).send('<!doctype html><html lang="ro"><meta charset="utf-8"><title>Pagina indisponibilă | Broșura.md</title><h1>Pagina nu este disponibilă</h1><a href="/director/brosuri">Vezi broșurile</a></html>');
    }
    let html=shell??=buildApplication(preview).html,seo;
+   const scope=isBusiness?'marketing':'directory';
+   const rulesPromise=preview||indexing?publicSeoSettings({url:new URL(BASE).origin,key:KEY},'platform',scope).catch(()=>({ro:{noindex:true}})):null;
    if(isBusiness){
-    seo=homeSeo(isPreviewBusiness?preview.origin:businessOrigin,locale,{kind:'marketing',path:isPreviewBusiness?'/business':'/',indexing});
+    seo=homeSeo(isPreviewBusiness?preview.origin:businessOrigin,locale,{kind:'marketing',path:isPreviewBusiness?'/business':'/',indexing,rules:await rulesPromise});
     if(!marketingPages.has(locale))marketingPages.set(locale,renderBusinessLanding(preview,locale));
     html=injectHomePage(html,marketingPages.get(locale));
     res.setHeader('X-Brosura-Render','server-business');
@@ -75,7 +78,7 @@ export default async function handler(req,res){
     try{
      data=await loadFirstDiscovery({url:preview?.url||'https://eyzcrtrnpngixcpdvzlg.supabase.co',key:KEY,labels:discoveryLabels(preview)});
     }catch{}
-    seo=homeSeo(directoryOrigin,locale,{restricted:state.paused,businesses:data?.businesses||[],pageNoindex:directoryQueryVariant(url.searchParams,['mode','lang','page']),indexing});
+    seo=homeSeo(directoryOrigin,locale,{restricted:state.paused,businesses:data?.businesses||[],pageNoindex:directoryQueryVariant(url.searchParams,['mode','lang','page']),indexing,rules:await rulesPromise});
     html=injectHomePage(html,renderDiscoveryPage(data,preview,locale),data);
     res.setHeader('X-Brosura-Render',data?'server-discovery':'client-fallback');
    }
@@ -83,10 +86,16 @@ export default async function handler(req,res){
    res.setHeader('X-Robots-Tag',seo.robots);
    if(req.method==='HEAD')return res.status(200).end();
    html=injectSeo(html,seo);
+   const rules=await rulesPromise;
+   if(rules&&Object.keys(rules).length)html=html.replace('</head>',()=>'<script type="application/json" id="brosura-home-seo">'+jsonForHtml({scope,rules})+'</script></head>');
    const crossLink=localeUrl(isBusiness?directoryOrigin+'/':preview?preview.origin+'/business':businessOrigin+'/',locale);
    html=html.replace('<footer id="footer"></footer>','<footer id="footer"><a href="'+crossLink+'">'+browseLabels[locale][isBusiness?0:1]+'</a></footer>');
-   if(kind==='marketing'&&indexing&&cacheableBusinessLanding(req,url))res.setHeader('Vercel-CDN-Cache-Control','public, s-maxage=300, must-revalidate');
+   if(kind==='marketing'&&indexing&&!seo.pageNoindex&&cacheableBusinessLanding(req,url))res.setHeader('Vercel-CDN-Cache-Control','public, s-maxage=300, must-revalidate');
    return res.status(200).send(html.replace('<head>','<head><meta name="brosura-homepage-gate" content="'+initial+'">'));
+  }
+  if(!isBusiness&&(preview||indexing)){
+   const seo=await publicSeoSettings({url:new URL(BASE).origin,key:KEY},'platform','directory').catch(()=>({ro:{noindex:true}}));
+   return res.status(200).json({...state,seo:seo||{}});
   }
   return res.status(200).json(state);
  }catch{

@@ -316,6 +316,10 @@ test('raw brochure metadata shares the public snapshot and is withdrawn when vis
  let fail=false;
  t.mock.method(globalThis,'fetch',async (input,init)=>{
   const url=new URL(input);
+  if(url.pathname.endsWith('/brosura_seo_public')){
+   const {p_kind,p_target}=JSON.parse(init.body);
+   return Response.json(p_kind==='redirect'&&p_target==='managed-old'?{id:businessId,slug:'fixture'}:null);
+  }
   if(url.pathname==='/rest/v1/businesses'){
    const matchesOld=/slug\.eq\.(?:old|former),/.test(url.searchParams.get('or')||'');
    return Response.json(matchesOld&&snapshot.status==='full'?[snapshot.business]:[]);
@@ -325,7 +329,7 @@ test('raw brochure metadata shares the public snapshot and is withdrawn when vis
   if(query.p_slug==='unrelated'){
    return Response.json({status:'full',revision:revision1,business:{...business,id:'77000000-0000-4000-8000-000000000004',slug:'unrelated',custom_slug:null,name:'Other public business'},items:[]});
   }
-  if(['old','former','draft','suspended','blocked','deleted'].includes(query.p_slug))return Response.json({status:'missing'});
+  if(['old','former','managed-old','draft','suspended','blocked','deleted'].includes(query.p_slug))return Response.json({status:'missing'});
   assert.equal(query.p_slug,'fixture');
   requestedRevisions.push(query.p_revision);
   if(fail)return new Response(null,{status:503});
@@ -406,6 +410,15 @@ test('raw brochure metadata shares the public snapshot and is withdrawn when vis
  assert.equal(unrelated.status,200);
  assert.match(unrelated.body,/<title>Other public business/);
  assert.deepEqual(requestedRevisions.slice(-2),[null,revision2]);
+ snapshot={status:'full',revision:revision1,business:{...business,id:businessId},items:[{...item,business_id:businessId}],
+  seo:{business:{ro:{title:'Custom brochure title'}},items:{[item.id]:{ro:{title:'Custom catalogue title',noindex:true}}}}};
+ const managed=await getRoute('managed-old/'+item.id,{lang:'en',utm_source:'card'});
+ assert.equal(managed.status,301);
+ assert.equal(managed.headers.Location,'/fixture/'+item.id+'?lang=en&utm_source=card');
+ assert.match((await getRoute('fixture')).body,/<title>Custom brochure title<\/title>/);
+ assert.match((await getRoute('fixture/'+item.id)).body,/<title>Custom catalogue title<\/title>/);
+ snapshot={status:'missing'};
+ assert.equal((await getRoute('managed-old')).status,404);
  const expires=Date.parse(item.offer_ends_at);
  let clock=expires-9000;
  t.mock.method(Date,'now',()=>clock);

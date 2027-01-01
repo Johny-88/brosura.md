@@ -5,7 +5,7 @@ function loadAccountStyles(){
  const styles=document.createElement('link');
  styles.id='account-panel-styles';
  styles.rel='stylesheet';
- styles.href='/assets/admin-dashboard-v1.css';
+ styles.href='/assets/admin-dashboard-v2.css';
  document.head.append(styles);
 }
 let accountView;

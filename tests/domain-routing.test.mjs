@@ -64,6 +64,11 @@ test('production-mode handlers preserve marketing attribution and reject foreign
   process.env[name]=value;
   t.after(()=>before===undefined?delete process.env[name]:process.env[name]=before);
  }
+ let platformRules={};
+ t.mock.method(globalThis,'fetch',async url=>{
+  assert(String(url).endsWith('/brosura_seo_public'));
+  return Response.json(platformRules);
+ });
  const {default:homepage}=await import('../api/homepage-preview.mjs');
  const {default:brochure}=await import('../api/public-page.mjs');
  const serve=async (handler,host,url,headers={})=>{
@@ -96,6 +101,13 @@ test('production-mode handlers preserve marketing attribution and reject foreign
  assert.match(page.body,/<footer id="footer"><a href="https:\/\/brosura.md\/\?lang=en">For customers<\/a>/);
  const signedIn=await serve(homepage,'business.brosura.md','/?mode=home',{cookie:'visitor=fixture'});
  assert.equal(signedIn.headers['Vercel-CDN-Cache-Control'],undefined);
+ platformRules={ro:{noindex:true},en:{title:'Verified business landing',description:'A locally authorised search description.'}};
+ const excluded=await serve(homepage,'business.brosura.md','/?mode=home&lang=en');
+ assert.match(excluded.headers['X-Robots-Tag'],/noindex/);
+ assert.equal(excluded.headers['Vercel-CDN-Cache-Control'],undefined);
+ assert.match(excluded.body,/<title>Verified business landing<\/title>/);
+ assert.match(excluded.body,/<meta property="og:description" content="A locally authorised search description\."/);
+ assert.match(excluded.body,/id="brosura-home-seo"/);
  delete process.env.BROSURA_PUBLIC_INDEXING;
  const prelaunch=await serve(homepage,'business.brosura.md','/?mode=home');
  assert.equal(prelaunch.status,200);

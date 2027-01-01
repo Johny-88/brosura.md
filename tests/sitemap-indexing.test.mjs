@@ -82,6 +82,7 @@ test('live sitemap handlers use public snapshots and reflect publication changes
   }
   const fn=path.split('/').at(-1),body=JSON.parse(opts.body);
   requests.push([fn,body]);
+  if(fn==='brosura_seo_public')return Response.json(body.p_kind==='landing_exclusions'?[]:{});
   if(fn==='homepage_preview_status')return Response.json({paused,allowed:false});
   if(fn==='brosura_media_visible')return Response.json(body.p_key!==mediaPath(52));
   if(fn==='brosura_sitemap_v1'){

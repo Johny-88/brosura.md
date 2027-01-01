@@ -56,6 +56,7 @@ test('public HTML links cover the browse, location, category, brochure, item and
   requests.push(u);
   assert.match(options.headers.apikey,/^sb_publishable_/);
   assert.equal(options.headers.Authorization,undefined);
+  if(resource==='brosura_seo_public')return Response.json(JSON.parse(options.body).p_kind==='landing_exclusions'?[]:null);
   if(resource==='homepage_preview_status')return Response.json({paused:false,allowed:false});
   if(resource==='brosura_public_snapshot_v1'){
    const {p_slug}=JSON.parse(options.body),b=publicRows(source).find(row=>(row.custom_slug||row.slug)===p_slug);

@@ -10,10 +10,12 @@ import {BROCHURES_PER_SITEMAP,sitemapIndex,sitemapPage,sitemapRoute,sitemapInven
 import {createPublicImageProbe} from '../lib/media-handler.mjs';
 import {hasEarlierBrochureDuplicate} from '../lib/public-linking.mjs';
 import {directoryAboutPath} from '../lib/directory-about.mjs';
+import {publicSeoSettings} from '../lib/seo-settings.mjs';
 
 const preview=previewConfig();
 const base=preview?.url||'https://eyzcrtrnpngixcpdvzlg.supabase.co';
 const key=preview?.key||readClientSource().match(/const AUTH_KEY=["'](sb_publishable_[A-Za-z0-9_-]+)["']/)?.[1];
+const rules=(kind,target)=>publicSeoSettings({url:base,key},kind,target);
 const snapshots=createPublicSnapshotCache(createSnapshotRequest({url:base,key,fetcher:(...args)=>fetch(...args)}));
 const publicImageExists=createPublicImageProbe({url:base,key,fetcher:(...args)=>fetch(...args)});
 async function rpc(name,body){
@@ -81,25 +83,31 @@ export default async function handler(req,res){
  if(!route)return send(404,'Not found');
  try{
   if(route.kind==='robots'){
-   const advertise=site.released&&(site.kind==='marketing'||await directoryIsOpen());
+   const advertise=site.released&&(site.kind==='marketing'?!(await rules('platform','marketing'))?.ro?.noindex:await directoryIsOpen());
    return send(200,robotsText(site,{includeSitemap:advertise}));
   }
   if(!site.released&&site.kind!=='preview')return send(404,'Not found');
   if(site.kind==='marketing'){
+   if((await rules('platform','marketing'))?.ro?.noindex)return send(404,'Not found');
    if(route.kind==='index')return xml(sitemapIndex(site.origin));
    return route.kind==='home'?xml(sitemapPage(site.origin,['/'])):send(404,'Not found');
   }
-  if(route.kind==='marketing')return site.kind==='preview'
+  if(route.kind==='marketing')return site.kind==='preview'&&!(await rules('platform','marketing'))?.ro?.noindex
    ?xml(sitemapPage(site.origin,['/business'],{marketingPreview:true})):send(404,'Not found');
   if(!await directoryIsOpen())return send(404,'Not found');
-  if(route.kind==='home')return xml(sitemapPage(site.origin,['/',directoryAboutPath],{includeAbout:true}));
+  if(route.kind==='home'){
+   const homeRules=await rules('platform','directory');
+   const paths=homeRules?.ro?.noindex?[directoryAboutPath]:['/',directoryAboutPath];
+   return xml(sitemapPage(site.origin,paths,{includeAbout:true}));
+  }
   if(route.kind==='index'){
-   const [counts,landings]=await Promise.all([sitemapInventory('index'),loadDirectoryCatalogue({url:base,key}).catch(()=>null)]);
+   const [counts,landings,exclusions]=await Promise.all([sitemapInventory('index'),loadDirectoryCatalogue({url:base,key}).catch(()=>null),rules('landing_exclusions','')]);
    const emptyParts=await emptyCatalogueParts(site,counts);
-   return xml(sitemapIndex(site.origin,counts,{directoryLandings:!!landings?.paths.length,emptyParts}));
+   return xml(sitemapIndex(site.origin,counts,{directoryLandings:landings?.paths.some(path=>!exclusions?.includes(path)),emptyParts}));
   }
   if(route.kind==='directories'){
-   const {paths}=await loadDirectoryCatalogue({url:base,key});
+   const [{paths:known},exclusions]=await Promise.all([loadDirectoryCatalogue({url:base,key}),rules('landing_exclusions','')]);
+   const paths=known.filter(path=>!exclusions?.includes(path));
    return paths.length?xml(sitemapPage(site.origin,paths,{directoryLandings:true})):send(404,'Not found');
   }
   const {paths,imagesByPath}=await cataloguePaths(site,route);

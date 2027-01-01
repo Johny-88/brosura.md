@@ -7,10 +7,11 @@ import {publicSeo,injectSeo,brochureRouteKind,isReservedBrochureSlug,seoRoutePol
 import {createPublicDocumentCache,createPublicSnapshotCache} from '../lib/public-snapshot-cache.mjs';
 import {attributionParam,nextPublicOfferExpiry,publicLocaleParam} from '../lib/public-seo-core.mjs';
 import {brochureDiscoveryLinks,hasEarlierBrochureDuplicate,loadRelatedBrochures} from '../lib/public-linking.mjs';
+import {createManagedAliasRequest} from '../lib/seo-settings.mjs';
 const preview=previewConfig(),shell=buildApplication(preview).html;
 const productionKey=preview?null:readClientSource().match(/const AUTH_KEY=["'](sb_publishable_[A-Za-z0-9_-]+)["']/)?.[1];
 const backend=preview||{url:'https://eyzcrtrnpngixcpdvzlg.supabase.co',key:productionKey};
-const requestSnapshot=createSnapshotRequest(backend),requestAlias=createAliasRequest(backend);
+const requestSnapshot=createSnapshotRequest(backend),requestAlias=createManagedAliasRequest(backend,createAliasRequest(backend));
 const cache=createPublicSnapshotCache(requestSnapshot);
 const documents=createPublicDocumentCache();
 const missingStatus=seoRoutePolicy({kind:'missing'}).status,unavailableStatus=seoRoutePolicy({kind:'unavailable'}).status;

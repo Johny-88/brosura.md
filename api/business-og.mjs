@@ -3,6 +3,7 @@ import {readClientSource} from '../lib/application-assets.mjs';
 import {createOgBusinessRequest,createAliasRequest} from '../lib/public-snapshot.mjs';
 import {createPublicImageSource} from '../lib/media-handler.mjs';
 import {createBusinessOgHandler} from '../lib/business-og-handler.mjs';
+import {createManagedAliasRequest} from '../lib/seo-settings.mjs';
 
 const preview=previewConfig();
 const backend=preview||{
@@ -11,7 +12,7 @@ const backend=preview||{
 };
 export default createBusinessOgHandler({
  origin:preview?.origin||'https://brosura.md',
- loadSnapshot:createOgBusinessRequest(backend),
- requestAlias:createAliasRequest(backend),
+ loadSnapshot:createOgBusinessRequest({...backend,managed:true}),
+ requestAlias:createManagedAliasRequest(backend,createAliasRequest(backend)),
  readImage:createPublicImageSource(backend)
 });

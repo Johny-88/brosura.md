@@ -90,10 +90,15 @@ test('HTTP routes and XML use the same publication policy and isolate the acquis
  const before=Object.fromEntries(Object.keys(env).map(k=>[k,process.env[k]]));
  Object.assign(process.env,env);
  t.after(()=>{for(const [k,v] of Object.entries(before))v===undefined?delete process.env[k]:process.env[k]=v});
- let inventory=rows,paused=false;
- t.mock.method(globalThis,'fetch',async url=>{
+ let inventory=rows,paused=false,excludeCombined=false;
+ t.mock.method(globalThis,'fetch',async (url,options)=>{
   const p=new URL(url).pathname;
   if(p.endsWith('/businesses'))return Response.json(inventory);
+  if(p.endsWith('/brosura_seo_public')){
+   const {p_kind,p_target}=JSON.parse(options.body);
+   return Response.json(p_kind==='landing_exclusions'?(excludeCombined?[combined]:[]):
+    excludeCombined&&p_target===combined?{ro:{title:'Cafenele locale selectate',noindex:true}}:null);
+  }
   if(p.endsWith('/homepage_preview_status'))return Response.json({paused,allowed:false});
   if(p.endsWith('/brosura_sitemap_v1'))return Response.json([]);
   throw Error('Unexpected public request');
@@ -121,6 +126,13 @@ test('HTTP routes and XML use the same publication policy and isolate the acquis
   assert.ok(listed.body.includes('rel="canonical" href="'+href+'"'),href);
  }
  assert.equal((await xml('directories','business.brosura.md')).status,404);
+ excludeCombined=true;
+ const held=await page(combined);
+ assert.equal(held.headers['X-Robots-Tag'],'noindex, follow');
+ assert.match(held.body,/<title>Cafenele locale selectate<\/title>/);
+ assert.match(held.body,/<h1>Cafenele și ceainării în Chișinău<\/h1>/);
+ assert(!((await xml('directories')).body.includes(origin+combined)));
+ excludeCombined=false;
  inventory=inventory.filter(row=>row.id!==rows[0].id);
  assert.equal((await page(combined)).status,404);
  assert(!((await xml('directories')).body.includes(origin+combined)));

@@ -26,6 +26,15 @@
   },
   {
     "owner": "business",
+    "policy": "SEO overrides, managed redirects and SEO change history for a business or item cascade on deletion. Platform entries have no business owner. Removing an administrator identity clears the audit actor and retains the platform change.",
+    "tables": [
+      "private.seo_overrides",
+      "private.seo_redirects",
+      "private.seo_history"
+    ]
+  },
+  {
+    "owner": "business",
     "policy": "Block unsettled balances and providers. Minimize audit evidence, remove eligible rows.",
     "tables": [
       "private.access_audit",
