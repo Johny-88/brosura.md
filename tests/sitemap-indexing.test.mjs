@@ -74,10 +74,11 @@ test('live sitemap handlers use public snapshots and reflect publication changes
  t.mock.method(globalThis,'fetch',async (url,opts)=>{
   const path=new URL(url).pathname;
   if(path.includes('/storage/')){
-   assert.equal(opts.method,'HEAD');
+   assert.equal(opts.method,'GET');
+   assert.equal(opts.headers.Range,'bytes=0-0');
    assert(!path.endsWith(id(52)+'.png'));
    if(path.endsWith(id(51)+'.png'))return new Response(null,{status:404});
-   return new Response(null,{headers:{'content-type':'image/png','content-length':'234'}});
+   return new Response(Uint8Array.of(137),{status:206,headers:{'content-type':'image/png','content-length':'1','content-range':'bytes 0-0/234'}});
   }
   const fn=path.split('/').at(-1),body=JSON.parse(opts.body);
   requests.push([fn,body]);
