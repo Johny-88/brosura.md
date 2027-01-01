@@ -8,6 +8,8 @@ import {createPublicSnapshotCache} from '../lib/public-snapshot-cache.mjs';
 import {renderPublicPage} from '../lib/public-renderer.mjs';
 import {sitemapIndex,sitemapPage,sitemapRoute,sitemapInventorySlice,sitemapBusinessSlice} from '../lib/sitemaps.mjs';
 import {createPublicImageProbe} from '../lib/media-handler.mjs';
+import {hasEarlierBrochureDuplicate} from '../lib/public-linking.mjs';
+import {directoryAboutPath} from '../lib/directory-about.mjs';
 
 const preview=previewConfig();
 const base=preview?.url||'https://eyzcrtrnpngixcpdvzlg.supabase.co';
@@ -35,7 +37,8 @@ async function cataloguePaths(site,route){
   const {business,items}=data;
   const rendered=renderPublicPage(path,[business],items,preview);
   if(!rendered.found)return null;
-  const paths=sitemapBrochurePaths(site.origin,{...business,translations:data.translations},items);
+  const paths=sitemapBrochurePaths(site.origin,{...business,translations:data.translations},items,Date.now(),rendered.brochureCopy);
+  if(paths.length&&await hasEarlierBrochureDuplicate({url:base,key},business))return null;
   if(!paths.includes(path))return {path,paths,images:[]};
   const keys=new Set();
   for(const [,src] of rendered.html.matchAll(/<img\b[^>]*?\ssrc="([^"]+)"/g)){
@@ -77,7 +80,7 @@ export default async function handler(req,res){
   if(route.kind==='marketing')return site.kind==='preview'
    ?xml(sitemapPage(site.origin,['/business'],{marketingPreview:true})):send(404,'Not found');
   if(!await directoryIsOpen())return send(404,'Not found');
-  if(route.kind==='home')return xml(sitemapPage(site.origin,['/']));
+  if(route.kind==='home')return xml(sitemapPage(site.origin,['/',directoryAboutPath],{includeAbout:true}));
   if(route.kind==='index'){
    const [counts,landings]=await Promise.all([sitemapInventory('index'),loadDirectoryCatalogue({url:base,key}).catch(()=>null)]);
    return xml(sitemapIndex(site.origin,counts,{directoryLandings:!!landings?.paths.length}));

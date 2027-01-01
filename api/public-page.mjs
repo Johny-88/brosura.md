@@ -6,7 +6,7 @@ import {createSnapshotRequest,createAliasRequest,resolvePublishedAlias} from '..
 import {publicSeo,injectSeo,brochureRouteKind,isReservedBrochureSlug,seoRoutePolicy,prelaunchRobots} from '../lib/public-seo.mjs';
 import {createPublicSnapshotCache} from '../lib/public-snapshot-cache.mjs';
 import {attributionParam,nextPublicOfferExpiry,publicLocaleParam} from '../lib/public-seo-core.mjs';
-import {brochureDiscoveryLinks,loadRelatedBrochures} from '../lib/public-linking.mjs';
+import {brochureDiscoveryLinks,hasEarlierBrochureDuplicate,loadRelatedBrochures} from '../lib/public-linking.mjs';
 const preview=previewConfig(),shell=buildApplication(preview).html;
 const productionKey=preview?null:readClientSource().match(/const AUTH_KEY=["'](sb_publishable_[A-Za-z0-9_-]+)["']/)?.[1];
 const backend=preview||{url:'https://eyzcrtrnpngixcpdvzlg.supabase.co',key:productionKey};
@@ -61,8 +61,11 @@ export default async function handler(req,res){
   }
   const items=data.status==='full'?data.items:[],origin=preview?.origin||'https://brosura.md';
   const linkBrochure=data.status==='full'&&segments.length===1;
-  const related=linkBrochure?await loadRelatedBrochures(backend,data.business).catch(()=>[]):[];
-  const business=data.status==='full'?{...data.business,translations:data.translations}:null;
+  const [related,searchDuplicate]=await Promise.all([
+   linkBrochure?loadRelatedBrochures(backend,data.business).catch(()=>[]):[],
+   data.status==='full'?hasEarlierBrochureDuplicate(backend,data.business):false
+  ]);
+  const business=data.status==='full'?{...data.business,translations:data.translations,searchDuplicate}:null;
   const businessesFor=now=>business?[{...business,links:linkBrochure?brochureDiscoveryLinks(origin,business,items,related,now):null}]:[];
   if(asData){
    const status=data.status==='full'?200:missingStatus;

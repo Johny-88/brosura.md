@@ -61,6 +61,10 @@
       "destination": "/api/directory?route=brosuri"
     },
     {
+      "source": "/director/despre",
+      "destination": "/api/directory?route=despre"
+    },
+    {
       "source": "/director/localitati/:parts*",
       "destination": "/api/directory?route=localitati/:parts*"
     },
