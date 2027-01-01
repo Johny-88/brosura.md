@@ -45,7 +45,12 @@ test('identical bytes have identical asset names; a client change invalidates on
 });
 test('static assets are immutable and excluded from shell rewrites; HTML remains private',()=>{
  const cfg=JSON.parse(readFileSync(new URL('../vercel.json',import.meta.url),'utf8'));
- assert(cfg.rewrites.at(-1).source.includes('assets/'));
+ const shell=cfg.rewrites.find(route=>route.destination==='/app-shell.html');
+ const match=new RegExp('^'+shell.source+'$');
+ assert(match.test('/business/cabinet'));
+ for(const path of ['/assets/app-123.js','/assets/brand-icon-192-v1.png','/sw.js','/api/media']){
+  assert(!match.test(path),path);
+ }
  assert(cfg.headers.some(r=>r.source==='/assets/:file'&&r.headers.some(h=>h.key==='Cache-Control'&&h.value.includes('immutable'))));
  assert(cfg.headers.some(r=>r.source.includes('?!assets/')&&r.headers.some(h=>h.key==='Cache-Control'&&h.value.includes('no-store'))));
 });
