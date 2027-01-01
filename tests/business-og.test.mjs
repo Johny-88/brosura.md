@@ -70,8 +70,8 @@ test('warm share cards follow publication, rotation and the normal public cache 
  let current=business;
  const second={...business,id:otherId,slug:'unrelated',logo_url:null,design:{}};
  let rendered=0;
- const handler=createBusinessOgHandler({origin,loadSnapshot:async slug=>({data:slug==='unrelated'?{status:'full',business:second}:current
-  ?{status:'full',business:current}:{status:'missing'}}),readImage:async()=>null,
+ const handler=createBusinessOgHandler({origin,loadSnapshot:async slug=>({data:slug==='unrelated'?{status:'full',business:second}:current&&(current.custom_slug||current.slug)===slug
+  ?{status:'full',business:current}:{status:'missing'}}),requestAlias:async slug=>current?.custom_slug&&slug===current.slug?{id,slug:current.custom_slug}:null,readImage:async()=>null,
  render:async card=>{rendered++;return Buffer.from(card.name)}});
  const request=async (url,method='GET')=>{
   const response={headers:{},setHeader(k,v){this.headers[k]=v;},status(v){this.code=v;return this;},end(){return this;},send(b){this.body=b;return this;}};
@@ -82,7 +82,8 @@ test('warm share cards follow publication, rotation and the normal public cache 
  const first=await request(old);
  assert.equal(first.code,200);
  assert.equal(first.headers['Content-Type'],'image/jpeg');
- assert.equal(first.headers['Vercel-Cache-Tag'],'brochure-'+id);
+ assert.equal(first.headers['Cache-Control'],'private, no-store, max-age=0');
+ assert.equal(first.headers['Vercel-CDN-Cache-Control'],undefined);
  assert.equal((await request(old,'HEAD')).body,undefined);
  assert.equal((await request(old)).body.toString(),business.name);
  assert.equal(rendered,1);
@@ -93,13 +94,20 @@ test('warm share cards follow publication, rotation and the normal public cache 
  assert.equal(redirected.code,302);
  assert.equal(redirected.headers.Location,updated);
  assert.equal((await request(updated)).body.toString(),'Atelier actualizat');
+ current={...current,custom_slug:'renamed'};
+ const latest=businessOgCard(origin,current).url;
+ const historical=await request(old,'HEAD');
+ assert.equal(historical.code,301);
+ assert.equal(historical.headers.Location,latest);
+ assert.equal((await request(latest)).code,200);
  current=null;
- const removed=await request(updated);
+ const removed=await request(latest);
  assert.equal(removed.code,404);
  assert.equal(removed.headers['Vercel-Cache-Tag'],undefined);
  assert.equal((await request(unrelated)).code,200);
  assert.equal((await request(old+'&v=1-deadbeefdeadbeef')).code,404);
- assert.equal(rendered,3);
+ assert.equal((await request(old)).code,404);
+ assert.equal(rendered,4);
 });
 
 test('public artwork reader uses the existing RLS visibility rule and accepts only bounded raster responses',async()=>{

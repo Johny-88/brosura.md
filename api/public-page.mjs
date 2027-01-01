@@ -2,10 +2,10 @@ import {indexingSite} from '../lib/indexing-site.mjs';
 import {previewConfig} from '../lib/preview-environment.mjs';
 import {buildApplication,readClientSource} from '../lib/application-assets.mjs';
 import {renderPublicPage,injectPublicPage} from '../lib/public-renderer.mjs';
-import {createSnapshotRequest,createAliasRequest} from '../lib/public-snapshot.mjs';
+import {createSnapshotRequest,createAliasRequest,resolvePublishedAlias} from '../lib/public-snapshot.mjs';
 import {publicSeo,injectSeo,brochureRouteKind,isReservedBrochureSlug,seoRoutePolicy,prelaunchRobots} from '../lib/public-seo.mjs';
-import {createPublicSnapshotCache,publicCdnPolicy} from '../lib/public-snapshot-cache.mjs';
-import {nextPublicOfferExpiry,publicLocaleParam} from '../lib/public-seo-core.mjs';
+import {createPublicSnapshotCache} from '../lib/public-snapshot-cache.mjs';
+import {attributionParam,nextPublicOfferExpiry,publicLocaleParam} from '../lib/public-seo-core.mjs';
 import {brochureDiscoveryLinks,loadRelatedBrochures} from '../lib/public-linking.mjs';
 const preview=previewConfig(),shell=buildApplication(preview).html;
 const productionKey=preview?null:readClientSource().match(/const AUTH_KEY=["'](sb_publishable_[A-Za-z0-9_-]+)["']/)?.[1];
@@ -13,7 +13,19 @@ const backend=preview||{url:'https://eyzcrtrnpngixcpdvzlg.supabase.co',key:produ
 const requestSnapshot=createSnapshotRequest(backend),requestAlias=createAliasRequest(backend);
 const cache=createPublicSnapshotCache(requestSnapshot);
 const missingStatus=seoRoutePolicy({kind:'missing'}).status,unavailableStatus=seoRoutePolicy({kind:'unavailable'}).status;
-function errorPage(){return shell.replace('<main id="app"></main>','<main id="app"><h2>Broșura nu poate fi încărcată momentan.</h2><p class="section"><a class="btn secondary" href="/">Înapoi acasă</a></p></main>')}
+function errorPage(frame,locale){
+ const message={ro:'Broșura nu poate fi încărcată momentan.',ru:'Брошюра временно недоступна.',en:'This brochure is temporarily unavailable.'};
+ const back={ro:'Înapoi acasă',ru:'На главную',en:'Back to homepage'};
+ return frame.replace('<main id="app"></main>','<main id="app"><h1>'+message[locale]+'</h1><p class="section"><a class="btn secondary" href="/">'+back[locale]+'</a></p></main>');
+}
+function movedUrl(path,locale,params){
+ const next=new URLSearchParams();
+ if(locale!=='ro')next.set('lang',locale);
+ for(const [key,value] of params){
+  if(value.length<=256&&(attributionParam(key)||key==='push_open'&&/^[0-9a-f-]{36}$/i.test(value))&&!next.has(key))next.set(key,value);
+ }
+ return path+(next.size?'?'+next:'');
+}
 export default async function handler(req,res){
  res.setHeader('Cache-Control','private, no-store, max-age=0');
  res.setHeader('X-Robots-Tag',prelaunchRobots());res.setHeader('X-Content-Type-Options','nosniff');
@@ -26,19 +38,24 @@ export default async function handler(req,res){
  const path='/'+route,segments=route.split('/'),slug=segments[0],asData=mode==='data',locale=publicLocaleParam(u.search,req.query?.lang)||'ro';
  const localizedShell=shell.replace('<html lang="ro">','<html lang="'+locale+'">');
  const send=(status,html)=>{res.setHeader('Content-Type','text/html; charset=utf-8');return req.method==='HEAD'?res.status(status).end():res.status(status).send(html)};
- if(host==='business.brosura.md'||isReservedBrochureSlug(slug)){if(asData)return res.status(missingStatus).json({error:'Not found'});return send(200,shell)}
- if(!brochureRouteKind(path)||asData&&segments.length!==1){if(asData)return res.status(missingStatus).json({error:'Not found'});return send(missingStatus,injectPublicPage(localizedShell,renderPublicPage('/not-found',[],[],preview,locale),null))}
+ if(host==='business.brosura.md'||isReservedBrochureSlug(slug)||!brochureRouteKind(path)||asData&&segments.length!==1){
+  if(asData)return req.method==='HEAD'?res.status(missingStatus).end():res.status(missingStatus).json({error:'Not found'});
+  return send(missingStatus,injectPublicPage(localizedShell,renderPublicPage('/not-found',[],[],preview,locale),null));
+ }
  try{
-  const {data,cacheStatus}=await cache.load(slug);
+  let {data,cacheStatus}=await cache.load(slug);
   res.setHeader('X-Brosura-Snapshot',cacheStatus);
   if(data.status==='oversize')throw Error('Oversized public snapshot');
-  if(data.status==='missing'&&!asData){
-   const target=await requestAlias(slug);
-   if(target&&!isReservedBrochureSlug(target)){
-    const next=await cache.load(target),nextPath='/'+[target,...segments.slice(1)].join('/');
-    if(next.data.status==='oversize')throw Error('Oversized public snapshot');
-    if(next.data.status==='full'&&renderPublicPage(nextPath,[{...next.data.business,translations:next.data.translations}],next.data.items,preview,locale).found){
-     res.setHeader('Location',nextPath+(locale==='ro'?'':'?lang='+locale));return res.status(301).end();
+  if(data.status==='missing'){
+   const target=await resolvePublishedAlias(slug,requestAlias,cache.load);
+   if(target){
+    data=target.data;
+    if(!asData){
+     const nextPath='/'+[target.slug,...segments.slice(1)].join('/');
+     if(renderPublicPage(nextPath,[{...data.business,translations:data.translations}],data.items,preview,locale).found){
+      res.setHeader('Location',movedUrl(nextPath,locale,u.searchParams));return res.status(301).end();
+     }
+     data={status:'missing'};
     }
    }
   }
@@ -48,12 +65,8 @@ export default async function handler(req,res){
   const business=data.status==='full'?{...data.business,translations:data.translations}:null;
   const businessesFor=now=>business?[{...business,links:linkBrochure?brochureDiscoveryLinks(origin,business,items,related,now):null}]:[];
   if(asData){
-   const now=Date.now();
-   if(data.status==='full'){
-    const h=publicCdnPolicy(req,{preview:!!preview,id:data.business.id,validUntil:nextPublicOfferExpiry(items,now),now});
-    if(h)for(const [k,v] of Object.entries(h))res.setHeader(k,v);
-   }
-   return res.status(data.status==='full'?200:missingStatus).json({businesses:businessesFor(now),items});
+   const status=data.status==='full'?200:missingStatus;
+   return req.method==='HEAD'?res.status(status).end():res.status(status).json({businesses:businessesFor(Date.now()),items});
   }
   const renderDocument=now=>{
    const businesses=businessesFor(now);
@@ -71,14 +84,12 @@ export default async function handler(req,res){
   res.setHeader('X-Brosura-Render','server');
   if(page.found){
    if(page.robots)res.setHeader('X-Robots-Tag',page.robots);
-   const h=publicCdnPolicy(req,{preview:!!preview,id:data.business?.id,validUntil:page.validUntil});
-   if(h)for(const [k,v] of Object.entries(h))res.setHeader(k,v);
   }
   return send(page.found?200:missingStatus,page.body);
  }catch(e){
   console.error('Public page unavailable',e?.name||'Error');
   res.setHeader('Retry-After','30');
-  if(asData)return res.status(unavailableStatus).json({error:'Public brochure unavailable'});
-  return send(unavailableStatus,errorPage());
+  if(asData)return req.method==='HEAD'?res.status(unavailableStatus).end():res.status(unavailableStatus).json({error:'Public brochure unavailable'});
+  return send(unavailableStatus,errorPage(localizedShell,locale));
  }
 }

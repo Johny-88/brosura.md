@@ -85,5 +85,5 @@ export default async function handler(req,res){
   res.setHeader('X-Robots-Tag',seo.robots);
   res.setHeader('X-Brosura-Render','server-directory-landing');
   return send(200,injectSeo(render(model),seo));
- }catch{return send(503,unavailable('Directorul este temporar indisponibil'))}
+ }catch{res.setHeader('Retry-After','30');return send(503,unavailable('Directorul este temporar indisponibil'))}
 }

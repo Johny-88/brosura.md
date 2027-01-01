@@ -313,10 +313,11 @@ test('raw brochure metadata shares the public snapshot and is withdrawn when vis
   brochure_content:{about:{ro:'Servim preparate de sezon, cu ingrediente locale.'}}
  },items:[{...item,business_id:businessId}]};
  const requestedRevisions=[];
+ let fail=false;
  t.mock.method(globalThis,'fetch',async (input,init)=>{
   const url=new URL(input);
   if(url.pathname==='/rest/v1/businesses'){
-   const matchesOld=url.searchParams.get('or')?.includes('slug.eq.old,');
+   const matchesOld=/slug\.eq\.(?:old|former),/.test(url.searchParams.get('or')||'');
    return Response.json(matchesOld&&snapshot.status==='full'?[snapshot.business]:[]);
   }
   assert.equal(url.pathname,'/rest/v1/rpc/brosura_public_snapshot_v1');
@@ -324,21 +325,23 @@ test('raw brochure metadata shares the public snapshot and is withdrawn when vis
   if(query.p_slug==='unrelated'){
    return Response.json({status:'full',revision:revision1,business:{...business,id:'77000000-0000-4000-8000-000000000004',slug:'unrelated',custom_slug:null,name:'Other public business'},items:[]});
   }
-  if(query.p_slug==='old')return Response.json({status:'missing'});
+  if(['old','former','draft','suspended','blocked','deleted'].includes(query.p_slug))return Response.json({status:'missing'});
   assert.equal(query.p_slug,'fixture');
   requestedRevisions.push(query.p_revision);
+  if(fail)return new Response(null,{status:503});
   if(snapshot.status==='full'&&query.p_revision===snapshot.revision){
    return Response.json({status:'unchanged',revision:snapshot.revision,business_id:businessId});
   }
   return Response.json(snapshot);
  });
  const {default:handler}=await import('../api/public-page.mjs');
- async function getRoute(route){
+ async function getRoute(route,{method='GET',host='brosura.md',...params}={}){
   const result={headers:{}};
-  await handler({method:'GET',url:'/api/public-page?'+new URLSearchParams({route}),headers:{host:'brosura.md'}},{
+  await handler({method,url:'/api/public-page?'+new URLSearchParams({route,...params}),headers:{host}},{
    setHeader(name,value){result.headers[name]=value},
    status(code){result.status=code;return this},
    send(body){result.body=body},
+   json(body){result.body=body},
    end(){return this}
   });
   assert.equal(result.headers['X-Robots-Tag'],'noindex, nofollow');
@@ -362,6 +365,34 @@ test('raw brochure metadata shares the public snapshot and is withdrawn when vis
  assert.equal(alias.status,301);
  assert.equal(alias.headers.Location,'/fixture/profile');
  assert.deepEqual(requestedRevisions,[null,revision1,revision1]);
+ snapshot={...snapshot,business:{...snapshot.business,slug_aliases:['former']},revision:revision2};
+ const saved=await getRoute('former/'+item.id,{method:'HEAD',lang:'ru',utm_source:'card',extra:'discard'});
+ assert.equal(saved.status,301);
+ assert.equal(saved.headers.Location,'/fixture/'+item.id+'?lang=ru&utm_source=card');
+ assert.equal(saved.body,undefined);
+ const result=await getRoute('former',{mode:'data'});
+ assert.equal(result.status,200);
+ assert.equal(result.body.businesses[0].custom_slug,'fixture');
+ const deletedItem=await getRoute('former/77000000-0000-4000-8000-000000000088',{lang:'en'});
+ assert.equal(deletedItem.status,404);
+ assert.equal(deletedItem.headers.Location,undefined);
+ assert.match(deletedItem.body,/"businesses":\[\],"items":\[\]/);
+ assert.doesNotMatch(deletedItem.body,/application\/ld\+json/);
+ for(const slug of ['draft','suspended','blocked','deleted']){
+  const missing=await getRoute(slug,{method:'HEAD',mode:'data'});
+  assert.equal(missing.status,404);
+  assert.equal(missing.body,undefined);
+  assert.match(missing.headers['Cache-Control'],/no-store/);
+ }
+ assert.equal((await getRoute('fixture',{host:'business.brosura.md'})).status,404);
+ fail=true;
+ const outage=await getRoute('fixture',{lang:'en'});
+ assert.equal(outage.status,503);
+ assert.equal(outage.headers['Retry-After'],'30');
+ assert.match(outage.body,/This brochure is temporarily unavailable/);
+ assert.doesNotMatch(outage.body,/brosura-public-seed/);
+ assert.match(outage.headers['Cache-Control'],/no-store/);
+ fail=false;
  snapshot={...snapshot,revision:revision2,business:{...snapshot.business,name:'Café actualizat',city:'Cahul',brochure_content:{about:{ro:'Cuptor artizanal și pâine cu maia.'}}}};
  const edited=await getRoute('fixture');
  assert.match(edited.body,/<title>Café actualizat · Restaurante · Cahul \| Broșura.md<\/title>/);
@@ -374,7 +405,7 @@ test('raw brochure metadata shares the public snapshot and is withdrawn when vis
  const unrelated=await getRoute('unrelated');
  assert.equal(unrelated.status,200);
  assert.match(unrelated.body,/<title>Other public business/);
- assert.deepEqual(requestedRevisions,[null,revision1,revision1,revision1,revision2]);
+ assert.deepEqual(requestedRevisions.slice(-2),[null,revision2]);
  const expires=Date.parse(item.offer_ends_at);
  let clock=expires-9000;
  t.mock.method(Date,'now',()=>clock);
@@ -390,7 +421,7 @@ test('raw brochure metadata shares the public snapshot and is withdrawn when vis
  assert.equal(parse(saleBefore,'Product').offers.price,80);
  assert.match(packageBefore.body,/class="pkg-current-price">155 lei/);
  assert.equal(parse(packageBefore,'Service').offers[1].price,155);
- for(const page of [saleBefore,packageBefore])assert.equal(page.headers['Vercel-CDN-Cache-Control'],'public, s-maxage=8, must-revalidate');
+ for(const page of [saleBefore,packageBefore])assert.equal(page.headers['Cache-Control'],'private, no-store, max-age=0');
  clock=expires-500;
  assert.equal((await getRoute('fixture/'+item.id)).headers['Vercel-CDN-Cache-Control'],undefined);
  clock=expires;
@@ -403,6 +434,6 @@ test('raw brochure metadata shares the public snapshot and is withdrawn when vis
  assert.equal(parse(packageAfter,'Service').offers.price,100);
  for(const page of [saleAfter,packageAfter]){
   assert.equal(page.headers['X-Brosura-Snapshot'],'validated-hit');
-  assert.equal(page.headers['Vercel-CDN-Cache-Control'],'public, s-maxage=15, must-revalidate');
+  assert.equal(page.headers['Vercel-CDN-Cache-Control'],undefined);
  }
 });

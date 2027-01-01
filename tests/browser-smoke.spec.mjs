@@ -17,7 +17,7 @@ async function setup(page,{paused=false,homepageAllowed=false,oauth=false,authRe
    if(ownerWorkspace&&url.pathname==='/api/media'&&url.search==='?session=1')return route.fulfill({json:{ok:true}});
    if(assets[url.pathname])return route.fulfill({contentType:assets[url.pathname].contentType,body:assets[url.pathname].body});
    if(url.pathname==='/api/homepage-preview')return route.fulfill({json:{paused,allowed:homepageAllowed}});
-   if(url.pathname==='/api/public-page'&&url.searchParams.get('mode')==='data'){catalogueRequests.push(url.href);const slug=url.searchParams.get('route'),b=discoveryBusinesses.find(x=>(x.custom_slug||x.slug)===slug&&x.published&&x.access_status==='active');return route.fulfill({status:b?200:404,json:{businesses:b?[b]:[],items:b?discoveryItems.filter(i=>i.business_id===b.id&&i.published&&!i.moderation_hidden&&!i.deleted_at):[]}})}
+   if(url.pathname==='/api/public-page'&&url.searchParams.get('mode')==='data'){catalogueRequests.push(url.href);const slug=url.searchParams.get('route'),b=discoveryBusinesses.find(x=>((x.custom_slug||x.slug)===slug||x.slug===slug||x.slug_aliases?.includes(slug))&&x.published&&x.access_status==='active');return route.fulfill({status:b?200:404,json:{businesses:b?[b]:[],items:b?discoveryItems.filter(i=>i.business_id===b.id&&i.published&&!i.moderation_hidden&&!i.deleted_at):[]}})}
    if(req.isNavigationRequest())return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
    return route.abort();
   }
@@ -4189,5 +4189,22 @@ test('brochure image markup is crawlable and falls back to the stable original o
  await expect(page.locator('.profile-avatar-img')).toHaveAttribute('alt','');
  await page.locator('.item-image[data-action="item-photos"]').click();
  await expect(page.getByRole('dialog',{name:item.title_ro}).locator('img')).toHaveAttribute('alt','Fotografie · '+item.title_ro+' · 1');
+ verify();
+});
+
+
+test('an old item link opened within the directory keeps its language and back navigation',async({page})=>{
+ const renamed={...business,custom_slug:'current-brochure-url',slug_aliases:['old-brochure-url']};
+ const other={...business,id:'77000000-0000-4000-8000-000000000077',slug:'unrelated-brochure',name:'Unrelated fixture'};
+ const requests=[];
+ const verify=await setup(page,{discoveryBusinesses:[other,renamed],catalogueRequests:requests});
+ await page.goto(origin+'/unrelated-brochure?lang=en');
+ await expect(page.locator('#app')).toContainText('Unrelated fixture');
+ await page.evaluate(id=>go('/old-brochure-url/'+id),item.id);
+ await expect(page).toHaveURL(origin+'/current-brochure-url/'+item.id+'?lang=en');
+ await expect(page.locator('#app h1')).toHaveText(item.title_en);
+ expect(requests.some(url=>url.includes('mode=data&route=old-brochure-url'))).toBe(true);
+ await page.goBack();
+ await expect(page).toHaveURL(origin+'/unrelated-brochure?lang=en');
  verify();
 });
