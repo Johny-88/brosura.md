@@ -65,7 +65,7 @@ test('live sitemap handlers use public snapshots and reflect publication changes
  const envBefore={...process.env};
  Object.assign(process.env,env);
  t.after(()=>{for(const key of Object.keys(env))envBefore[key]===undefined?delete process.env[key]:process.env[key]=envBefore[key]});
- let paused=false,suspended=false;
+ let paused=false,suspended=false,thinInventory=false;
  const mediaPath=n=>id(99)+'/'+business.id+'/'+id(n)+'.png';
  const storageImage=n=>directory+'/api/media?key='+encodeURIComponent(mediaPath(n));
  const mediaBusiness={...business,logo_url:storageImage(50),cover_url:storageImage(51),brochure_content:{gallery:[storageImage(52)]},
@@ -91,7 +91,8 @@ test('live sitemap handlers use public snapshots and reflect publication changes
   }
   assert.equal(fn,'brosura_public_snapshot_v1');
   assert.equal(body.p_slug,'fixture');
-  return Response.json(suspended?{status:'missing'}:{status:'full',revision:id(90),business:mediaBusiness,items:items.filter(row=>row.published&&!row.moderation_hidden&&!row.deleted_at&&row.business_id===business.id)});
+  return Response.json(suspended?{status:'missing'}:{status:'full',revision:id(thinInventory?91:90),business:mediaBusiness,
+   items:thinInventory?[]:items.filter(row=>row.published&&!row.moderation_hidden&&!row.deleted_at&&row.business_id===business.id)});
  });
  const {default:handler}=await import('../api/sitemap.mjs?release-test');
  const get=(host,part)=>serve(handler,host,part);
@@ -110,7 +111,15 @@ test('live sitemap handlers use public snapshots and reflect publication changes
  assert(!child.body.includes(storageImage(51)));
  assert(!child.body.includes(storageImage(52)));
  assert(!child.body.includes('&amp;w='));
- assert.equal(requests.filter(([fn])=>fn==='brosura_public_snapshot_v1').length,1);
+ assert.equal(requests.filter(([fn])=>fn==='brosura_public_snapshot_v1').length,2);
+ thinInventory=true;
+ const emptyIndex=await get('brosura.md','index');
+ assert.equal(emptyIndex.status,200);
+ assert.doesNotMatch(emptyIndex.body,/sitemap-catalogue-77-1.xml/);
+ assert.equal((await get('brosura.md','catalogue-77-1')).status,404);
+ const homeSitemap=await get('brosura.md','home');
+ assert.match(homeSitemap.body,/<loc>https:\/\/brosura.md\/director\/despre<\/loc>/);
+ thinInventory=false;
  const m=await get('business.brosura.md','home');
  assert.equal(m.status,200);
  assert.match(m.body,/<loc>https:\/\/business.brosura.md\/<\/loc>/);

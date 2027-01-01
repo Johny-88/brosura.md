@@ -75,6 +75,8 @@ Brochure HTML, brochure JSON, directory listings, sitemaps and sharing images re
 
 Brochures need an identifiable business name and useful public information to enter search, such as an authored description or a substantive catalogue entry. A short catalogue entry can qualify when it has public contact information and a named locality. Obvious placeholder, repetitive keyword or misleading guarantee text is excluded from search. Publication is controlled by the existing business lifecycle. Search checks apply to brochure and item metadata and the catalogue sitemap without changing the published content.
 
+The sitemap index checks for empty catalogue groups when the inventory has up to 16 published businesses. For larger inventories, the index uses publication counts to stay within its request budget. Individual sitemap files always apply the full search eligibility rules.
+
 The duplicate check compares exact business names and cities with matching public telephone numbers and either the same public street address or identical substantive descriptions for businesses with no public addresses. It checks a bounded set of earlier matching public IDs and suppresses duplicates from search. Listings at distinct public addresses stay independent. Moderators continue to use the existing account and item controls for cases requiring judgment.
 
 External social links use the selected platform’s approved HTTPS host and discard redirect and tracking parameters. Links supplied by businesses use `ugc nofollow`. Apply `sponsored` to platform-compensated placements if they are introduced. The directory does not supply reviews, aggregate ratings or verification claims on behalf of businesses.

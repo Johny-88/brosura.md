@@ -58,6 +58,8 @@ test('duplicates use bounded public queries and require matching contact evidenc
  assert.equal(await check([{...older,description_ro:'O altă afacere cu oferte și descrieri diferite.'}]),false);
  assert.equal(await check([{...older,contact_phone:'+37369888888'}]),false);
  assert.equal(await check([{...older,public_address:'true'}]),false);
+ assert.equal(await check([{...older,sections:['profile','products']}]),false);
+ assert.equal(await check([{...older,demo:'true'}]),false);
  assert.equal(await check([{...older,published:false}]),false);
 });
 

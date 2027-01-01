@@ -6,7 +6,7 @@ import {indexingSite,robotsText} from '../lib/indexing-site.mjs';
 import {createSnapshotRequest} from '../lib/public-snapshot.mjs';
 import {createPublicSnapshotCache} from '../lib/public-snapshot-cache.mjs';
 import {renderPublicPage} from '../lib/public-renderer.mjs';
-import {sitemapIndex,sitemapPage,sitemapRoute,sitemapInventorySlice,sitemapBusinessSlice} from '../lib/sitemaps.mjs';
+import {BROCHURES_PER_SITEMAP,sitemapIndex,sitemapPage,sitemapRoute,sitemapInventorySlice,sitemapBusinessSlice} from '../lib/sitemaps.mjs';
 import {createPublicImageProbe} from '../lib/media-handler.mjs';
 import {hasEarlierBrochureDuplicate} from '../lib/public-linking.mjs';
 import {directoryAboutPath} from '../lib/directory-about.mjs';
@@ -27,7 +27,7 @@ async function directoryIsOpen(){
  if(typeof state?.paused!=='boolean')throw Error('Invalid homepage status');
  return !state.paused;
 }
-async function cataloguePaths(site,route){
+async function cataloguePaths(site,route,{includeImages=true}={}){
  const {inventoryPage,start,end}=sitemapInventorySlice(route.page);
  const candidates=sitemapBusinessSlice(await sitemapInventory('business',route.prefix,inventoryPage),start,end);
  const entries=await Promise.all(candidates.map(async path=>{
@@ -39,7 +39,7 @@ async function cataloguePaths(site,route){
   if(!rendered.found)return null;
   const paths=sitemapBrochurePaths(site.origin,{...business,translations:data.translations},items,Date.now(),rendered.brochureCopy);
   if(paths.length&&await hasEarlierBrochureDuplicate({url:base,key},business))return null;
-  if(!paths.includes(path))return {path,paths,images:[]};
+  if(!includeImages||!paths.includes(path))return {path,paths,images:[]};
   const keys=new Set();
   for(const [,src] of rendered.html.matchAll(/<img\b[^>]*?\ssrc="([^"]+)"/g)){
    const key=mediaKey(src,site.origin,base);
@@ -53,6 +53,18 @@ async function cataloguePaths(site,route){
  }));
  const pages=entries.filter(Boolean);
  return {paths:pages.flatMap(page=>page.paths),imagesByPath:new Map(pages.map(page=>[page.path,page.images]))};
+}
+async function emptyCatalogueParts(site,counts){
+ if(!Array.isArray(counts)||counts.length>512)return new Set();
+ const business=counts.filter(row=>row?.kind==='business');
+ if(business.some(row=>!/^[a-f0-9]{2}$/.test(row.prefix)||!Number.isSafeInteger(row.count)||row.count<1)||
+  business.reduce((total,row)=>total+row.count,0)>16)return new Set();
+ const parts=business.flatMap(row=>Array.from({length:Math.ceil(row.count/BROCHURES_PER_SITEMAP)},(_,i)=>'catalogue-'+row.prefix+'-'+(i+1)));
+ const empty=await Promise.all(parts.map(async part=>{
+  const {paths}=await cataloguePaths(site,sitemapRoute(part),{includeImages:false});
+  return paths.length?null:part;
+ }));
+ return new Set(empty.filter(Boolean));
 }
 export default async function handler(req,res){
  res.setHeader('Cache-Control','private, no-store, max-age=0');
@@ -83,7 +95,8 @@ export default async function handler(req,res){
   if(route.kind==='home')return xml(sitemapPage(site.origin,['/',directoryAboutPath],{includeAbout:true}));
   if(route.kind==='index'){
    const [counts,landings]=await Promise.all([sitemapInventory('index'),loadDirectoryCatalogue({url:base,key}).catch(()=>null)]);
-   return xml(sitemapIndex(site.origin,counts,{directoryLandings:!!landings?.paths.length}));
+   const emptyParts=await emptyCatalogueParts(site,counts);
+   return xml(sitemapIndex(site.origin,counts,{directoryLandings:!!landings?.paths.length,emptyParts}));
   }
   if(route.kind==='directories'){
    const {paths}=await loadDirectoryCatalogue({url:base,key});
