@@ -430,6 +430,7 @@ test('raw brochure metadata shares the public snapshot and is withdrawn when vis
  const parse=(page,type)=>JSON.parse(page.body.match(/<script type="application\/ld\+json" data-brosura-seo>(.*?)<\/script>/s)[1])['@graph'].find(node=>node['@type']===type);
  const saleBefore=await getRoute('fixture/'+item.id),packageBefore=await getRoute('fixture/'+packageId);
  assert.match(saleBefore.body,/<del class="old-price">100 lei<\/del> 80 lei/);
+ assert.ok(saleBefore.body.includes('<time class="offer-end-date" datetime="'+new Date(expires).toISOString()+'">'));
  assert.match(saleBefore.body,/name="description" content="Cafea — Café &amp; Co · 80 MDL"/);
  assert.equal(parse(saleBefore,'Product').offers.price,80);
  assert.match(packageBefore.body,/class="pkg-current-price">155 lei/);
@@ -442,7 +443,7 @@ test('raw brochure metadata shares the public snapshot and is withdrawn when vis
  assert.equal(cached.headers['X-Brosura-Snapshot'],'validated-hit');
  clock=expires;
  const saleAfter=await getRoute('fixture/'+item.id),packageAfter=await getRoute('fixture/'+packageId);
- assert.doesNotMatch(saleAfter.body,/<del class="old-price">|data-offer-timing=/);
+ assert.doesNotMatch(saleAfter.body,/<del class="old-price">|data-offer-timing=|class="offer-end-date"/);
  assert.match(saleAfter.body,/name="description" content="Cafea — Café &amp; Co · 100 MDL"/);
  assert.equal(parse(saleAfter,'Product').offers.price,100);
  assert.equal(parse(saleAfter,'Product').offers.validThrough,undefined);

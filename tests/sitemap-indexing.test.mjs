@@ -33,6 +33,18 @@ test('only explicitly released canonical production hosts advertise sitemaps',()
  assert.deepEqual(sitemapInventorySlice(2501),{inventoryPage:2,start:0,end:4});
 });
 
+test('the optional training block leaves search crawlers on the existing public path rules',()=>{
+ for(const host of ['brosura.md','business.brosura.md']){
+  const site=indexingSite(host,{env});
+  const [search,training]=robotsText(site,{blockTraining:true}).trimEnd().split('\n\n');
+  assert.equal(search,robotsText(site).trimEnd());
+  assert.match(search,/\nDisallow: \/api\/\nAllow: \/api\/media\nAllow: \/api\/business-og\n/);
+  assert.equal(training,'User-agent: GPTBot\nUser-agent: ClaudeBot\nDisallow: /');
+  const locked=indexingSite(host,{env:{...env,BROSURA_PUBLIC_INDEXING:''}});
+  assert.equal(robotsText(locked,{blockTraining:true}),'User-agent: *\nDisallow: /\n');
+ }
+});
+
 test('sitemap and page policy select the same canonical item URLs',()=>{
  const paths=sitemapBrochurePaths(directory,business,items);
  assert.deepEqual(paths,['/fixture','/fixture/'+id(21),'/fixture/'+id(23)]);
@@ -63,8 +75,9 @@ function serve(handler,host,part,method='GET',extra={}){
 
 test('live sitemap handlers use public snapshots and reflect publication changes and host boundaries',async t=>{
  const envBefore={...process.env};
- Object.assign(process.env,env);
- t.after(()=>{for(const key of Object.keys(env))envBefore[key]===undefined?delete process.env[key]:process.env[key]=envBefore[key]});
+ const releaseEnv={...env,BROSURA_AI_TRAINING:'block'};
+ Object.assign(process.env,releaseEnv);
+ t.after(()=>{for(const key of Object.keys(releaseEnv))envBefore[key]===undefined?delete process.env[key]:process.env[key]=envBefore[key]});
  let paused=false,suspended=false,thinInventory=false;
  const mediaPath=n=>id(99)+'/'+business.id+'/'+id(n)+'.png';
  const storageImage=n=>directory+'/api/media?key='+encodeURIComponent(mediaPath(n));
@@ -97,7 +110,9 @@ test('live sitemap handlers use public snapshots and reflect publication changes
  });
  const {default:handler}=await import('../api/sitemap.mjs?release-test');
  const get=(host,part)=>serve(handler,host,part);
- assert.match((await get('brosura.md','robots')).body,/Sitemap: https:\/\/brosura.md\/sitemap.xml/);
+ const robots=await get('brosura.md','robots');
+ assert.match(robots.body,/Sitemap: https:\/\/brosura.md\/sitemap.xml/);
+ assert.match(robots.body,/User-agent: GPTBot\nUser-agent: ClaudeBot\nDisallow: \/\n$/);
  const index=await get('brosura.md','index');
  assert.equal(index.status,200);
  assert.match(index.body,/sitemap-catalogue-77-1.xml/);
@@ -166,7 +181,7 @@ test('live sitemap handlers use public snapshots and reflect publication changes
  assert.equal((await get('brosura.md','index')).status,404);
  const pausedRobots=await get('brosura.md','robots');
  assert(!pausedRobots.body.includes('Sitemap:'));
- assert(!pausedRobots.body.includes('Disallow: /\n'));
+ assert.equal(pausedRobots.body.split('\n\n')[0]+'\n',robotsText(indexingSite('brosura.md',{env}),{includeSitemap:false}));
  assert.match((await get('business.brosura.md','robots')).body,/Sitemap: https:\/\/business.brosura.md/);
  delete process.env.BROSURA_PUBLIC_INDEXING;
  assert.equal((await get('brosura.md','index')).status,404);

@@ -84,7 +84,7 @@ export default async function handler(req,res){
  try{
   if(route.kind==='robots'){
    const advertise=site.released&&(site.kind==='marketing'?!(await rules('platform','marketing'))?.ro?.noindex:await directoryIsOpen());
-   return send(200,robotsText(site,{includeSitemap:advertise}));
+   return send(200,robotsText(site,{includeSitemap:advertise,blockTraining:process.env.BROSURA_AI_TRAINING==='block'}));
   }
   if(!site.released&&site.kind!=='preview')return send(404,'Not found');
   if(site.kind==='marketing'){
